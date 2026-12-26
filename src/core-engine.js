@@ -1,127 +1,122 @@
-export const AI_ENABLED = false;
-export const TAX_BPS = 950;
-export const AUDIT_PRICE_CENTS = 3900;
-export const AUDIT_CREDIT_WINDOW_DAYS = 30;
+// YouRadius.com v1.1.9 — Deterministic Core Engine (Ported from ServiceQuote Lite)
+// AI_ENABLED = false | Integer-cent ROUND_HALF_UP | Number.isSafeInteger guards
 
-export function toCentsRoundHalfUp(amount) {
-  if (typeof amount !== "number" || !Number.isFinite(amount)) {
-    throw new Error("Invalid dollar amount");
+export const AI_ENABLED = false;
+export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
+export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
+export const DEFAULT_AUDIT_PRICE_CENTS = 3900; // $39.00
+export const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
+
+export function assertSafeInt(value, label) {
+  if (!Number.isSafeInteger(value)) {
+    throw new Error(`${label} must be a safe integer.`);
   }
-  const scaled = amount * 100;
-  const q = Math.trunc(scaled);
-  const r = scaled - q;
-  if (r >= 0.5) return q + 1;
-  if (r <= -0.5) return q - 1;
-  return q;
+  return value;
 }
 
 export function divRoundHalfUp(numerator, denominator) {
-  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator === 0) {
-    throw new Error("Invalid integer division operands");
+  assertSafeInt(numerator, "numerator");
+  assertSafeInt(denominator, "denominator");
+  if (denominator <= 0) {
+    throw new Error("denominator must be a positive integer.");
   }
-  const q = Math.trunc(numerator / denominator);
-  const r = numerator % denominator;
-  if (r !== 0 && Math.abs(r) * 2 >= Math.abs(denominator)) {
-    return q + (numerator >= 0 ? 1 : -1);
+  if (numerator >= 0) {
+    return Math.floor((numerator + Math.floor(denominator / 2)) / denominator);
   }
-  return q;
+  return -Math.floor((-numerator + Math.floor(denominator / 2)) / denominator);
 }
 
-export function computeMultiLineQuote(quoteDoc) {
-  if (!quoteDoc || typeof quoteDoc !== "object") {
-    throw new Error("Quote payload must be an object");
+export function computeLaborCents(laborMinutes, laborRateCentsPerHour) {
+  assertSafeInt(laborMinutes, "laborMinutes");
+  assertSafeInt(laborRateCentsPerHour, "laborRateCentsPerHour");
+  if (laborMinutes < 0 || laborRateCentsPerHour < 0) {
+    throw new Error("Labor values cannot be negative.");
   }
-  if (quoteDoc.aiEnabled !== undefined && quoteDoc.aiEnabled !== false) {
-    throw new Error("AI stays off by default; aiEnabled must remain false");
+  return divRoundHalfUp(laborMinutes * laborRateCentsPerHour, 60);
+}
+
+export function computeTaxCents(taxableCents, taxBps = DEFAULT_TAX_BPS) {
+  assertSafeInt(taxableCents, "taxableCents");
+  assertSafeInt(taxBps, "taxBps");
+  if (taxableCents < 0 || taxBps < 0 || taxBps > 10000) {
+    throw new Error("Tax inputs out of valid range.");
   }
-  if (!Number.isSafeInteger(quoteDoc.taxBps) || quoteDoc.taxBps < 0) {
-    throw new Error("Invalid taxBps");
+  return divRoundHalfUp(taxableCents * taxBps, 10000);
+}
+
+export function validateQuoteInputs(state) {
+  if (!state || typeof state !== "object") {
+    return { valid: false, error: "Quote state must be an object." };
   }
-  if (!Array.isArray(quoteDoc.rateCards) || !Array.isArray(quoteDoc.lineItems)) {
-    throw new Error("rateCards and lineItems must be arrays");
+  if (state.aiEnabled !== false) {
+    return { valid: false, error: "Zero-AI invariant violated: aiEnabled must be false." };
   }
-  const rateCardMap = new Map();
-  for (const card of quoteDoc.rateCards) {
-    if (!card || typeof card.id !== "string" || card.id.length === 0) {
-      throw new Error("Rate card missing id");
+  const taxBps = state.taxBps ?? DEFAULT_TAX_BPS;
+  if (!Number.isSafeInteger(taxBps) || taxBps < 0 || taxBps > 10000) {
+    return { valid: false, error: "taxBps must be an integer between 0 and 10000." };
+  }
+  if (!Array.isArray(state.rateCards) || !Array.isArray(state.lineItems)) {
+    return { valid: false, error: "rateCards and lineItems must be arrays." };
+  }
+  const cardMap = new Map();
+  for (const card of state.rateCards) {
+    if (!card || !card.id || !Number.isSafeInteger(card.laborRateCentsPerHour) || !Number.isSafeInteger(card.dispatchFeeCents)) {
+      return { valid: false, error: "Invalid rateCard entry." };
     }
-    if (
-      !Number.isSafeInteger(card.laborRateCentsPerHour) ||
-      card.laborRateCentsPerHour < 0 ||
-      !Number.isSafeInteger(card.dispatchFeeCents) ||
-      card.dispatchFeeCents < 0
-    ) {
-      throw new Error(`Invalid rate card integers for ${card.id}`);
+    cardMap.set(card.id, card);
+  }
+  for (const item of state.lineItems) {
+    if (!item || !cardMap.has(item.rateCardId)) {
+      return { valid: false, error: "Line item references unknown rateCardId." };
     }
-    rateCardMap.set(card.id, card);
+    if (!Number.isSafeInteger(item.laborMinutes) || item.laborMinutes < 0) {
+      return { valid: false, error: "laborMinutes must be a non-negative safe integer." };
+    }
+    if (!Number.isSafeInteger(item.materialsCents) || item.materialsCents < 0) {
+      return { valid: false, error: "materialsCents must be a non-negative safe integer." };
+    }
+  }
+  return { valid: true, cardMap, taxBps };
+}
+
+export function calculateQuote(state, lastValidState = null) {
+  const check = validateQuoteInputs(state);
+  if (!check.valid) {
+    return {
+      ok: false,
+      error: check.error,
+      state: lastValidState,
+      totals: lastValidState ? lastValidState.lastValidTotals : null
+    };
   }
   let laborCents = 0;
   let dispatchCents = 0;
   let materialsCents = 0;
-  const usedCards = new Set();
-  for (const item of quoteDoc.lineItems) {
-    if (!item || typeof item !== "object") {
-      throw new Error("Line item must be an object");
-    }
-    if (
-      !Number.isSafeInteger(item.laborMinutes) ||
-      item.laborMinutes < 0 ||
-      !Number.isSafeInteger(item.materialsCents) ||
-      item.materialsCents < 0
-    ) {
-      throw new Error(`Invalid integer quantities for line item ${item.id || "unknown"}`);
-    }
-    const card = rateCardMap.get(item.rateCardId);
-    if (!card) throw new Error(`Unknown rateCardId: ${item.rateCardId}`);
-    const rowLaborCents = divRoundHalfUp(item.laborMinutes * card.laborRateCentsPerHour, 60);
-    laborCents += rowLaborCents;
+  for (const item of state.lineItems) {
+    const card = check.cardMap.get(item.rateCardId);
+    laborCents += computeLaborCents(item.laborMinutes, card.laborRateCentsPerHour);
+    dispatchCents += card.dispatchFeeCents;
     materialsCents += item.materialsCents;
-    if (!usedCards.has(card.id)) {
-      usedCards.add(card.id);
-      dispatchCents += card.dispatchFeeCents;
-    }
   }
+  // CDTFA Reg 1521 parts-only tax option (materialsCents taxable)
+  const taxableCents = materialsCents;
   const subtotalCents = laborCents + dispatchCents + materialsCents;
-  const taxableBaseCents = quoteDoc.partsOnlyTax === true ? materialsCents : subtotalCents;
-  const taxCents = divRoundHalfUp(taxableBaseCents * quoteDoc.taxBps, 10000);
-  return {
-    laborCents,
-    dispatchCents,
-    materialsCents,
-    subtotalCents,
-    taxCents,
-    totalCents: subtotalCents + taxCents
-  };
+  const taxCents = computeTaxCents(taxableCents, check.taxBps);
+  const totalCents = subtotalCents + taxCents;
+
+  const totals = { laborCents, dispatchCents, materialsCents, subtotalCents, taxCents, totalCents };
+  const nextState = { ...state, lastValidTotals: totals };
+  return { ok: true, error: null, state: nextState, totals };
 }
 
-export function evaluateAuditCredit(creditRecord, invoiceTotalCents, nowIso) {
-  if (!Number.isSafeInteger(invoiceTotalCents) || invoiceTotalCents < 0) {
-    throw new Error("Invalid invoiceTotalCents");
-  }
-  if (!creditRecord) {
-    return { eligible: false, creditAppliedCents: 0, balanceDueCents: invoiceTotalCents };
-  }
-  const issuedMs = Date.parse(creditRecord.auditIssuedAt);
-  const nowMs = Date.parse(nowIso);
-  const windowDays = Number.isSafeInteger(creditRecord.creditExpiresDays)
-    ? creditRecord.creditExpiresDays
-    : AUDIT_CREDIT_WINDOW_DAYS;
-  const maxCents = Number.isSafeInteger(creditRecord.auditCreditCents)
-    ? creditRecord.auditCreditCents
-    : AUDIT_PRICE_CENTS;
-  if (
-    Number.isNaN(issuedMs) ||
-    Number.isNaN(nowMs) ||
-    nowMs < issuedMs ||
-    nowMs > issuedMs + windowDays * 86400000 ||
-    creditRecord.redeemed
-  ) {
-    return { eligible: false, creditAppliedCents: 0, balanceDueCents: invoiceTotalCents };
-  }
-  const creditAppliedCents = Math.min(maxCents, invoiceTotalCents);
+// $39 Audit Credit is strictly tracked outside quote/tax math
+export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFAULT_AUDIT_PRICE_CENTS, isWithin30Days = false) {
+  assertSafeInt(totalCents, "totalCents");
+  assertSafeInt(auditCreditCents, "auditCreditCents");
+  const applied = isWithin30Days ? Math.min(totalCents, Math.max(0, auditCreditCents)) : 0;
   return {
-    eligible: true,
-    creditAppliedCents,
-    balanceDueCents: invoiceTotalCents - creditAppliedCents
+    quoteTotalCents: totalCents,
+    auditCreditAppliedCents: applied,
+    netInvoiceCents: totalCents - applied
   };
 }

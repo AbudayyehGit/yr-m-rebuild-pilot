@@ -1,38 +1,61 @@
 {
-  "schema": "youradius.quote.v1",
-  "aiEnabled": false,
-  "currency": "USD",
-  "taxBps": 950,
-  "rateCards": [
-    {
-      "id": "hvac-std",
-      "trade": "hvac",
-      "label": "HVAC Diagnostic & Labor",
-      "laborRateCentsPerHour": 12500,
-      "dispatchFeeCents": 7500
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "YouRadius.com Deterministic Quote State v1.1.9",
+  "type": "object",
+  "required": ["schema", "aiEnabled", "currency", "taxBps", "rateCards", "lineItems", "lastValidTotals"],
+  "properties": {
+    "schema": { "const": "youradius.quote.v1.1.9" },
+    "aiEnabled": { "const": false },
+    "currency": { "const": "USD" },
+    "taxBps": { "type": "integer", "minimum": 0, "maximum": 10000, "default": 950 },
+    "auditTracking": {
+      "type": "object",
+      "description": "Tracked strictly outside quote/tax math",
+      "properties": {
+        "auditCreditCents": { "type": "integer", "const": 3900 },
+        "creditExpiresDays": { "type": "integer", "const": 30 },
+        "auditIssuedAt": { "type": "string", "format": "date-time" }
+      }
     },
-    {
-      "id": "elec-std",
-      "trade": "electrical",
-      "label": "Electrical Panel & Circuit Labor",
-      "laborRateCentsPerHour": 14500,
-      "dispatchFeeCents": 8500
+    "rateCards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "trade", "label", "laborRateCentsPerHour", "dispatchFeeCents"],
+        "properties": {
+          "id": { "type": "string" },
+          "trade": { "enum": ["hvac", "electrical", "plumbing"] },
+          "label": { "type": "string" },
+          "laborRateCentsPerHour": { "type": "integer", "minimum": 0 },
+          "dispatchFeeCents": { "type": "integer", "minimum": 0 }
+        }
+      }
     },
-    {
-      "id": "plumb-std",
-      "trade": "plumbing",
-      "label": "Plumbing Repipe & Heater Labor",
-      "laborRateCentsPerHour": 13500,
-      "dispatchFeeCents": 7500
+    "lineItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "rateCardId", "laborMinutes", "materialsCents"],
+        "properties": {
+          "id": { "type": "string" },
+          "rateCardId": { "type": "string" },
+          "laborMinutes": { "type": "integer", "minimum": 0 },
+          "materialsCents": { "type": "integer", "minimum": 0 },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "lastValidTotals": {
+      "type": "object",
+      "required": ["laborCents", "dispatchCents", "materialsCents", "subtotalCents", "taxCents", "totalCents"],
+      "properties": {
+        "laborCents": { "type": "integer", "minimum": 0 },
+        "dispatchCents": { "type": "integer", "minimum": 0 },
+        "materialsCents": { "type": "integer", "minimum": 0 },
+        "subtotalCents": { "type": "integer", "minimum": 0 },
+        "taxCents": { "type": "integer", "minimum": 0 },
+        "totalCents": { "type": "integer", "minimum": 0 }
+      }
     }
-  ],
-  "lineItems": [
-    {
-      "id": "li-1",
-      "rateCardId": "hvac-std",
-      "laborMinutes": 60,
-      "materialsCents": 4500,
-      "notes": "Capacitor replacement"
-    }
-  ]
+  }
 }

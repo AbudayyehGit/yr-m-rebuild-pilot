@@ -1,8 +1,18 @@
+import {
+  AI_ENABLED,
+  SCHEMA_VERSION,
+  DEFAULT_TAX_BPS,
+  DEFAULT_AUDIT_PRICE_CENTS,
+  divRoundHalfUp,
+  validateQuoteInputs,
+  calculateQuote,
+  applyAuditCreditOutsideQuote
+} from '/src/core-engine.js';
+
 const fmtUSD = (val) => val.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
-const AI_ENABLED = false;
-const TAX_BPS = 950;
-const AUDIT_PRICE_CENTS = 3900;
+const TAX_BPS = DEFAULT_TAX_BPS;
+const AUDIT_PRICE_CENTS = DEFAULT_AUDIT_PRICE_CENTS;
 const DEFAULT_TOOLBOX_PRICE_CENTS = 59500;
 
 const routeConfigs = {
@@ -67,9 +77,9 @@ const CANONICAL_NAV = [
 ];
 
 const tradeBases = {
-  HVAC: { parts: 1480, labor: 1086.21 },
-  Electrical: { parts: 1920, labor: 1690.0 },
-  Plumbing: { parts: 1640, labor: 2101.51 }
+  HVAC: { id: 'hvac-std', trade: 'hvac', label: 'HVAC Equipment & Labor', parts: 1480, labor: 1086.21 },
+  Electrical: { id: 'elec-std', trade: 'electrical', label: 'Electrical Panel & Circuit Labor', parts: 1920, labor: 1690.0 },
+  Plumbing: { id: 'plumb-std', trade: 'plumbing', label: 'Plumbing Repipe & Heater Labor', parts: 1640, labor: 2101.51 }
 };
 
 let activeTrade = 'HVAC';
@@ -82,6 +92,9 @@ function setNodeText(id, value) {
 }
 
 function toCentsRoundHalfUp(amount) {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) {
+    return NaN;
+  }
   const scaled = amount * 100;
   const q = Math.trunc(scaled);
   const r = scaled - q;
@@ -90,14 +103,43 @@ function toCentsRoundHalfUp(amount) {
   return q;
 }
 
-function divRoundHalfUp(numerator, denominator) {
-  const q = Math.trunc(numerator / denominator);
-  const r = numerator % denominator;
-  if (r !== 0 && Math.abs(r) * 2 >= Math.abs(denominator)) {
-    return q + (numerator >= 0 ? 1 : -1);
-  }
-  return q;
+function buildQuoteState(tradeKey, partsCents, laborCents) {
+  const meta = tradeBases[tradeKey] || tradeBases.HVAC;
+  return {
+    schema: SCHEMA_VERSION,
+    aiEnabled: AI_ENABLED,
+    currency: 'USD',
+    taxBps: TAX_BPS,
+    rateCards: [
+      {
+        id: meta.id,
+        trade: meta.trade,
+        label: meta.label,
+        laborRateCentsPerHour: laborCents,
+        dispatchFeeCents: 0
+      }
+    ],
+    lineItems: [
+      {
+        id: 'li-preview',
+        rateCardId: meta.id,
+        laborMinutes: 60,
+        materialsCents: partsCents
+      }
+    ]
+  };
 }
+
+let lastValidQuoteState = (() => {
+  const initBase = tradeBases.HVAC;
+  const initState = buildQuoteState(
+    'HVAC',
+    toCentsRoundHalfUp(initBase.parts),
+    toCentsRoundHalfUp(initBase.labor)
+  );
+  const initResult = calculateQuote(initState, null);
+  return initResult.ok ? initResult.state : null;
+})();
 
 function normalizeRoutePath(rawPath) {
   if (typeof rawPath !== 'string' || rawPath.length === 0) return '/';
@@ -151,23 +193,34 @@ function applyRoutePreset(routePath, pushUrl = false) {
   }
 }
 
-function recalcQuote() {
+function computeCurrentQuoteTotals() {
   const partsInput = document.getElementById('partsInput');
   const laborInput = document.getElementById('laborInput');
-  if (!partsInput || !laborInput) return;
-  const parts = Math.max(0, parseFloat(partsInput.value) || 0);
-  const labor = Math.max(0, parseFloat(laborInput.value) || 0);
-  const partsCents = toCentsRoundHalfUp(parts);
-  const laborCents = toCentsRoundHalfUp(labor);
-  const taxCents = divRoundHalfUp(partsCents * TAX_BPS, 10000);
-  const subtotalCents = partsCents + laborCents;
-  const totalCents = subtotalCents + taxCents;
-  const estCostCents = divRoundHalfUp(partsCents * 62, 100) + divRoundHalfUp(laborCents * 54, 100);
-  const marginPct = subtotalCents > 0
-    ? (divRoundHalfUp((subtotalCents - estCostCents) * 1000, subtotalCents) / 10).toFixed(1)
+  const rawParts = partsInput ? Number(partsInput.value) : NaN;
+  const rawLabor = laborInput ? Number(laborInput.value) : NaN;
+  const partsCents = toCentsRoundHalfUp(rawParts);
+  const laborCents = toCentsRoundHalfUp(rawLabor);
+  const candidate = buildQuoteState(activeTrade, partsCents, laborCents);
+  const validation = validateQuoteInputs(candidate);
+  const result = validation.valid
+    ? calculateQuote(candidate, lastValidQuoteState)
+    : calculateQuote(candidate, lastValidQuoteState);
+  if (result.ok && result.state) {
+    lastValidQuoteState = result.state;
+  }
+  return result.totals;
+}
+
+function recalcQuote() {
+  const totals = computeCurrentQuoteTotals();
+  if (!totals) return;
+  const estCostCents = divRoundHalfUp(totals.materialsCents * 62, 100)
+    + divRoundHalfUp(totals.laborCents * 54, 100);
+  const marginPct = totals.subtotalCents > 0
+    ? (divRoundHalfUp((totals.subtotalCents - estCostCents) * 1000, totals.subtotalCents) / 10).toFixed(1)
     : '0.0';
-  setNodeText('taxOut', fmtUSD(taxCents / 100));
-  setNodeText('totalOut', fmtUSD(totalCents / 100));
+  setNodeText('taxOut', fmtUSD(totals.taxCents / 100));
+  setNodeText('totalOut', fmtUSD(totals.totalCents / 100));
   setNodeText('marginOut', `${marginPct}% Margin · Healthy`);
 }
 
@@ -201,20 +254,14 @@ function applyPresetValues() {
 }
 
 function openPdfModal() {
-  const partsInput = document.getElementById('partsInput');
-  const laborInput = document.getElementById('laborInput');
-  const parts = Math.max(0, parseFloat(partsInput ? partsInput.value : '0') || 0);
-  const labor = Math.max(0, parseFloat(laborInput ? laborInput.value : '0') || 0);
-  const partsCents = toCentsRoundHalfUp(parts);
-  const laborCents = toCentsRoundHalfUp(labor);
-  const taxCents = divRoundHalfUp(partsCents * TAX_BPS, 10000);
-  const totalCents = partsCents + laborCents + taxCents;
+  const totals = computeCurrentQuoteTotals();
+  if (!totals) return;
   const tierLabel = activeMult === 1.25 ? 'Pro' : activeMult === 1.55 ? 'Premier' : 'Standard';
   setNodeText('pdfTitle', `LA ${activeTrade} Proposal — ${tierLabel}`);
-  setNodeText('pdfParts', fmtUSD(partsCents / 100));
-  setNodeText('pdfLabor', fmtUSD(laborCents / 100));
-  setNodeText('pdfTax', fmtUSD(taxCents / 100));
-  setNodeText('pdfTotal', fmtUSD(totalCents / 100));
+  setNodeText('pdfParts', fmtUSD(totals.materialsCents / 100));
+  setNodeText('pdfLabor', fmtUSD(totals.laborCents / 100));
+  setNodeText('pdfTax', fmtUSD(totals.taxCents / 100));
+  setNodeText('pdfTotal', fmtUSD(totals.totalCents / 100));
   const modal = document.getElementById('pdfModal');
   if (modal) modal.classList.add('open');
 }
@@ -234,7 +281,10 @@ function selectPackage(name, priceCentsInput) {
   const priceCents = Number.isSafeInteger(priceCentsInput) && priceCentsInput >= 0
     ? priceCentsInput
     : toCentsRoundHalfUp(Number(priceCentsInput) || 0);
-  currentPackage = { name, priceCents };
+  currentPackage = {
+    name,
+    priceCents: Number.isSafeInteger(priceCents) && priceCents >= 0 ? priceCents : AUDIT_PRICE_CENTS
+  };
   setNodeText('bagItemName', name);
   updateBagDisplay();
 }
@@ -242,12 +292,12 @@ function selectPackage(name, priceCentsInput) {
 function updateBagDisplay() {
   const applyCreditEl = document.getElementById('applyCredit');
   const applyCredit = applyCreditEl ? Boolean(applyCreditEl.checked) : false;
-  const creditCents = (currentPackage.priceCents > AUDIT_PRICE_CENTS && applyCredit) ? AUDIT_PRICE_CENTS : 0;
-  const dueCents = Math.max(0, currentPackage.priceCents - creditCents);
-  setNodeText('bagSubtotal', fmtUSD(currentPackage.priceCents / 100));
-  setNodeText('bagCredit', creditCents > 0 ? '-' + fmtUSD(creditCents / 100) : '$0.00');
-  setNodeText('bagTotal', fmtUSD(dueCents / 100));
-  setNodeText('checkoutSubmitBtn', `Stage Preview Order — ${fmtUSD(dueCents / 100)}`);
+  const isEligible = currentPackage.priceCents > AUDIT_PRICE_CENTS && applyCredit;
+  const settlement = applyAuditCreditOutsideQuote(currentPackage.priceCents, AUDIT_PRICE_CENTS, isEligible);
+  setNodeText('bagSubtotal', fmtUSD(settlement.quoteTotalCents / 100));
+  setNodeText('bagCredit', settlement.auditCreditAppliedCents > 0 ? '-' + fmtUSD(settlement.auditCreditAppliedCents / 100) : '$0.00');
+  setNodeText('bagTotal', fmtUSD(settlement.netInvoiceCents / 100));
+  setNodeText('checkoutSubmitBtn', `Stage Preview Order — ${fmtUSD(settlement.netInvoiceCents / 100)}`);
 }
 
 function renderAuditNoteBanner() {
@@ -261,7 +311,6 @@ function renderAuditNoteBanner() {
 }
 
 function bindStrictCspListeners() {
-
   document.querySelectorAll('.seg-btn[data-trade]').forEach((btn) => {
     btn.addEventListener('click', () => setTrade(btn, btn.getAttribute('data-trade')));
   });
