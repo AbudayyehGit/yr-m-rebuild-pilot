@@ -3,7 +3,7 @@
 Responsive, strict same-origin CSP (`default-src 'self'; script-src 'self'; style-src 'self';`), zero-AI (`AI_ENABLED = false`), deterministic trade-shop quote engine for **YouRadius.com**.
 
 ## Core Guarantees
-- **Brand & attribution:** `YouRadius.com` — built by **Joe**, Solutions Analyst & Application Developer (no last name in public storefront copy).
+- **Brand & attribution:** `YouRadius.com` — built by **Joe**, Solutions & QA Developer (no last name in public storefront copy).
 - **Framing:** `AI stays off by default — built on exact, step-by-step math` and `DIY Custom Quote Builder` for `3–10 truck` Los Angeles HVAC, electrical, and plumbing shops.
 - **Audit default & credit (v1.1.9 reverted to $39):** `$39` / `3900` integer cents, 72-hour turnaround, 100% credited within 30 days toward standalone Calc/LogOps tools or toolboxes (evaluated outside quote math via `evaluateAuditCredit`).
 - **Tax & rounding:** `taxBps: 950` (9.50% LA CDTFA Reg 1521 parts-only tax; `$0` installation labor tax) using integer-cent `ROUND_HALF_UP` helpers (`toCentsRoundHalfUp`, `divRoundHalfUp`, `computeMultiLineQuote`).

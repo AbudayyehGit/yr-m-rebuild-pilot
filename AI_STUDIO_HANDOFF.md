@@ -1,7 +1,7 @@
 # YouRadius.com — AI Studio Handoff & Lock Contract (v1.1.9)
 
 ## Protected Intent (Do Not Alter Without Explicit Request)
-- **Brand spelling & attribution:** `YouRadius.com` (never split into spaced words). Attribute public storefront/role copy to `Joe` (no last name in public storefront copy) as `Solutions Analyst & Application Developer`.
+- **Brand spelling & attribution:** `YouRadius.com` (never split into spaced words). Attribute public storefront/role copy to `Joe` (no last name in public storefront copy) as `Solutions & QA Developer`.
 - **Framing:** `AI stays off by default — built on exact, step-by-step math` and `DIY Custom Quote Builder` for `3–10 truck` Los Angeles HVAC, electrical, and plumbing shops.
 - **Action bar & top menu hygiene:** Single unified `<nav id="yrActionBar" class="yr-nav" aria-label="Primary">` mounted at the top of `<body>` across all 5 HTML routes (zero duplicate nav bars, zero top stage/debug banner, zero `Responsive` / `Fit Stage` toggles, zero numbered section/debug prefixes). All nav links use explicit root-relative routes (`/`, `/la`, `/hvac`, `/electrical`, `/plumbing`) with static labels (`Home`, `LA`, `HVAC`, `Electrical`, `Plumbing`), trailing-slash-normalized `aria-current="page"` matching, and zero appended route-suffix artifacts. Keep `#yrActionBar` and `.yr-nav-list` flex-safe (`min-width: 0`, `max-width: 100%`, `white-space: nowrap`, `48x48px` minimum touch targets, no parent `overflow: hidden` clipping, horizontal scroll on `<= 640px`).
 - **Audit default & credit (v1.1.9 reverted to $39):** `$39` / `3900` integer cents, 72-hour turnaround, 100% credited within 30 days toward standalone Calc/LogOps tools or toolboxes, evaluated outside quote math via `evaluateAuditCredit`.

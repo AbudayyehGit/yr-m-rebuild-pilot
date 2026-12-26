@@ -9,7 +9,7 @@
 - **Functional Accents (10%):** Forest green (`#4A7C59`) for primary nav and verified status; conversion orange (`#F97316`) for high-contrast CTAs and active states.
 
 ## Brand, Layout & CSP Rules
-- **Attribution & framing:** `YouRadius.com` — Joe, `Solutions Analyst & Application Developer` (`DIY Custom Quote Builder` for `3–10 truck` Los Angeles HVAC, electrical, and plumbing shops).
+- **Attribution & framing:** `YouRadius.com` — Joe, `Solutions & QA Developer` (`DIY Custom Quote Builder` for `3–10 truck` Los Angeles HVAC, electrical, and plumbing shops).
 - High-contrast **light mode only** (`color-scheme: light only`); explicit `#F5F2EB` sandstone `html, body` background and `#FBF9F5` parchment cards across `tokens.css`, `primitives.css`, and `<meta name="theme-color" content="#F5F2EB" />` on all 5 HTML routes; zero dark mode styles.
 - Responsive mobile-first grids capped at `980px` desktop canvas width (`min-height: 1745px` at `>= 980px`), with zero top stage/debug banner and zero `Responsive` / `Fit Stage` toggles.
 - Single unified `<nav id="yrActionBar" class="yr-nav" aria-label="Primary">` mounted at the top of `<body>` across all 5 HTML routes (zero duplicate nav bars, zero numbered section/debug prefixes); preserve `#yrActionBar` and `.yr-nav-list` flex safety (`min-width: 0`, `max-width: 100%`, `white-space: nowrap`, `48×48px` minimum touch targets, no parent `overflow: hidden` clipping, `overflow-x: auto; -webkit-overflow-scrolling: touch` on `<= 640px`).

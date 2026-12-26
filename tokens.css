@@ -1,37 +1,40 @@
 :root {
   color-scheme: light only;
 
-  /* 60% Sandstone & Parchment Dominant Surfaces (Light Mode Only) */
-  --bg-canvas: #F5F2EB;
+  /* Lightened Blue-Green Canvas Mix (#1B365D + #2C6E73 + #4A7C59 -> #DCE6E5) */
+  --bg-canvas: #DCE6E5;
+  --bg-canvas-deep: #CFDCDD;
   --surface-card: #FBF9F5;
   --surface-elevated: #FFFFFF;
-  --surface-recessed: #EAE4D7;
+  --surface-recessed: #E8EEED;
 
-  /* 30% Deep Navy & Muted Teal Structural Ink */
+  /* Deep Navy & Muted Teal Structural Ink */
   --navy-hero: #1B365D;
   --navy-deep: #10243E;
   --teal-muted: #2C6E73;
-  --teal-soft: #E0F2F1;
+  --teal-soft: #DCEFEB;
   --ink-primary: #10243E;
-  --ink-eyebrow: #2B4566;
-  --ink-muted: #475569;
-  --border-hairline: #D6CFC2;
-  --border-strong: #94A3B8;
+  --ink-eyebrow: #1E4158;
+  --ink-muted: #42566B;
+  --border-hairline: #C3D0D1;
+  --border-strong: #879DA0;
 
-  /* 10% Forest Green & Conversion Orange Accents */
+  /* Forest Green & Conversion Orange Accents */
   --green-forest: #4A7C59;
   --green-forest-dark: #355C41;
-  --green-soft: #E6F2EA;
+  --green-soft: #E3F0E7;
   --emerald-primary: var(--green-forest);
   --emerald-dark: var(--green-forest-dark);
   --accent-orange: #F97316;
   --accent-primary: #F97316;
   --accent-hover: #EA580C;
   --accent-ink: #10243E;
-  --accent-text: #B45309;
+  --accent-text: #9A3412;
   --accent-soft: #FFEDD5;
 
-  /* Geometry & Touch */
+  /* Elevation, Geometry & Touch */
+  --shadow-sm: 0 1px 2px rgba(16, 36, 62, 0.06);
+  --shadow-md: 0 6px 20px rgba(16, 36, 62, 0.08);
   --radius-sm: 6px;
   --radius-md: 10px;
   --touch-min: 48px;

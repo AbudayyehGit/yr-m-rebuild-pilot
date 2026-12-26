@@ -120,3 +120,66 @@ export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFA
     netInvoiceCents: totalCents - applied
   };
 }
+
+export const AUDIT_ITEM = Object.freeze({
+  id: "audit-sheet-quote-39",
+  name: "72h Sheet & Quote Audit",
+  priceCents: DEFAULT_AUDIT_PRICE_CENTS,
+  creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS
+});
+
+function summarizeBagItems(items) {
+  let itemCount = 0;
+  let subtotalCents = 0;
+  for (const entry of items) {
+    assertSafeInt(entry.quantity, "item.quantity");
+    assertSafeInt(entry.priceCents, "item.priceCents");
+    itemCount += entry.quantity;
+    subtotalCents += entry.priceCents * entry.quantity;
+  }
+  return { items, itemCount, subtotalCents };
+}
+
+export function createEmptyBag() {
+  return { items: [], itemCount: 0, subtotalCents: 0 };
+}
+
+export function addItemToBag(bag, item) {
+  const baseItems = bag && Array.isArray(bag.items) ? bag.items : [];
+  if (!item || typeof item.id !== "string" || item.id.length === 0) {
+    throw new Error("Bag item must include a valid id.");
+  }
+  if (typeof item.name !== "string" || item.name.length === 0) {
+    throw new Error("Bag item must include a valid name.");
+  }
+  assertSafeInt(item.priceCents, "item.priceCents");
+  if (item.priceCents < 0) {
+    throw new Error("Bag item priceCents cannot be negative.");
+  }
+  const existing = baseItems.find((entry) => entry.id === item.id);
+  const nextItems = existing
+    ? baseItems.map((entry) => (
+      entry.id === item.id
+        ? { ...entry, quantity: entry.quantity + 1 }
+        : { ...entry }
+    ))
+    : [
+      ...baseItems.map((entry) => ({ ...entry })),
+      {
+        id: item.id,
+        name: item.name,
+        priceCents: item.priceCents,
+        creditWindowDays: Number.isSafeInteger(item.creditWindowDays) ? item.creditWindowDays : 0,
+        quantity: 1
+      }
+    ];
+  return summarizeBagItems(nextItems);
+}
+
+export function removeItemFromBag(bag, itemId) {
+  const baseItems = bag && Array.isArray(bag.items) ? bag.items : [];
+  const nextItems = baseItems
+    .filter((entry) => entry.id !== itemId)
+    .map((entry) => ({ ...entry }));
+  return summarizeBagItems(nextItems);
+}
