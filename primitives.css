@@ -1693,3 +1693,10 @@ table.ledger-table tr:last-child td {
 #yrPortalCanvas[hidden] {
   display: none;
 }
+
+.btn-lock-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex-shrink: 0;
+}

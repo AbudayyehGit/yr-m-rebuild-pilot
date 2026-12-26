@@ -39,7 +39,6 @@ export default defineConfig(() => {
             'electrical',
             'plumbing',
             'portal',
-            'portal.js',
             'auth-gate.js',
           ];
           for (const entry of staticEntries) {
@@ -64,6 +63,23 @@ export default defineConfig(() => {
             fs.mkdirSync(staleDrafts, {recursive: true});
             fs.copyFileSync(activeLogoSrc, path.resolve(staleDrafts, 'YouRadius_Logo_b81a6b0c.png'));
           }
+        },
+      },
+      {
+        name: 'clean-route-dev-rewrite',
+        apply: 'serve',
+        configureServer(server) {
+          const cleanRoutes = new Set(['/la', '/hvac', '/electrical', '/plumbing', '/portal']);
+          server.middlewares.use((req, _res, next) => {
+            if (!req.url) return next();
+            const qIndex = req.url.indexOf('?');
+            const pathname = qIndex >= 0 ? req.url.slice(0, qIndex) : req.url;
+            const search = qIndex >= 0 ? req.url.slice(qIndex) : '';
+            if (cleanRoutes.has(pathname)) {
+              req.url = `${pathname}/index.html${search}`;
+            }
+            next();
+          });
         },
       },
     ],

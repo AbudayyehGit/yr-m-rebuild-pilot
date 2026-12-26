@@ -12,7 +12,6 @@ import {
   addItemToBag,
   removeItemFromBag
 } from '/src/core-engine.js';
-import { bindMyAccountGate } from '/auth-gate.js';
 
 const fmtUSD = (val) => val.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
@@ -895,5 +894,4 @@ document.addEventListener('DOMContentLoaded', () => {
   applyRoutePreset(initialRoute, false);
   renderBagDrawer();
   updateBagDisplay();
-  bindMyAccountGate();
 });
