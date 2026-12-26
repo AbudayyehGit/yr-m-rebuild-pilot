@@ -12,6 +12,7 @@ import {
   addItemToBag,
   removeItemFromBag
 } from '/src/core-engine.js';
+import { bindMyAccountGate } from '/auth-gate.js';
 
 const fmtUSD = (val) => val.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
@@ -25,7 +26,7 @@ const routeConfigs = {
     title: 'YouRadius.com — Deterministic Trade Quote Tools',
     routeTag: 'Los Angeles Trade Quote Builder',
     headline: 'Turn shop spreadsheets into field quote tools.',
-    subhead: 'AI stays off by default — built on exact, step-by-step math for 3–10 truck Los Angeles HVAC, electrical, and plumbing shops. Lock in CDTFA Reg 1521 parts-only tax and unlimited tech seats.',
+    subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'HVAC',
     defaultFilter: 'all',
     pdpEyebrow: 'PDP · LA HVAC Rules · CDTFA Reg 1521',
@@ -39,7 +40,7 @@ const routeConfigs = {
     title: 'Los Angeles Trade Quote Tools — YouRadius.com',
     routeTag: 'Greater LA Hub · CDTFA Reg 1521 · 9.50% District Tax',
     headline: 'Los Angeles trade quote tools built from your exact sheet.',
-    subhead: 'AI stays off by default — built on exact, step-by-step math for 3–10 truck HVAC, electrical, and plumbing shops across Los Angeles County with zero per-seat SaaS rent.',
+    subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'HVAC',
     defaultFilter: 'all',
     pdpEyebrow: 'PDP · Los Angeles County Tax Rules',
@@ -53,7 +54,7 @@ const routeConfigs = {
     title: 'LA HVAC Quote Calculator — YouRadius.com',
     routeTag: 'LA HVAC Route · Heat Pump & Changeout Math',
     headline: 'Turn HVAC pricing sheets into fast field quote tools.',
-    subhead: 'AI stays off by default — built on exact, step-by-step math for 3–10 truck LA HVAC shops: tonnage sizing, Good/Better/Best equipment tiers, permit fees, and CDTFA Reg 1521 parts-only tax.',
+    subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'HVAC',
     defaultFilter: 'hvac',
     pdpEyebrow: 'PDP · LA HVAC Rules · CDTFA Reg 1521',
@@ -67,7 +68,7 @@ const routeConfigs = {
     title: 'LA Electrical Quote Calculator — YouRadius.com',
     routeTag: 'LA Electrical Route · Panel & EV Charger Math',
     headline: 'Turn electrical bid sheets into exact field quote tools.',
-    subhead: 'AI stays off by default — built on exact, step-by-step math for 3–10 truck LA electrical contractors: 200A panel upgrades, EV charger circuits, wire markups, and CDTFA Reg 1521 parts-only tax.',
+    subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'Electrical',
     defaultFilter: 'electrical',
     pdpEyebrow: 'PDP · LA Electrical Rules · CDTFA Reg 1521',
@@ -81,7 +82,7 @@ const routeConfigs = {
     title: 'LA Plumbing Quote Calculator — YouRadius.com',
     routeTag: 'LA Plumbing Route · Repipe & Water Heater Math',
     headline: 'Turn plumbing rate sheets into exact field quote tools.',
-    subhead: 'AI stays off by default — built on exact, step-by-step math for 3–10 truck LA plumbing shops: PEX repipes, tankless water heaters, sewer lateral bids, and CDTFA Reg 1521 parts-only tax.',
+    subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'Plumbing',
     defaultFilter: 'plumbing',
     pdpEyebrow: 'PDP · LA Plumbing Rules · CDTFA Reg 1521',
@@ -162,11 +163,47 @@ const tradeBases = {
   Plumbing: { id: 'plumb-std', trade: 'plumbing', label: 'Plumbing Repipe & Heater Labor', parts: 1640, labor: 2101.51 }
 };
 
+const BAG_STORAGE_KEY = 'yr_bag_v1';
+
+function loadBagState() {
+  try {
+    const raw = window.localStorage.getItem(BAG_STORAGE_KEY);
+    if (!raw) return createEmptyBag();
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.items)) return createEmptyBag();
+    let rebuilt = createEmptyBag();
+    for (const entry of parsed.items) {
+      if (!entry || typeof entry.id !== 'string' || typeof entry.name !== 'string') continue;
+      if (!Number.isSafeInteger(entry.priceCents) || entry.priceCents < 0) continue;
+      const qty = Number.isSafeInteger(entry.quantity) && entry.quantity > 0 ? Math.min(entry.quantity, 50) : 1;
+      for (let i = 0; i < qty; i += 1) {
+        rebuilt = addItemToBag(rebuilt, {
+          id: entry.id,
+          name: entry.name,
+          priceCents: entry.priceCents,
+          creditWindowDays: Number.isSafeInteger(entry.creditWindowDays) ? entry.creditWindowDays : 0
+        });
+      }
+    }
+    return rebuilt;
+  } catch (_err) {
+    return createEmptyBag();
+  }
+}
+
+function saveBagState(bag) {
+  try {
+    window.localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify({ items: bag.items }));
+  } catch (_err) {
+    // Ignore storage errors in restricted frames
+  }
+}
+
 let activeTrade = 'HVAC';
 let activeMult = 1.0;
 let activeFilter = 'all';
 let activePdpItem = CATALOG_ITEMS[0];
-let bagState = createEmptyBag();
+let bagState = loadBagState();
 let currentPackage = { name: AUDIT_ITEM.name, priceCents: AUDIT_PRICE_CENTS };
 
 function setNodeText(id, value) {
@@ -230,6 +267,29 @@ function normalizeRoutePath(rawPath) {
   return trimmed.length === 0 ? '/' : trimmed;
 }
 
+function createHomeIconSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const paths = [
+    'M3 10.5 12 3l9 7.5',
+    'M5.5 9.5V20h13V9.5',
+    'M9.5 20v-5.5h5V20',
+  ];
+  paths.forEach((d) => {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  });
+  return svg;
+}
+
 function syncCanonicalNav(activePath) {
   const nav = document.getElementById('yrActionBar');
   if (!nav) return;
@@ -238,9 +298,19 @@ function syncCanonicalNav(activePath) {
   const normalizedActive = normalizeRoutePath(activePath);
   const items = CANONICAL_NAV.map((entry) => {
     const li = document.createElement('li');
+    const isHome = normalizeRoutePath(entry.href) === '/';
+    if (!isHome) {
+      li.className = 'yr-nav-secondary';
+    }
     const a = document.createElement('a');
     a.setAttribute('href', entry.href);
-    a.textContent = entry.label;
+    if (isHome) {
+      a.className = 'yr-home-link';
+      a.setAttribute('aria-label', entry.label);
+      a.appendChild(createHomeIconSvg());
+    } else {
+      a.textContent = entry.label;
+    }
     if (normalizeRoutePath(entry.href) === normalizedActive) {
       a.setAttribute('aria-current', 'page');
     }
@@ -254,6 +324,21 @@ function syncCanonicalNav(activePath) {
     return li;
   });
   list.replaceChildren(...items);
+  document.querySelectorAll('#yrMobileMenu a').forEach((link) => {
+    const href = link.getAttribute('href') || '/';
+    if (normalizeRoutePath(href) === normalizedActive) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+
+function closeMobileMenu() {
+  const menu = document.getElementById('yrMobileMenu');
+  const toggle = document.getElementById('navMenuToggle');
+  if (menu) menu.hidden = true;
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
 }
 
 function highlightElement(id) {
@@ -460,8 +545,16 @@ function closePdfModal() {
 }
 
 function renderBagDrawer() {
+  saveBagState(bagState);
   const trigger = document.getElementById('bagTriggerBtn');
-  if (trigger) trigger.textContent = `Bag (${bagState.itemCount})`;
+  const badge = document.getElementById('bagCountBadge');
+  if (badge) {
+    badge.textContent = String(bagState.itemCount);
+    badge.hidden = bagState.itemCount === 0;
+  }
+  if (trigger) {
+    trigger.setAttribute('aria-label', `Bag (${bagState.itemCount})`);
+  }
 
   const subtotalText = fmtUSD(bagState.subtotalCents / 100);
   setNodeText('yrBagDrawerSubtotal', subtotalText);
@@ -559,7 +652,10 @@ function updateBagDisplay() {
   setNodeText('bagSubtotal', fmtUSD(settlement.quoteTotalCents / 100));
   setNodeText('bagCredit', settlement.auditCreditAppliedCents > 0 ? '-' + fmtUSD(settlement.auditCreditAppliedCents / 100) : '$0.00');
   setNodeText('bagTotal', fmtUSD(settlement.netInvoiceCents / 100));
-  setNodeText('checkoutSubmitBtn', `Stage Preview Order — ${fmtUSD(settlement.netInvoiceCents / 100)}`);
+  const ctaLabel = (currentPackage.priceCents === AUDIT_PRICE_CENTS && settlement.netInvoiceCents === AUDIT_PRICE_CENTS)
+    ? 'Continue to $39 Audit'
+    : `Continue to Order — ${fmtUSD(settlement.netInvoiceCents / 100)}`;
+  setNodeText('checkoutSubmitBtn', ctaLabel);
 }
 
 function renderAuditNoteBanner() {
@@ -568,7 +664,7 @@ function renderAuditNoteBanner() {
   const badge = document.createElement('strong');
   badge.textContent = '$39 · 72-hour turnaround: ';
   const body = document.createElement('span');
-  body.textContent = '100% credited within 30 days toward standalone Calc/LogOps tools or toolboxes (evaluated outside quote math).';
+  body.textContent = '100% 30-day credit applies only to eligible standalone Calc/LogOps tools or toolboxes (evaluated outside quote math).';
   host.replaceChildren(badge, body);
 }
 
@@ -588,8 +684,32 @@ function bindStrictCspListeners() {
     });
   });
 
+  document.querySelectorAll('#yrMobileMenu a').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const href = link.getAttribute('href');
+      if (!href || !routeConfigs[normalizeRoutePath(href)]) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      closeMobileMenu();
+      applyRoutePreset(href, true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  const navMenuToggle = document.getElementById('navMenuToggle');
+  if (navMenuToggle) {
+    navMenuToggle.addEventListener('click', () => {
+      const menu = document.getElementById('yrMobileMenu');
+      if (!menu) return;
+      const shouldOpen = menu.hidden;
+      menu.hidden = !shouldOpen;
+      navMenuToggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    });
+  }
+
   document.querySelectorAll('tr[data-quote-trade]').forEach((row) => {
-    row.addEventListener('click', () => {
+    row.addEventListener('click', (event) => {
+      if (event.target && event.target.closest('details')) return;
       const trade = row.getAttribute('data-quote-trade');
       const segBtn = document.querySelector(`.seg-btn[data-trade="${trade}"]`);
       if (segBtn) {
@@ -639,6 +759,7 @@ function bindStrictCspListeners() {
     if (event.key === 'Escape') {
       closePdfModal();
       closeBagDrawer();
+      closeMobileMenu();
     }
   });
 
@@ -774,4 +895,5 @@ document.addEventListener('DOMContentLoaded', () => {
   applyRoutePreset(initialRoute, false);
   renderBagDrawer();
   updateBagDisplay();
+  bindMyAccountGate();
 });

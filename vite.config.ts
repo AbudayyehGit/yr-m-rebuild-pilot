@@ -38,6 +38,9 @@ export default defineConfig(() => {
             'hvac',
             'electrical',
             'plumbing',
+            'portal',
+            'portal.js',
+            'auth-gate.js',
           ];
           for (const entry of staticEntries) {
             const from = path.resolve(__dirname, entry);
@@ -55,6 +58,11 @@ export default defineConfig(() => {
           const staleDrafts = path.resolve(distDir, 'assets/aistudio');
           if (fs.existsSync(staleDrafts)) {
             fs.rmSync(staleDrafts, {recursive: true, force: true});
+          }
+          const activeLogoSrc = path.resolve(__dirname, 'public/assets/aistudio/YouRadius_Logo_b81a6b0c.png');
+          if (fs.existsSync(activeLogoSrc)) {
+            fs.mkdirSync(staleDrafts, {recursive: true});
+            fs.copyFileSync(activeLogoSrc, path.resolve(staleDrafts, 'YouRadius_Logo_b81a6b0c.png'));
           }
         },
       },

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Account — Client Portal | YouRadius.com</title>
+  <meta name="description" content="YouRadius.com client portal for reviewing Reg 1521 quote breakdowns, 30-day $39 audit credit eligibility, and proposal previews." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#F5F2EB" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/primitives.css" />
+</head>
+<body>
+  <nav id="yrActionBar" class="yr-nav" aria-label="Primary">
+    <ul class="yr-nav-list">
+      <li><a href="/" class="yr-home-link" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M9.5 20v-5.5h5V20" /></svg></a></li>
+      <li class="yr-nav-secondary"><a href="/la">LA</a></li>
+      <li class="yr-nav-secondary"><a href="/hvac">HVAC</a></li>
+      <li class="yr-nav-secondary"><a href="/electrical">Electrical</a></li>
+      <li class="yr-nav-secondary"><a href="/plumbing">Plumbing</a></li>
+    </ul>
+    <a href="/" class="yr-nav-logo" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_b81a6b0c.png" alt="YouRadius.com" width="144" height="48" class="yr-nav-logo-img" /></a>
+    <div class="yr-nav-controls">
+      <a href="/portal" class="yr-account-link" aria-label="My Account" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg></a>
+      <button type="button" id="navMenuToggle" class="yr-nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="yrMobileMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+      </button>
+      <button type="button" id="bagTriggerBtn" class="yr-bag-trigger" aria-label="Bag (0)" aria-expanded="false" aria-controls="yrBagDrawer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+        <span id="bagCountBadge" class="yr-bag-badge" hidden>0</span>
+      </button>
+    </div>
+  </nav>
+  <div id="yrMobileMenu" class="yr-mobile-menu" role="navigation" aria-label="More routes" hidden>
+    <a href="/la">LA</a>
+    <a href="/hvac">HVAC</a>
+    <a href="/electrical">Electrical</a>
+    <a href="/plumbing">Plumbing</a>
+  </div>
+  <div class="stage-wrapper">
+    <section id="portalGateScreen" class="portal-gate-screen" aria-label="Portal verification" hidden></section>
+    <main id="yrPortalCanvas" class="yr-canvas">
+      <header class="yr-header">
+        <span class="zero-ai-badge">AI stays off by default — built on exact, step-by-step math</span>
+      </header>
+
+      <section class="hero-grid">
+        <div class="hero-navy-card">
+          <div>
+            <div class="sec-tag">My Account · Client Portal</div>
+            <h1>Your quotes, Reg 1521 breakdowns, and audit credit.</h1>
+            <p>Review exact calc browser tool quotes saved in this local preview session, inspect CDTFA Reg 1521 parts-only tax math, and verify 30-day $39 audit credit eligibility outside quote math.</p>
+          </div>
+          <div class="cta-row">
+            <button type="button" class="btn btn-primary" data-add-audit="1">Start $39 Sheet Audit</button>
+            <a href="/" class="btn btn-hero-white">Back to Calculator</a>
+            <button type="button" id="lockPortalBtn" class="btn btn-hero-white">Lock Preview</button>
+          </div>
+          <div class="trust-grid-2x2">
+            <div class="trust-pill green">$0/mo Per-Seat Rent</div>
+            <div class="trust-pill white">Unlimited Techs</div>
+            <div class="trust-pill teal">CDTFA Reg 1521 Parts-Only</div>
+            <div class="trust-pill green">72h Audit · 100% Credited</div>
+          </div>
+        </div>
+
+        <div class="calc-box">
+          <div class="calc-header">
+            <span>30-Day Audit Credit Checker</span>
+            <span id="portalCreditStatus" class="margin-badge">Outside Quote Math</span>
+          </div>
+          <div class="field-group">
+            <label for="portalPackageSelect">Eligible Tool or Package</label>
+            <select id="portalPackageSelect" class="portal-select">
+              <option value="audit">72h Sheet &amp; Quote Audit — $39.00</option>
+              <option value="single" selected>Single Trade Quote Tool — $595.00</option>
+              <option value="shop">Multi-Trade Shop Build — $1,195.00</option>
+            </select>
+          </div>
+          <label class="checkbox-line">
+            <input type="checkbox" id="portalWithin30Days" checked />
+            <span>Audit completed within 30 days (100% credit applies only to eligible standalone Calc/LogOps tools or toolboxes).</span>
+          </label>
+          <div class="lcd-readout">
+            <div class="lcd-row"><span>Package Total (Unchanged Quote Math)</span><span id="portalQuoteTotal">$595.00</span></div>
+            <div class="lcd-row"><span>Audit Credit Applied</span><span id="portalCreditApplied">-$39.00</span></div>
+            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$556.00</span></div>
+          </div>
+          <button type="button" id="portalAddPkgBtn" class="btn btn-primary">Add Selected Package to Bag</button>
+        </div>
+      </section>
+
+      <section class="panel filter-section">
+        <div class="filter-bar">
+          <span class="sec-tag">Saved Quotes <span id="portalQuoteCount">3 of 3</span></span>
+          <div class="filter-pills">
+            <button type="button" class="filter-pill active" data-portal-filter="all">All</button>
+            <button type="button" class="filter-pill" data-portal-filter="HVAC">HVAC</button>
+            <button type="button" class="filter-pill" data-portal-filter="Electrical">Electrical</button>
+            <button type="button" class="filter-pill" data-portal-filter="Plumbing">Plumbing</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead><tr><th>Quote</th><th>Scope</th><th>Status</th><th>Total</th><th>Proposal</th></tr></thead>
+            <tbody id="portalQuoteBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="compare-strip">
+        <div class="compare-cell"><strong>Account Scope</strong><span class="vs">Local browser preview only — no passwords or server sessions stored.</span></div>
+        <div class="compare-cell"><strong>Exact Reg 1521 Tax</strong><span class="vs">9.50% LA baseline applied to parts only; $0 installation labor tax.</span></div>
+        <div class="compare-cell"><strong>72h Audit SLA</strong><span class="vs">Delivered as itemized PDF + tool blueprint with 30-day credit window.</span></div>
+      </section>
+
+      <p class="yr-footnote">Sample PDF includes itemized parts, installation labor, 9.50% LA tax, and Good/Better/Best scope (72h audit SLA). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+
+      <footer id="sec-footer" class="yr-footer">
+        <div class="footer-cols">
+          <div><h4>Build Packages</h4><ul><li>Audit: $39 (72h · 100% credit)</li><li>Single Tool: $595</li><li>Shop Build: $1,195</li></ul></div>
+          <div><h4>Tools</h4><ul><li>DIY Custom Quote Builder</li><li><a href="/" class="footer-link">Calculator</a></li><li><a href="/portal" class="footer-link">Client Portal</a></li></ul></div>
+          <div><h4>LA Hubs</h4><ul><li><a href="/la" class="footer-link">LA</a></li><li><a href="/hvac" class="footer-link">HVAC</a></li><li><a href="/electrical" class="footer-link">Electrical</a></li><li><a href="/plumbing" class="footer-link">Plumbing</a></li></ul></div>
+          <div><h4>Standards</h4><ul><li>CDTFA Reg 1521</li><li>WCAG 2.2 AA+</li></ul></div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 YouRadius.com · Built in Los Angeles by Joe, Solutions &amp; QA Developer.</span>
+          <span>Strict same-origin CSP · Light mode only</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
+    <div class="modal-card">
+      <h3 id="pdfTitle">Client Proposal Preview</h3>
+      <div class="bag-row"><span>Parts &amp; Equipment (Taxable)</span><span id="pdfParts">$0.00</span></div>
+      <div class="bag-row"><span>Installation Labor ($0 Tax)</span><span id="pdfLabor">$0.00</span></div>
+      <div class="bag-row"><span>LA District Parts Tax (9.50%)</span><span id="pdfTax">$0.00</span></div>
+      <div class="bag-row total"><span>Total Customer Quote</span><span id="pdfTotal">$0.00</span></div>
+      <div class="yr-action-bar">
+        <button type="button" class="btn btn-secondary" id="closePdfBtn">Close Preview</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="yrBagBackdrop" class="yr-bag-backdrop" hidden></div>
+  <aside id="yrBagDrawer" class="yr-bag-drawer" role="dialog" aria-modal="true" aria-labelledby="yrBagTitle" hidden>
+    <div class="yr-bag-header">
+      <h2 id="yrBagTitle">Your Bag</h2>
+      <button type="button" id="bagCloseBtn" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <div id="yrBagItems" class="yr-bag-items"></div>
+    <div class="yr-bag-footer">
+      <div class="bag-row total"><span>Subtotal</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
+      <div class="yr-bag-note">100% 30-day $39 audit credit applies only to eligible standalone Calc/LogOps tools or toolboxes (evaluated outside quote/tax math).</div>
+      <div class="cta-row">
+        <button type="button" id="bagResetBtn" class="btn btn-secondary">Reset Bag</button>
+        <a href="/#sec-bag" id="bagCheckoutLink" class="btn btn-primary">Go to Checkout</a>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="/portal.js"></script>
+</body>
+</html>
