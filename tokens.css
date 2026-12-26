@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light only;
+
+  /* 60% Sandstone & Parchment Dominant Surfaces (Light Mode Only) */
+  --bg-canvas: #F5F2EB;
+  --surface-card: #FBF9F5;
+  --surface-elevated: #FFFFFF;
+  --surface-recessed: #EAE4D7;
+
+  /* 30% Deep Navy & Muted Teal Structural Ink */
+  --navy-hero: #1B365D;
+  --navy-deep: #10243E;
+  --teal-muted: #2C6E73;
+  --teal-soft: #E0F2F1;
+  --ink-primary: #10243E;
+  --ink-eyebrow: #2B4566;
+  --ink-muted: #475569;
+  --border-hairline: #D6CFC2;
+  --border-strong: #94A3B8;
+
+  /* 10% Forest Green & Conversion Orange Accents */
+  --green-forest: #4A7C59;
+  --green-forest-dark: #355C41;
+  --green-soft: #E6F2EA;
+  --emerald-primary: var(--green-forest);
+  --emerald-dark: var(--green-forest-dark);
+  --accent-orange: #F97316;
+  --accent-primary: #F97316;
+  --accent-hover: #EA580C;
+  --accent-ink: #10243E;
+  --accent-text: #B45309;
+  --accent-soft: #FFEDD5;
+
+  /* Geometry & Touch */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --touch-min: 48px;
+  --nav-gap: 8px;
+}

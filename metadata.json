@@ -1,0 +1,6 @@
+{
+  "name": "YouRadius.com",
+  "description": "Deterministic trade quote tools and $39 72-hour sheet audits for Los Angeles HVAC, electrical, and plumbing shops.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

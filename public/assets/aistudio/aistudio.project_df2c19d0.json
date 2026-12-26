@@ -1,0 +1,13 @@
+{
+  "name": "YouRadius Deterministic Trade Quote Studio",
+  "version": "1.1.9",
+  "runtime": "static-browser-zero-ai",
+  "aiEnabled": false,
+  "auditPriceCents": 3900,
+  "taxBps": 950,
+  "responsive": true,
+  "canvas": { "width": 980, "height": 1745 },
+  "routes": [ "/", "/la", "/hvac", "/electrical", "/plumbing" ],
+  "cspPolicy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';",
+  "protectedFiles": [ "quote.schema.json", "src/core-engine.js", "vercel.json", "netlify.toml", "tokens.css", "primitives.css" ]
+}

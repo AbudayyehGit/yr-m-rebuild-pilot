@@ -1,0 +1,46 @@
+{
+  "name": "YouRadius.com Deterministic Trade Quote Studio",
+  "version": "1.1.9",
+  "runtime": "static-browser-zero-ai",
+  "aiEnabled": false,
+  "auditPriceCents": 3900,
+  "auditTurnaroundHours": 72,
+  "auditCreditWindowDays": 30,
+  "taxBps": 950,
+  "targetShopSize": "3–10 truck",
+  "responsive": true,
+  "debugToolbar": false,
+  "colorMode": "light-only",
+  "designTokens": {
+    "canvasSandstone": "#F5F2EB",
+    "surfaceParchment": "#FBF9F5",
+    "navyDeep": "#1B365D",
+    "tealMuted": "#2C6E73",
+    "greenForest": "#4A7C59",
+    "accentOrange": "#F97316"
+  },
+  "canvas": { "width": 980, "height": 1745 },
+  "routes": ["/", "/la", "/hvac", "/electrical", "/plumbing"],
+  "redirects": [
+    { "from": "/los-angeles-trade-shops", "to": "/la", "status": 301 }
+  ],
+  "cspPolicy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+  "protectedFiles": [
+    "quote.schema.json",
+    "src/core-engine.js",
+    "vercel.json",
+    "netlify.toml",
+    "tokens.css",
+    "primitives.css"
+  ],
+  "batch2Targets": [
+    "index.html",
+    "la/index.html",
+    "hvac/index.html",
+    "electrical/index.html",
+    "plumbing/index.html",
+    "sitemap.xml",
+    "README.md",
+    "docs/design-system/UX_UI_DESIGN_SYSTEM.md"
+  ]
+}
