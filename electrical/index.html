@@ -65,6 +65,10 @@
             <span>Live Tool Preview · 9.50% LA Tax</span>
             <span id="marginOut" class="margin-badge">41.7% Margin · Healthy</span>
           </div>
+          <div class="lcd-readout" aria-live="polite">
+            <div class="lcd-row"><span>CDTFA Reg 1521 Tax (9.50% parts)</span><span id="taxOut">$182.40</span></div>
+            <div class="lcd-row lcd-total"><span>Quote Total (Labor Tax: $0.00)</span><span id="totalOut">$3,792.40</span></div>
+          </div>
           <div class="seg-row">
             <button type="button" class="seg-btn" data-trade="HVAC">HVAC</button>
             <button type="button" class="seg-btn active" data-trade="Electrical">Electrical</button>
@@ -84,10 +88,6 @@
               <label for="laborInput">Labor ($ · $0 Tax)</label>
               <input id="laborInput" type="number" step="0.01" min="0" value="1690.00" />
             </div>
-          </div>
-          <div class="lcd-readout">
-            <div class="lcd-row"><span>CDTFA Reg 1521 Tax (9.50% parts)</span><span id="taxOut">$182.40</span></div>
-            <div class="lcd-row lcd-total"><span>Quote Total (Labor Tax: $0.00)</span><span id="totalOut">$3,792.40</span></div>
           </div>
           <p class="calc-formula-note">Est. profit left after typical parts (62%) and labor (54%) costs — before tax.</p>
         </div>

@@ -70,6 +70,11 @@
             <span>30-Day Audit Credit Checker</span>
             <span id="portalCreditStatus" class="margin-badge">Outside Quote Math</span>
           </div>
+          <div class="lcd-readout" aria-live="polite">
+            <div class="lcd-row"><span>Package Total (Unchanged Quote Math)</span><span id="portalQuoteTotal">$595.00</span></div>
+            <div class="lcd-row"><span>Audit Credit Applied</span><span id="portalCreditApplied">-$39.00</span></div>
+            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$556.00</span></div>
+          </div>
           <div class="field-group">
             <label for="portalPackageSelect">Eligible Tool or Package</label>
             <select id="portalPackageSelect" class="portal-select">
@@ -82,11 +87,6 @@
             <input type="checkbox" id="portalWithin30Days" checked />
             <span>Audit completed within 30 days (eligible Calc/LogOps tools or toolboxes).</span>
           </label>
-          <div class="lcd-readout">
-            <div class="lcd-row"><span>Package Total (Unchanged Quote Math)</span><span id="portalQuoteTotal">$595.00</span></div>
-            <div class="lcd-row"><span>Audit Credit Applied</span><span id="portalCreditApplied">-$39.00</span></div>
-            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$556.00</span></div>
-          </div>
           <button type="button" id="portalAddPkgBtn" class="btn btn-primary">Add Selected Package to Bag</button>
         </div>
       </section>

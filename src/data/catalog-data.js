@@ -26,6 +26,8 @@ export const TOOL_CATALOG = [
     route: '/hvac#sec-calc',
     eyebrow: 'HVAC · Calculation · Live Tool',
     iconKind: 'quote-calc',
+    image: '/assets/aistudio/hvac-unit_b3d0996a.jpg',
+    imageAlt: 'Technician servicing a rooftop HVAC heat pump unit with manifold gauges in Los Angeles',
     inputs: ['Parts & equipment ($ taxed)', 'Installation labor ($0 tax)', 'Tier multiplier (Good / Better / Best)'],
     outputs: ['Exact 9.50% parts-only tax', 'Margin check after est. cost', 'Client-ready PDF preview']
   },
@@ -46,6 +48,8 @@ export const TOOL_CATALOG = [
     route: '/electrical#sec-calc',
     eyebrow: 'Electrical · Calculation · Live Tool',
     iconKind: 'panel-meter',
+    image: '/assets/aistudio/electrical-panel_be12eb7e.jpg',
+    imageAlt: 'Open 200A main electrical breaker panel with digital clamp meter',
     inputs: ['Gear & breaker parts ($ taxed)', 'Licensed install labor ($0 tax)', 'Service tier selection'],
     outputs: ['Exact 9.50% parts-only tax', 'Gross margin readout', 'Client-ready PDF preview']
   },
@@ -66,6 +70,8 @@ export const TOOL_CATALOG = [
     route: '/plumbing#sec-calc',
     eyebrow: 'Plumbing · Calculation · Live Tool',
     iconKind: 'pipe-manifold',
+    image: '/src/assets/images/pex_manifold_1798414556341.jpg',
+    imageAlt: 'Newly installed red and blue PEX-A plumbing repipe manifold with brass ball valves on wood framing',
     inputs: ['Pipe & manifold parts ($ taxed)', 'Repipe labor ($0 tax)', 'Good / Better / Best tier'],
     outputs: ['Exact 9.50% parts-only tax', 'Labor & margin split', 'Client-ready PDF preview']
   },
@@ -86,6 +92,8 @@ export const TOOL_CATALOG = [
     route: null,
     eyebrow: 'HVAC · Calculation · Live Tool',
     iconKind: 'load-meter',
+    image: '/src/assets/images/manual_j_load_1798414556099.jpg',
+    imageAlt: 'Residential HVAC floorplan blueprint with digital laser distance measure, scale ruler, and graph-paper clipboard',
     inputs: ['Conditioned sq ft', 'Window exposure & glazing', 'Ceiling height & duct location'],
     outputs: ['BTU heating/cooling load', 'Recommended equipment tonnage', 'Safety-factor range note']
   },
@@ -106,6 +114,8 @@ export const TOOL_CATALOG = [
     route: null,
     eyebrow: 'Electrical · Calculation · Live Tool',
     iconKind: 'ev-charger',
+    image: '/src/assets/images/ev_charger_circuit_1798414557310.jpg',
+    imageAlt: 'Level 2 residential EV wall charger fed by EMT conduit from a garage electrical subpanel',
     inputs: ['Charger amps & run length (ft)', 'Copper vs. aluminum feeder', 'Wall/attic trench labor hours'],
     outputs: ['Voltage drop % check', 'Breaker & wire spec summary', 'Itemized EV quote total']
   },
@@ -126,6 +136,8 @@ export const TOOL_CATALOG = [
     route: null,
     eyebrow: 'Plumbing · Calculation · Live Tool',
     iconKind: 'gas-dial',
+    image: '/assets/aistudio/plumbing-copper_38da8156.jpg',
+    imageAlt: 'Tankless water heater with copper manifold piping and pipe wrench on wood workbench',
     inputs: ['Peak fixtures & inlet water temp', 'Total BTU demand', 'Longest gas run & fittings'],
     outputs: ['Required GPM & BTU class', 'Minimum gas pipe diameter', 'Pressure-drop safety note']
   },
@@ -146,6 +158,8 @@ export const TOOL_CATALOG = [
     route: null,
     eyebrow: 'Logistics · Live Tool',
     iconKind: 'route-board',
+    image: '/assets/aistudio/fleet-hero_3a6dc279.jpg',
+    imageAlt: 'Eight white trade service vans lined up outside a Los Angeles contractor shop',
     inputs: ['Crew count & truck zones', 'Est. job duration & SLA window', 'Drive-time buffer & shift cap'],
     outputs: ['Balanced truck sequence', 'Windshield-time % readout', 'Overtime risk flag']
   },
@@ -166,6 +180,8 @@ export const TOOL_CATALOG = [
     route: null,
     eyebrow: 'Operations · Live Tool',
     iconKind: 'parts-bin',
+    image: '/src/assets/images/parts_bin_restock_1798414558217.jpg',
+    imageAlt: 'Organized service van metal shelving stocked with labeled brass valve, copper elbow, and breaker bins plus inventory clipboard',
     inputs: ['Truck par levels & on-hand qty', 'Supplier cost & markup %', 'Fast-mover SKU thresholds'],
     outputs: ['Purchase reorder list', 'Margin floor alert flags', 'Van replenishment summary']
   },
@@ -186,6 +202,8 @@ export const TOOL_CATALOG = [
     route: null,
     eyebrow: 'Electrical · Calculation · Live Tool',
     iconKind: 'conduit-ring',
+    image: '/src/assets/images/conduit_fill_wires_1798414557478.jpg',
+    imageAlt: 'Cut steel EMT conduit cross-section filled with color-coded THHN copper wires beside a digital caliper and wire stripper',
     inputs: ['Conduit type & trade size', 'Wire gauge & insulation class', 'Ambient temp & conductor count'],
     outputs: ['40% fill limit check', 'Adjusted ampacity rating', 'Recommended next conduit size']
   },
@@ -206,6 +224,8 @@ export const TOOL_CATALOG = [
     route: null,
     eyebrow: 'HVAC · Calculation · Live Tool',
     iconKind: 'pressure-dial',
+    image: '/src/assets/images/duct_static_pressure_1798414557472.jpg',
+    imageAlt: 'HVAC handheld digital manometer measuring static pressure probes on a galvanized sheet-metal air duct plenum',
     inputs: ['Supply & return static readings', 'Blower tonnage target', 'Main trunk dimensions'],
     outputs: ['Total external static pressure', 'CFM/ton pass-warn check', 'Duct velocity adjustment note']
   }

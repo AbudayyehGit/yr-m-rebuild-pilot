@@ -91,8 +91,9 @@ test('bag operations accumulate and remove items deterministically', () => {
   assert.equal(bag.subtotalCents, 0);
 });
 
-test('all 10 catalog tools have working engines matching sample outputs', () => {
+test('all 10 catalog tools have working engines and existing representative images', () => {
   assert.equal(TOOL_CATALOG.length, 10);
+  const seenImages = new Set();
   for (const tool of TOOL_CATALOG) {
     const engine = TOOL_ENGINES[tool.id];
     assert.ok(engine, `Missing engine for ${tool.id}`);
@@ -101,5 +102,14 @@ test('all 10 catalog tools have working engines matching sample outputs', () => 
     assert.ok(Array.isArray(out.rows) && out.rows.length > 0);
     assert.ok(typeof out.totalValue === 'string' && out.totalValue.length > 0);
     assert.ok(typeof out.badgeText === 'string' && out.badgeText.length > 0);
+
+    assert.ok(typeof tool.image === 'string' && tool.image.length > 0, `Missing image for ${tool.id}`);
+    assert.ok(typeof tool.imageAlt === 'string' && tool.imageAlt.length > 0, `Missing imageAlt for ${tool.id}`);
+    assert.equal(seenImages.has(tool.image), false, `Duplicate image for ${tool.id}: ${tool.image}`);
+    seenImages.add(tool.image);
+    const diskRel = tool.image.startsWith('/assets/')
+      ? `../public${tool.image}`
+      : `..${tool.image}`;
+    assert.ok(fs.existsSync(new URL(diskRel, import.meta.url)), `Image file missing: ${tool.image}`);
   }
 });

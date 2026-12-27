@@ -2473,22 +2473,31 @@ table.ledger-table tr:last-child td {
 
 .tool-device-stage {
   position: relative;
-  background:
-    linear-gradient(var(--desk-grid-line, rgba(27, 54, 93, 0.085)) 1px, transparent 1px),
-    linear-gradient(90deg, var(--desk-grid-line, rgba(27, 54, 93, 0.085)) 1px, transparent 1px),
-    linear-gradient(180deg, #E2E6E7 0%, #CFD6D8 100%);
-  background-size: 16px 16px, 16px 16px, 100% 100%;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: var(--surface-recessed, #E8E3D8);
   border-bottom: 1px solid #A9B5B8;
-  box-shadow: inset 0 -2px 4px rgba(16, 36, 62, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  padding: 20px 12px 6px;
-  display: grid;
-  place-items: center;
+  overflow: hidden;
+}
+
+.tool-device-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.2s ease;
+}
+
+.shop-tool-card:hover .tool-device-img {
+  transform: scale(1.03);
 }
 
 .demand-rank-chip {
   position: absolute;
-  top: 7px;
+  top: 8px;
   left: 8px;
+  z-index: 2;
   padding: 2px 7px;
   border-radius: 4px;
   font-family: var(--font-digital);
@@ -2497,7 +2506,7 @@ table.ledger-table tr:last-child td {
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1.25;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) inset, 0 1px 2px rgba(16, 36, 62, 0.2);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) inset, 0 2px 6px rgba(16, 36, 62, 0.35);
 }
 
 .demand-rank-chip.is-peak {

@@ -7,8 +7,7 @@ import {
 import {
   TRADE_GROUPS,
   TOOL_CATALOG,
-  getToolsSortedByDemand,
-  createToolDeviceGraphic
+  getToolsSortedByDemand
 } from '../data/catalog-data.js';
 import {
   TOOL_ENGINES,
@@ -181,7 +180,14 @@ function buildToolCard(tool) {
   const rankChip = document.createElement('span');
   rankChip.className = `demand-rank-chip ${tool.demandRank <= 3 ? 'is-peak' : 'is-std'}`;
   rankChip.textContent = `#${tool.demandRank} · ${tool.demandScore}/100`;
-  deviceStage.append(rankChip, createToolDeviceGraphic(tool.iconKind));
+  const img = document.createElement('img');
+  img.src = tool.image;
+  img.alt = tool.imageAlt || tool.title;
+  img.className = 'tool-device-img';
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.referrerPolicy = 'no-referrer';
+  deviceStage.append(rankChip, img);
 
   const body = document.createElement('div');
   body.className = 'shop-tool-body';
