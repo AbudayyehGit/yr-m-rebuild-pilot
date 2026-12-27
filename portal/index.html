@@ -43,9 +43,6 @@
   <div class="stage-wrapper">
     <section id="portalGateScreen" class="portal-gate-screen" aria-label="Portal verification"></section>
     <main id="yrPortalCanvas" class="yr-canvas is-locked" aria-hidden="true">
-      <header class="yr-header">
-        <span class="zero-ai-badge">$0/mo. Unlimited Techs • 72h Audit Credited to Tool</span>
-      </header>
 
       <section id="portalCtxStrip" class="portal-ctx-strip" aria-label="Active account preview context">
         <div class="portal-ctx-chip"><span class="k">Active Trade</span><span id="portalCtxTrade" class="v">All Trades</span></div>
@@ -65,12 +62,7 @@
             <a href="/" class="btn btn-hero-white">Back to Calculator</a>
             <button type="button" id="lockPortalBtn" class="btn btn-hero-white"><svg class="btn-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Lock Portal</button>
           </div>
-          <div class="trust-grid-2x2">
-            <div class="trust-pill green">Flat One-Time Fee</div>
-            <div class="trust-pill white">Browser-Only · No App</div>
-            <div class="trust-pill teal">CDTFA Reg 1521 Parts-Only</div>
-            <div class="trust-pill green">72h SLA · PDF Blueprint</div>
-          </div>
+          <p class="hero-spec-line">Flat fee once · Browser-only · 9.50% Reg 1521 parts-only · 72h SLA</p>
         </div>
 
         <div class="calc-box">
@@ -99,6 +91,17 @@
         </div>
       </section>
 
+      <section class="field-photo-strip cols-2" aria-label="Field tablet and fleet reference">
+        <figure class="field-plate">
+          <div class="field-plate-frame"><img src="/assets/aistudio/foreman-tablet_cbe6d0f4.jpg" alt="Trade foreman entering a field quote on a rugged tablet beside an open service van" class="field-plate-img pos-top" loading="lazy" decoding="async" /></div>
+          <figcaption class="field-plate-cap"><span>Field tablet · instant quote review</span><span class="field-plate-tag">PORTAL</span></figcaption>
+        </figure>
+        <figure class="field-plate">
+          <div class="field-plate-frame"><img src="/assets/aistudio/fleet-hero_3a6dc279.jpg" alt="Eight white service vans parked outside a Los Angeles contractor shop" class="field-plate-img" loading="lazy" decoding="async" /></div>
+          <figcaption class="field-plate-cap"><span>One account · unlimited truck seats</span><span class="field-plate-tag">LA FLEET</span></figcaption>
+        </figure>
+      </section>
+
       <section class="panel filter-section">
         <div class="filter-bar">
           <span class="sec-tag">Saved Quotes <span id="portalQuoteCount">3 of 3</span></span>
@@ -117,24 +120,53 @@
         </div>
       </section>
 
-      <section class="compare-strip">
-        <div class="compare-cell"><strong>Account Scope</strong><span class="vs">Local browser preview only — no passwords or server sessions stored.</span></div>
-        <div class="compare-cell"><strong>Exact Reg 1521 Tax</strong><span class="vs">9.50% LA baseline applied to parts only; $0 installation labor tax.</span></div>
-        <div class="compare-cell"><strong>72h Audit SLA</strong><span class="vs">Delivered as itemized PDF + tool blueprint with 30-day credit window.</span></div>
-      </section>
-
       <p class="yr-footnote">Sample PDF includes itemized parts, installation labor, 9.50% LA tax, and Good/Better/Best scope (72h audit SLA). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
 
-      <footer id="sec-footer" class="yr-footer">
+      <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
-          <div><h4>Build Packages</h4><ul><li>Audit: $39 (72h · 100% credit)</li><li>Single Tool: $595</li><li>Shop Build: $1,195</li></ul></div>
-          <div><h4>Tools</h4><ul><li><a href="/catalog" class="footer-link">10-Tool Catalog</a></li><li><a href="/" class="footer-link">Calculator</a></li><li><a href="/portal" class="footer-link">Client Portal</a></li></ul></div>
-          <div><h4>LA Hubs</h4><ul><li><a href="/la" class="footer-link">LA</a></li><li><a href="/hvac" class="footer-link">HVAC</a></li><li><a href="/electrical" class="footer-link">Electrical</a></li><li><a href="/plumbing" class="footer-link">Plumbing</a></li></ul></div>
-          <div><h4>Standards</h4><ul><li>CDTFA Reg 1521</li><li>WCAG 2.2 AA+</li></ul></div>
+          <div class="footer-brand">
+            <a href="/" class="footer-logo-patch" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_b81a6b0c.png" alt="YouRadius.com" width="144" height="48" class="footer-logo-patch-img" /></a>
+            <p>Deterministic browser quoting, logistics, and shop-ops tools for 3–10 truck Los Angeles trade contractors.</p>
+            <span class="footer-doc-meta">Los Angeles, CA · Reg 1521 · Flat Fee</span>
+          </div>
+          <div>
+            <h4>Build Packages</h4>
+            <ul>
+              <li class="footer-pkg-row"><span>72h Sheet Audit</span><span class="footer-pkg-price">$39</span></li>
+              <li class="footer-pkg-row"><span>Single Tool</span><span class="footer-pkg-price">$595</span></li>
+              <li class="footer-pkg-row"><span>Shop Build</span><span class="footer-pkg-price">$1,195</span></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Platform</h4>
+            <ul>
+              <li><a href="/catalog" class="footer-link">10-Tool Workbench</a></li>
+              <li><a href="/#sec-calc" class="footer-link">Live Calculator</a></li>
+              <li><a href="/portal" class="footer-link">Client Portal</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>LA Trade Hubs</h4>
+            <ul>
+              <li><a href="/la" class="footer-link">Los Angeles</a></li>
+              <li><a href="/hvac" class="footer-link">HVAC</a></li>
+              <li><a href="/electrical" class="footer-link">Electrical</a></li>
+              <li><a href="/plumbing" class="footer-link">Plumbing</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Standards</h4>
+            <ul class="footer-spec-list">
+              <li>CDTFA Reg 1521 (9.50%)</li>
+              <li>Zero-AI · Client Math</li>
+              <li>WCAG 2.2 AA+ Contrast</li>
+              <li>Same-Origin CSP</li>
+            </ul>
+          </div>
         </div>
         <div class="footer-bottom">
           <span>© 2026 YouRadius.com · Built in Los Angeles by Joe, Solutions &amp; QA Developer.</span>
-          <span>Strict same-origin CSP · Light mode only</span>
+          <span>Light mode only · Confirm Reg 1521 tax treatment with your CPA.</span>
         </div>
       </footer>
     </main>

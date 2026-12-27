@@ -7,6 +7,7 @@ import {
 import {
   TRADE_GROUPS,
   TOOL_CATALOG,
+  getToolsSortedByDemand,
   createToolDeviceGraphic
 } from '/catalog-data.js';
 import {
@@ -22,6 +23,7 @@ import {
 
 let bagState = loadBagState();
 let activeTradeFilter = 'all';
+let activeSortMode = 'demand';
 let activeSpecTool = null;
 let currentValues = {};
 let lastComputed = null;
@@ -182,14 +184,17 @@ function buildToolCard(tool) {
 
   const deviceStage = document.createElement('div');
   deviceStage.className = 'tool-device-stage';
-  deviceStage.appendChild(createToolDeviceGraphic(tool.iconKind));
+  const rankChip = document.createElement('span');
+  rankChip.className = `demand-rank-chip ${tool.demandRank <= 3 ? 'is-peak' : 'is-std'}`;
+  rankChip.textContent = `#${tool.demandRank} · ${tool.demandScore}/100`;
+  deviceStage.append(rankChip, createToolDeviceGraphic(tool.iconKind));
 
   const body = document.createElement('div');
   body.className = 'shop-tool-body';
 
   const meta = document.createElement('div');
   meta.className = 'shop-tool-meta';
-  meta.textContent = `${tool.num} · ${tool.discipline} · Live Tool`;
+  meta.textContent = `${tool.trade} · ${tool.discipline} · ${tool.demandLabel} Demand`;
 
   const title = document.createElement('h3');
   title.className = 'shop-tool-title';
@@ -234,13 +239,47 @@ function renderShelves() {
   const host = document.getElementById('tradeShelvesHost');
   if (!host) return;
 
+  if (activeSortMode === 'demand') {
+    const filtered = activeTradeFilter === 'all'
+      ? TOOL_CATALOG
+      : TOOL_CATALOG.filter((t) => t.trade === activeTradeFilter);
+    const ranked = getToolsSortedByDemand(filtered);
+
+    const section = document.createElement('section');
+    section.className = 'trade-shelf';
+    section.setAttribute('aria-label', 'Tools ranked by demand high to low');
+
+    const heading = document.createElement('div');
+    heading.className = 'trade-shelf-head';
+
+    const title = document.createElement('h2');
+    title.textContent = activeTradeFilter === 'all'
+      ? `All Tools · Demand High → Low (${ranked.length})`
+      : `${activeTradeFilter} · Demand High → Low (${ranked.length})`;
+
+    const sub = document.createElement('span');
+    sub.className = 'trade-shelf-sub';
+    sub.textContent = 'Sorted by Los Angeles shop demand score (100 = highest)';
+
+    heading.append(title, sub);
+
+    const grid = document.createElement('div');
+    grid.className = 'shop-tool-grid';
+    grid.append(...ranked.map(buildToolCard));
+
+    section.append(heading, grid);
+    host.replaceChildren(section);
+    setNodeText('catalogCountOut', `${ranked.length} of ${TOOL_CATALOG.length} live · Demand High → Low`);
+    return;
+  }
+
   const groups = activeTradeFilter === 'all'
     ? TRADE_GROUPS
     : TRADE_GROUPS.filter((g) => g.key === activeTradeFilter);
 
   let visibleCount = 0;
   const sections = groups.map((group) => {
-    const tools = TOOL_CATALOG.filter((t) => t.trade === group.key);
+    const tools = getToolsSortedByDemand(TOOL_CATALOG.filter((t) => t.trade === group.key));
     visibleCount += tools.length;
 
     const section = document.createElement('section');
@@ -268,7 +307,7 @@ function renderShelves() {
   });
 
   host.replaceChildren(...sections);
-  setNodeText('catalogCountOut', `${visibleCount} of ${TOOL_CATALOG.length} live tools`);
+  setNodeText('catalogCountOut', `${visibleCount} of ${TOOL_CATALOG.length} live · By Trade`);
 }
 
 function bindListeners() {
@@ -290,6 +329,18 @@ function bindListeners() {
         const active = b === btn;
         b.classList.toggle('active', active);
         b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      renderShelves();
+    });
+  });
+
+  document.querySelectorAll('[data-cat-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeSortMode = btn.getAttribute('data-cat-sort') || 'demand';
+      document.querySelectorAll('[data-cat-sort]').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
       renderShelves();
     });

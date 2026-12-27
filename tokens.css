@@ -40,11 +40,11 @@
   --ink-muted: #42566B;
 
   /* Complementary Warm Sepia / Brass / Copper Inks for Static Site Communication */
-  --ink-complement: #5B4326;
-  --ink-complement-accent: #8C3B0C;
-  --ink-on-dark-warm: #F3E5CE;
-  --ink-on-dark-brass: #E9CFA6;
-  --lcd-mint: #B6E6DC;
+  --ink-complement: #49341B;
+  --ink-complement-accent: #7D3107;
+  --ink-on-dark-warm: #F5E8D3;
+  --ink-on-dark-brass: #F0D9B5;
+  --lcd-mint: #C2EFE5;
 
   /* Same-Origin CSP Shop-Office Typography Stacks (Zero External Font CDNs) */
   --font-display: "DIN Alternate", "Franklin Gothic Medium", "Trebuchet MS", "Segoe UI", sans-serif;

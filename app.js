@@ -40,7 +40,12 @@ const routeConfigs = {
     pdpDesc: 'DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
     pdpTurnaround: '5 bus. days',
-    pdpSample: '$2,706.81'
+    pdpSample: '$2,706.81',
+    fieldPlates: [
+      { src: '/assets/aistudio/fleet-hero_3a6dc279.jpg', alt: 'Eight white service vans parked outside a Los Angeles contractor shop', tag: 'LA FLEET', caption: '3–10 truck shops · unlimited seats' },
+      { src: '/assets/aistudio/materials-tools_826a8d1b.jpg', alt: 'Graph-paper clipboard, brass ball valve, copper elbows, clamp meter, and tape measure on a wooden shop bench', tag: 'TAKEOFF', caption: 'Reg 1521 parts-only desk' },
+      { src: '/assets/aistudio/foreman-tablet_cbe6d0f4.jpg', alt: 'Trade foreman entering a field quote on a rugged tablet beside an open service van', tag: 'FIELD', caption: 'Browser quotes · no app install', posTop: true }
+    ]
   },
   '/la': {
     title: 'Los Angeles Trade Quote Tools — YouRadius.com',
@@ -54,7 +59,12 @@ const routeConfigs = {
     pdpDesc: 'Locks in LA County 9.50% parts-only tax, $0 installation labor tax, and your exact markup tiers across every truck.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
     pdpTurnaround: '5 bus. days',
-    pdpSample: '$2,706.81'
+    pdpSample: '$2,706.81',
+    fieldPlates: [
+      { src: '/assets/aistudio/fleet-hero_3a6dc279.jpg', alt: 'Eight white service vans parked outside a Los Angeles contractor shop', tag: 'LA FLEET', caption: 'Los Angeles County · 9.50% tax' },
+      { src: '/assets/aistudio/materials-tools_826a8d1b.jpg', alt: 'Graph-paper clipboard, brass ball valve, copper elbows, clamp meter, and tape measure on a wooden shop bench', tag: 'TAKEOFF', caption: 'Exact parts vs. labor split' },
+      { src: '/assets/aistudio/foreman-tablet_cbe6d0f4.jpg', alt: 'Trade foreman entering a field quote on a rugged tablet beside an open service van', tag: 'DISPATCH', caption: 'Ready on every truck tablet', posTop: true }
+    ]
   },
   '/hvac': {
     title: 'LA HVAC Quote Calculator — YouRadius.com',
@@ -68,7 +78,12 @@ const routeConfigs = {
     pdpDesc: 'DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
     pdpTurnaround: '5 bus. days',
-    pdpSample: '$2,706.81'
+    pdpSample: '$2,706.81',
+    fieldPlates: [
+      { src: '/assets/aistudio/hvac-unit_b3d0996a.jpg', alt: 'Technician servicing a rooftop HVAC unit with manifold gauges overlooking Los Angeles', tag: 'HVAC', caption: 'Rooftop heat pump & RTU quotes' },
+      { src: '/assets/aistudio/foreman-tablet_cbe6d0f4.jpg', alt: 'Trade foreman entering a field quote on a rugged tablet beside an open service van', tag: 'FIELD', caption: 'Good / Better / Best onsite', posTop: true },
+      { src: '/assets/aistudio/fleet-hero_3a6dc279.jpg', alt: 'Eight white service vans parked outside a Los Angeles contractor shop', tag: 'LA FLEET', caption: 'One pricebook across every van' }
+    ]
   },
   '/electrical': {
     title: 'LA Electrical Quote Calculator — YouRadius.com',
@@ -82,7 +97,12 @@ const routeConfigs = {
     pdpDesc: 'Deterministic panel upgrade, subpanel, and EV circuit estimator with LA parts-only tax and protected labor margins.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
     pdpTurnaround: '5 bus. days',
-    pdpSample: '$3,792.40'
+    pdpSample: '$3,792.40',
+    fieldPlates: [
+      { src: '/assets/aistudio/electrical-panel_be12eb7e.jpg', alt: 'Open 200A main electrical breaker panel with digital clamp meter in a shop', tag: '200A', caption: 'Service upgrade & load math' },
+      { src: '/assets/aistudio/materials-tools_826a8d1b.jpg', alt: 'Graph-paper clipboard, brass ball valve, copper elbows, clamp meter, and tape measure on a wooden shop bench', tag: 'SPEC', caption: 'Clamp meter & parts takeoff' },
+      { src: '/assets/aistudio/fleet-hero_3a6dc279.jpg', alt: 'Eight white service vans parked outside a Los Angeles contractor shop', tag: 'LA FLEET', caption: 'Consistent bids across crews' }
+    ]
   },
   '/plumbing': {
     title: 'LA Plumbing Quote Calculator — YouRadius.com',
@@ -96,7 +116,12 @@ const routeConfigs = {
     pdpDesc: 'Exact fixture-count repipe and tankless water heater quote builder with Reg 1521 parts-only tax and Good/Better/Best tiers.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
     pdpTurnaround: '5 bus. days',
-    pdpSample: '$3,897.31'
+    pdpSample: '$3,897.31',
+    fieldPlates: [
+      { src: '/assets/aistudio/plumbing-copper_38da8156.jpg', alt: 'Tankless water heater with copper manifold piping and pipe wrench on wood workbench', tag: 'REPIPE', caption: 'Copper manifold & tankless math' },
+      { src: '/assets/aistudio/materials-tools_826a8d1b.jpg', alt: 'Graph-paper clipboard, brass ball valve, copper elbows, clamp meter, and tape measure on a wooden shop bench', tag: 'PARTS', caption: 'Valves, fittings & 9.50% tax' },
+      { src: '/assets/aistudio/foreman-tablet_cbe6d0f4.jpg', alt: 'Trade foreman entering a field quote on a rugged tablet beside an open service van', tag: 'FIELD', caption: 'Approve repipe bids curbside', posTop: true }
+    ]
   }
 };
 
@@ -121,7 +146,9 @@ const CATALOG_ITEMS = [
     turnaround: '5 bus. days',
     sample: '$2,706.81',
     eyebrow: 'PDP · LA HVAC Rules · CDTFA Reg 1521',
-    desc: 'DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.'
+    desc: 'DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.',
+    image: '/assets/aistudio/hvac-unit_b3d0996a.jpg',
+    imageAlt: 'Rooftop HVAC unit with manifold gauges overlooking Los Angeles'
   },
   {
     id: 'cat-elec',
@@ -134,7 +161,9 @@ const CATALOG_ITEMS = [
     turnaround: '5 bus. days',
     sample: '$3,792.40',
     eyebrow: 'PDP · LA Electrical Rules · CDTFA Reg 1521',
-    desc: 'Deterministic panel upgrade, subpanel, and EV circuit estimator with LA parts-only tax and protected labor margins.'
+    desc: 'Deterministic panel upgrade, subpanel, and EV circuit estimator with LA parts-only tax and protected labor margins.',
+    image: '/assets/aistudio/electrical-panel_be12eb7e.jpg',
+    imageAlt: 'Open 200A electrical panel with digital clamp meter'
   },
   {
     id: 'cat-plumb',
@@ -147,7 +176,9 @@ const CATALOG_ITEMS = [
     turnaround: '5 bus. days',
     sample: '$3,897.31',
     eyebrow: 'PDP · LA Plumbing Rules · CDTFA Reg 1521',
-    desc: 'Exact fixture-count repipe and tankless water heater quote builder with Reg 1521 parts-only tax and Good/Better/Best tiers.'
+    desc: 'Exact fixture-count repipe and tankless water heater quote builder with Reg 1521 parts-only tax and Good/Better/Best tiers.',
+    image: '/assets/aistudio/plumbing-copper_38da8156.jpg',
+    imageAlt: 'Tankless water heater with copper manifold piping and wrench'
   },
   {
     id: 'cat-shop',
@@ -160,7 +191,9 @@ const CATALOG_ITEMS = [
     turnaround: '10 bus. days',
     sample: '$1,195.00',
     eyebrow: 'PDP · Complete Shop Build Package',
-    desc: 'Full custom quote suite tailored for 3–10 truck Los Angeles shops with $39 30-day audit credit applied automatically.'
+    desc: 'Full custom quote suite tailored for 3–10 truck Los Angeles shops with $39 30-day audit credit applied automatically.',
+    image: '/assets/aistudio/fleet-hero_3a6dc279.jpg',
+    imageAlt: 'Eight white trade service vans lined up outside a Los Angeles shop'
   }
 ];
 
@@ -340,6 +373,35 @@ function setPdpFromItem(item) {
   renderCatalogGrid();
 }
 
+function renderFieldPlates(plates) {
+  const host = document.getElementById('fieldPhotoStrip');
+  if (!host || !Array.isArray(plates)) return;
+  const figures = plates.map((p) => {
+    const fig = document.createElement('figure');
+    fig.className = 'field-plate';
+    const frame = document.createElement('div');
+    frame.className = 'field-plate-frame';
+    const img = document.createElement('img');
+    img.src = p.src;
+    img.alt = p.alt;
+    img.className = p.posTop ? 'field-plate-img pos-top' : 'field-plate-img';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    frame.appendChild(img);
+    const cap = document.createElement('figcaption');
+    cap.className = 'field-plate-cap';
+    const capText = document.createElement('span');
+    capText.textContent = p.caption;
+    const tag = document.createElement('span');
+    tag.className = 'field-plate-tag';
+    tag.textContent = p.tag;
+    cap.append(capText, tag);
+    fig.append(frame, cap);
+    return fig;
+  });
+  host.replaceChildren(...figures);
+}
+
 function renderCatalogGrid() {
   const grid = document.getElementById('catalogGrid');
   if (!grid) return;
@@ -355,6 +417,18 @@ function renderCatalogGrid() {
     btn.className = 'catalog-item';
     if (!visible) btn.classList.add('is-hidden');
     if (activePdpItem && activePdpItem.id === item.id) btn.classList.add('is-selected');
+
+    if (item.image) {
+      const thumb = document.createElement('div');
+      thumb.className = 'catalog-item-thumb';
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = item.imageAlt || item.title;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      thumb.appendChild(img);
+      btn.appendChild(thumb);
+    }
 
     const title = document.createElement('div');
     title.className = 'catalog-item-title';
@@ -419,6 +493,7 @@ function applyRoutePreset(routePath, pushUrl = false) {
   activePdpItem = CATALOG_ITEMS.find((i) => i.trade === cfg.defaultTrade) || CATALOG_ITEMS[0];
 
   syncCanonicalNav(normalizedRoute);
+  renderFieldPlates(cfg.fieldPlates || routeConfigs['/'].fieldPlates);
   setFilterState(cfg.defaultFilter);
 
   const tradeBtn = document.querySelector(`.seg-btn[data-trade="${cfg.defaultTrade}"]`);
