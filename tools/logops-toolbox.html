@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LogOps Toolbox Estimator — YouRadius.com</title>
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/primitives.css" />
+  <script type="module" src="../assets/js/shop-core.js"></script>
+</head>
+<body class="yr-theme-light" data-route="tools-logops-toolbox" data-ai-enabled="false">
+  <header class="yr-nav">
+    <a class="yr-brand" href="../index.html">YouRadius.com</a>
+    <nav aria-label="Tools">
+      <a href="./quote-builder.html">Quote Builder</a>
+      <a href="../portal.html">Portal</a>
+      <a href="../admin.html">Admin</a>
+    </nav>
+  </header>
+  <main class="yr-container">
+    <h1>LogOps Toolbox Capacity Check (5–25 Trucks)</h1>
+    <p>Estimates daily dispatch blocks and audit-credit eligibility for 5–25 truck trade fleets.</p>
+    <form id="lo-form" class="yr-card" data-calc="logops">
+      <label>Active Trucks (5–25) <input id="lo-trucks" type="number" min="5" max="25" value="12" /></label>
+      <label>Avg Stops / Truck / Day <input id="lo-stops" type="number" min="1" max="15" value="4" /></label>
+      <button type="submit" class="yr-btn-primary">Calculate Daily Capacity</button>
+    </form>
+    <section class="yr-card" aria-live="polite">
+      <h2>Daily Dispatch Summary</h2>
+      <p id="lo-out">48 stops/day across 12 trucks</p>
+    </section>
+  </main>
+  <script type="module">
+    const form = document.getElementById("lo-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const trucks = Math.min(25, Math.max(5, Number(document.getElementById("lo-trucks").value) || 5));
+      const stops = Math.max(1, Number(document.getElementById("lo-stops").value) || 1);
+      document.getElementById("lo-out").textContent = `${trucks * stops} stops/day across ${trucks} trucks`;
+    });
+    form.dispatchEvent(new Event("submit"));
+  </script>
+</body>
+</html>

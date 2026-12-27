@@ -1,6 +1,6 @@
 {
   "name": "YouRadius.com",
-  "description": "Deterministic trade quote tools and $39 72-hour sheet audits for Los Angeles HVAC, electrical, and plumbing shops.",
+  "description": "Exact trade quote calculators, $49 Sheet & Quote Audit portal, and light-mode storefront built by Joe (Solutions Analyst & Application Developer).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

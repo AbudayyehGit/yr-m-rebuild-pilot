@@ -9,6 +9,25 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // Serves extensionless route URLs (e.g. /tools/quote-builder) from matching .html files in dev.
+      {
+        name: 'clean-html-urls-dev',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            if (req.url) {
+              const [pathname, search = ''] = req.url.split('?');
+              if (pathname && pathname !== '/' && !path.extname(pathname) && !pathname.startsWith('/@')) {
+                const candidate = path.resolve(__dirname, `.${pathname}.html`);
+                if (candidate.startsWith(__dirname) && fs.existsSync(candidate)) {
+                  req.url = `${pathname}.html${search ? `?${search}` : ''}`;
+                }
+              }
+            }
+            next();
+          });
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -25,59 +44,39 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-          const staticEntries = [
-            'index.html',
-            'app.js',
-            'tokens.css',
-            'primitives.css',
-            'quote.schema.json',
-            'sitemap.xml',
-            'vercel.json',
-            'netlify.toml',
-            'la',
-            'hvac',
-            'electrical',
-            'plumbing',
-            'catalog',
-            'portal',
-            'catalog-data.js',
-            'tool-engines.js',
-            'auth-gate.js',
-            'bag-ui.js',
-          ];
-          for (const entry of staticEntries) {
-            const from = path.resolve(__dirname, entry);
-            const to = path.resolve(distDir, entry);
-            if (fs.existsSync(from)) {
-              fs.cpSync(from, to, {recursive: true, force: true});
+          // Preserve direct /assets/css/*, /assets/js/*, and /STARTER_DATA.json URLs in dist/
+          for (const dir of ['assets/css', 'assets/js']) {
+            const srcDir = path.resolve(__dirname, dir);
+            const destDir = path.resolve(distDir, dir);
+            if (fs.existsSync(distDir) && fs.existsSync(srcDir)) {
+              fs.cpSync(srcDir, destDir, {recursive: true, force: true});
             }
           }
-          const coreEngineSrc = path.resolve(__dirname, 'src/core-engine.js');
-          const coreEngineDistDir = path.resolve(distDir, 'src');
-          if (fs.existsSync(coreEngineSrc)) {
-            fs.mkdirSync(coreEngineDistDir, {recursive: true});
-            fs.copyFileSync(coreEngineSrc, path.resolve(coreEngineDistDir, 'core-engine.js'));
+          const starterSrc = path.resolve(__dirname, 'STARTER_DATA.json');
+          if (fs.existsSync(distDir) && fs.existsSync(starterSrc)) {
+            fs.cpSync(starterSrc, path.resolve(distDir, 'STARTER_DATA.json'), {force: true});
           }
-        },
-      },
-      {
-        name: 'clean-route-dev-rewrite',
-        apply: 'serve',
-        configureServer(server) {
-          const cleanRoutes = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/portal']);
-          server.middlewares.use((req, _res, next) => {
-            if (!req.url) return next();
-            const qIndex = req.url.indexOf('?');
-            const pathname = qIndex >= 0 ? req.url.slice(0, qIndex) : req.url;
-            const search = qIndex >= 0 ? req.url.slice(qIndex) : '';
-            if (cleanRoutes.has(pathname)) {
-              req.url = `${pathname}/index.html${search}`;
-            }
-            next();
-          });
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        input: {
+          index: path.resolve(__dirname, 'index.html'),
+          la: path.resolve(__dirname, 'la.html'),
+          hvac: path.resolve(__dirname, 'hvac.html'),
+          electrical: path.resolve(__dirname, 'electrical.html'),
+          plumbing: path.resolve(__dirname, 'plumbing.html'),
+          portal: path.resolve(__dirname, 'portal.html'),
+          admin: path.resolve(__dirname, 'admin.html'),
+          quoteBuilder: path.resolve(__dirname, 'tools/quote-builder.html'),
+          hvacCalc: path.resolve(__dirname, 'tools/hvac-calc.html'),
+          electricalCalc: path.resolve(__dirname, 'tools/electrical-calc.html'),
+          plumbingCalc: path.resolve(__dirname, 'tools/plumbing-calc.html'),
+          logopsToolbox: path.resolve(__dirname, 'tools/logops-toolbox.html'),
+        },
+      },
+    },
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {
@@ -90,9 +89,6 @@ export default defineConfig(() => {
       },
     },
     server: {
-      host: '0.0.0.0',
-      port: 3000,
-      allowedHosts: true,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

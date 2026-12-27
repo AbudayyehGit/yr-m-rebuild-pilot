@@ -1,0 +1,49 @@
+<!--
+  YouRadius.com — Headless Catalog Fragment (minimal markup, zero visual styling)
+  Drop this <section> into any existing HTML page and load:
+    <script type="module" src="./assets/js/catalog-headless.js"></script>
+  All typography, colors, borders, and button styles inherit directly from the host site.
+-->
+<section id="catalog" data-yr-catalog-root data-ai-enabled="false" aria-labelledby="yr-catalog-heading">
+  <header>
+    <h2 id="yr-catalog-heading">Catalog</h2>
+    <p id="yr-catalog-count" aria-live="polite">Showing 6 of 6</p>
+    <nav aria-label="Filter catalog">
+      <button type="button" data-yr-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-yr-filter="hvac" aria-pressed="false">HVAC</button>
+      <button type="button" data-yr-filter="electrical" aria-pressed="false">Electrical</button>
+      <button type="button" data-yr-filter="plumbing" aria-pressed="false">Plumbing</button>
+      <button type="button" data-yr-filter="packages" aria-pressed="false">Packages</button>
+    </nav>
+  </header>
+
+  <div data-yr-catalog-list></div>
+
+  <section aria-labelledby="yr-selected-heading">
+    <h3 id="yr-selected-heading" data-yr-selected-name>HVAC Changeout &amp; Tier Calculator</h3>
+    <p data-yr-selected-meta>HVAC · yr-calc-hvac</p>
+    <p data-yr-selected-desc>Exact integer-cent calculator/tool. Full $49.00 Sheet &amp; Quote Audit fee credits 100% within 30 days.</p>
+    <p>
+      Price: <strong data-yr-selected-price>$79.00</strong>
+      · <span data-yr-selected-net>$30.00 net w/ $49.00 audit credit (30 days)</span>
+    </p>
+    <div>
+      <button type="button" data-yr-add-bag>Add to Bag</button>
+      <a data-yr-open-tool href="./tools/hvac-calc.html">Open Tool</a>
+    </div>
+  </section>
+
+  <section id="bag" aria-labelledby="yr-bag-heading">
+    <h3 id="yr-bag-heading">Bag</h3>
+    <ul data-yr-bag-list></ul>
+    <dl>
+      <div><dt>Subtotal</dt><dd data-yr-bag-subtotal>$49.00</dd></div>
+      <div><dt>30-Day Audit Credit</dt><dd data-yr-bag-credit>-$0.00</dd></div>
+      <div><dt>Total Due</dt><dd data-yr-bag-total>$49.00</dd></div>
+    </dl>
+    <label>
+      <input type="checkbox" data-yr-credit-toggle checked />
+      Apply 100% 30-day $49.00 Sheet &amp; Quote Audit credit toward eligible tools or toolboxes.
+    </label>
+  </section>
+</section>

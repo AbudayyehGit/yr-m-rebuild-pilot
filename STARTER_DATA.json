@@ -1,0 +1,70 @@
+{
+  "brand": "YouRadius.com",
+  "attribution": "Joe — Solutions Analyst & Application Developer",
+  "coreOffer": "$49 Sheet & Quote Audit",
+  "turnaroundHours": 72,
+  "creditWindowDays": 30,
+  "builderName": "DIY Custom Quote Builder",
+  "aiEnabled": false,
+  "corridors": [
+    "Hawthorne",
+    "Inglewood",
+    "Lawndale",
+    "Torrance",
+    "Gardena",
+    "Long Beach",
+    "South LA"
+  ],
+  "catalog": [
+    {
+      "sku": "yr-audit-49",
+      "name": "$49 Sheet & Quote Audit",
+      "trade": "all",
+      "priceCents": 4900,
+      "creditEligible": false,
+      "turnaroundHours": 72,
+      "creditWindowDays": 30,
+      "route": "./portal.html#audit"
+    },
+    {
+      "sku": "yr-quote-builder-diy",
+      "name": "DIY Custom Quote Builder",
+      "trade": "all",
+      "priceCents": 19900,
+      "creditEligible": true,
+      "route": "./tools/quote-builder.html"
+    },
+    {
+      "sku": "yr-calc-hvac",
+      "name": "HVAC Changeout & Tier Calculator",
+      "trade": "hvac",
+      "priceCents": 7900,
+      "creditEligible": true,
+      "route": "./tools/hvac-calc.html"
+    },
+    {
+      "sku": "yr-calc-electrical",
+      "name": "Electrical Service & Conduit Calculator",
+      "trade": "electrical",
+      "priceCents": 7900,
+      "creditEligible": true,
+      "route": "./tools/electrical-calc.html"
+    },
+    {
+      "sku": "yr-calc-plumbing",
+      "name": "Plumbing Repipe & Flat-Rate Calculator",
+      "trade": "plumbing",
+      "priceCents": 7900,
+      "creditEligible": true,
+      "route": "./tools/plumbing-calc.html"
+    },
+    {
+      "sku": "yr-logops-toolbox",
+      "name": "LogOps Toolbox (5–25 Trucks)",
+      "trade": "all",
+      "priceCents": 29900,
+      "creditEligible": true,
+      "route": "./tools/logops-toolbox.html"
+    }
+  ]
+}
