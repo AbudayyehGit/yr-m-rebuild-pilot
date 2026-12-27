@@ -15,6 +15,7 @@
   <nav id="yrActionBar" class="yr-nav" aria-label="Primary">
     <ul class="yr-nav-list">
       <li><a href="/" class="yr-home-link" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M9.5 20v-5.5h5V20" /></svg></a></li>
+      <li class="yr-nav-secondary"><a href="/catalog">Catalog</a></li>
       <li class="yr-nav-secondary"><a href="/la">LA</a></li>
       <li class="yr-nav-secondary"><a href="/hvac">HVAC</a></li>
       <li class="yr-nav-secondary"><a href="/electrical">Electrical</a></li>
@@ -33,6 +34,7 @@
     </div>
   </nav>
   <div id="yrMobileMenu" class="yr-mobile-menu" role="navigation" aria-label="More routes" hidden>
+    <a href="/catalog">Catalog</a>
     <a href="/la">LA</a>
     <a href="/hvac">HVAC</a>
     <a href="/electrical">Electrical</a>
@@ -40,10 +42,16 @@
   </div>
   <div class="stage-wrapper">
     <section id="portalGateScreen" class="portal-gate-screen" aria-label="Portal verification"></section>
-    <main id="yrPortalCanvas" class="yr-canvas" hidden>
+    <main id="yrPortalCanvas" class="yr-canvas is-locked" aria-hidden="true">
       <header class="yr-header">
         <span class="zero-ai-badge">$0/mo. Unlimited Techs • 72h Audit Credited to Tool</span>
       </header>
+
+      <section id="portalCtxStrip" class="portal-ctx-strip" aria-label="Active account preview context">
+        <div class="portal-ctx-chip"><span class="k">Active Trade</span><span id="portalCtxTrade" class="v">All Trades</span></div>
+        <div class="portal-ctx-chip"><span class="k">Quote Scope</span><span id="portalCtxScope" class="v">HVAC 4-Ton Heat Pump Changeout</span></div>
+        <div class="portal-ctx-chip"><span class="k">Audit Credit</span><span id="portalCtxCredit" class="v">$39.00 Eligible (30d Window)</span></div>
+      </section>
 
       <section class="hero-grid">
         <div class="hero-navy-card">
@@ -80,7 +88,7 @@
           </div>
           <label class="checkbox-line">
             <input type="checkbox" id="portalWithin30Days" checked />
-            <span>Audit completed within 30 days (100% credit applies only to eligible standalone Calc/LogOps tools or toolboxes).</span>
+            <span>Audit completed within 30 days (eligible Calc/LogOps tools or toolboxes).</span>
           </label>
           <div class="lcd-readout">
             <div class="lcd-row"><span>Package Total (Unchanged Quote Math)</span><span id="portalQuoteTotal">$595.00</span></div>
@@ -120,7 +128,7 @@
       <footer id="sec-footer" class="yr-footer">
         <div class="footer-cols">
           <div><h4>Build Packages</h4><ul><li>Audit: $39 (72h · 100% credit)</li><li>Single Tool: $595</li><li>Shop Build: $1,195</li></ul></div>
-          <div><h4>Tools</h4><ul><li>DIY Custom Quote Builder</li><li><a href="/" class="footer-link">Calculator</a></li><li><a href="/portal" class="footer-link">Client Portal</a></li></ul></div>
+          <div><h4>Tools</h4><ul><li><a href="/catalog" class="footer-link">10-Tool Catalog</a></li><li><a href="/" class="footer-link">Calculator</a></li><li><a href="/portal" class="footer-link">Client Portal</a></li></ul></div>
           <div><h4>LA Hubs</h4><ul><li><a href="/la" class="footer-link">LA</a></li><li><a href="/hvac" class="footer-link">HVAC</a></li><li><a href="/electrical" class="footer-link">Electrical</a></li><li><a href="/plumbing" class="footer-link">Plumbing</a></li></ul></div>
           <div><h4>Standards</h4><ul><li>CDTFA Reg 1521</li><li>WCAG 2.2 AA+</li></ul></div>
         </div>

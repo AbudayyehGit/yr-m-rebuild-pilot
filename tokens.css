@@ -1,12 +1,27 @@
 :root {
   color-scheme: light only;
 
-  /* Lightened Blue-Green Canvas Mix (#1B365D + #2C6E73 + #4A7C59 -> #DCE6E5) */
-  --bg-canvas: #DCE6E5;
-  --bg-canvas-deep: #CFDCDD;
+  /* Shop Office Drafting-Desk & Blueprint Palette (Light Mode Only) */
+  --bg-canvas: #E4E1D6;
+  --bg-canvas-deep: #D7D3C5;
+  --desk-grid-line: rgba(27, 54, 93, 0.085);
+  --desk-grid-major: rgba(27, 54, 93, 0.14);
   --surface-card: #FBF9F5;
+  --surface-manila: #F5F0E1;
   --surface-elevated: #FFFFFF;
-  --surface-recessed: #E8EEED;
+  --surface-recessed: #E5E9E7;
+
+  /* Brushed Steel / Molded ABS Hardware Chassis Tokens */
+  --chassis-top: #E6EAEC;
+  --chassis-mid: #CFD6DA;
+  --chassis-low: #AEB7BE;
+  --chassis-edge-right: #7E8A93;
+  --chassis-edge-bottom: #5F6B74;
+  --chassis-well: #BCC5CB;
+  --lcd-glass-top: #122B36;
+  --lcd-glass-bottom: #0B1B24;
+  --lcd-amber: #FFD29D;
+  --lcd-ink: #E6F2EF;
 
   /* Deep Navy & Muted Teal Structural Ink */
   --navy-hero: #1B365D;
@@ -16,10 +31,25 @@
   --ink-primary: #10243E;
   --ink-eyebrow: #1E4158;
   --ink-muted: #42566B;
-  --border-hairline: #C3D0D1;
-  --border-strong: #879DA0;
 
-  /* Forest Green & Conversion Orange Accents */
+  /* Complementary Warm Sepia / Brass / Copper Inks for Static Site Communication */
+  --ink-complement: #5B4326;
+  --ink-complement-accent: #8C3B0C;
+  --ink-on-dark-warm: #F3E5CE;
+  --ink-on-dark-brass: #E9CFA6;
+  --lcd-mint: #B6E6DC;
+
+  /* Same-Origin CSP Shop-Office Typography Stacks (Zero External Font CDNs) */
+  --font-display: "DIN Alternate", "Franklin Gothic Medium", "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-body: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  --font-digital: "SFMono-Regular", "Consolas", "Liberation Mono", "Lucida Console", ui-monospace, Menlo, Monaco, monospace;
+  --font-typed: "Courier Prime", "Courier New", Courier, ui-monospace, monospace;
+
+  --border-hairline: #B9C4C3;
+  --border-strong: #7F9396;
+  --border-bevel-bottom: #8E9F9F;
+
+  /* Forest Green & Safety Orange Accents */
   --green-forest: #4A7C59;
   --green-forest-dark: #355C41;
   --green-soft: #E3F0E7;
@@ -32,11 +62,17 @@
   --accent-text: #9A3412;
   --accent-soft: #FFEDD5;
 
-  /* Elevation, Geometry & Touch */
-  --shadow-sm: 0 1px 2px rgba(16, 36, 62, 0.06);
-  --shadow-md: 0 6px 20px rgba(16, 36, 62, 0.08);
+  /* Grounded Elevation, Geometry & Touch */
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 2px 5px rgba(16, 36, 62, 0.08);
+  --shadow-md: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 8px 20px -6px rgba(16, 36, 62, 0.16);
+  --shadow-device:
+    inset 0 2px 0 rgba(255, 255, 255, 0.92),
+    inset 2px 0 0 rgba(255, 255, 255, 0.55),
+    0 12px 24px -8px rgba(16, 36, 62, 0.28),
+    0 4px 8px rgba(16, 36, 62, 0.14);
   --radius-sm: 6px;
   --radius-md: 10px;
+  --radius-device: 14px;
   --touch-min: 48px;
   --nav-gap: 8px;
 }

@@ -18,6 +18,7 @@ import {
   closeBagDrawer,
   renderBagDrawer as renderBagDrawerUI
 } from '/bag-ui.js';
+import { savePortalContext } from '/auth-gate.js';
 
 const fmtUSD = (val) => val.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
@@ -101,6 +102,7 @@ const routeConfigs = {
 
 const CANONICAL_NAV = [
   { label: 'Home', href: '/' },
+  { label: 'Catalog', href: '/catalog' },
   { label: 'LA', href: '/la' },
   { label: 'HVAC', href: '/hvac' },
   { label: 'Electrical', href: '/electrical' },
@@ -285,6 +287,7 @@ function syncCanonicalNav(activePath) {
     }
     a.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      if (!routeConfigs[normalizeRoutePath(entry.href)]) return;
       event.preventDefault();
       applyRoutePreset(entry.href, true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -498,7 +501,7 @@ function applyPresetValues() {
 function openPdfModal() {
   const totals = computeCurrentQuoteTotals();
   if (!totals) return;
-  const tierLabel = activeMult === 1.25 ? 'Pro' : activeMult === 1.55 ? 'Premier' : 'Standard';
+  const tierLabel = activeMult === 1.25 ? 'Better' : activeMult === 1.55 ? 'Best' : 'Good';
   setNodeText('pdfTitle', `LA ${activeTrade} Proposal — ${tierLabel}`);
   setNodeText('pdfParts', fmtUSD(totals.materialsCents / 100));
   setNodeText('pdfLabor', fmtUSD(totals.laborCents / 100));
@@ -627,6 +630,7 @@ function bindStrictCspListeners() {
   if (tradeSelect) {
     tradeSelect.addEventListener('change', () => {
       const trade = tradeSelect.value;
+      savePortalContext({ trade });
       const segBtn = document.querySelector(`.seg-btn[data-trade="${trade}"]`);
       if (segBtn) setTrade(segBtn, trade, false);
       const item = CATALOG_ITEMS.find((i) => i.trade === trade);
@@ -699,7 +703,12 @@ function bindStrictCspListeners() {
   }
 
   const applyCredit = document.getElementById('applyCredit');
-  if (applyCredit) applyCredit.addEventListener('change', updateBagDisplay);
+  if (applyCredit) {
+    applyCredit.addEventListener('change', () => {
+      savePortalContext({ auditCreditActive: applyCredit.checked });
+      updateBagDisplay();
+    });
+  }
 
   const checkoutForm = document.querySelector('.checkout-form');
   if (checkoutForm) {
@@ -716,9 +725,12 @@ function bindStrictCspListeners() {
         return;
       }
       if (statusEl) statusEl.classList.remove('is-error');
+      const selectedTrade = tradeSelect ? tradeSelect.value : activeTrade;
+      const creditChecked = Boolean(document.getElementById('applyCredit')?.checked);
+      savePortalContext({ trade: selectedTrade, auditCreditActive: creditChecked });
       const totalText = document.getElementById('bagTotal')?.textContent || '$39.00';
       const label = name ? `for ${name} — ` : '';
-      setNodeText('checkoutStatus', `Preview order staged ${label}${totalText} (${currentPackage.name})`);
+      setNodeText('checkoutStatus', `Preview order staged ${label}${totalText} (${currentPackage.name}) — Stripe checkout -> upload link for your 72-hour quote & tax review.`);
     });
   }
 

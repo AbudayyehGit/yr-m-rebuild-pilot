@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10-Tool Trade Catalog — YouRadius.com</title>
+  <meta name="description" content="Compact shop-office catalog of 10 calculation, logistics, and operations browser tools divided by trade: HVAC, Electrical, Plumbing, and Logistics &amp; Ops." />
+  <meta property="og:title" content="10-Tool Trade Catalog — YouRadius.com" />
+  <meta property="og:description" content="10 deterministic trade calculation, logistics, and operations tools divided by HVAC, Electrical, Plumbing, and Shop Ops." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://youradius.com/catalog" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#E4E1D6" />
+  <link rel="canonical" href="https://youradius.com/catalog" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/primitives.css" />
+</head>
+<body>
+  <nav id="yrActionBar" class="yr-nav" aria-label="Primary">
+    <ul class="yr-nav-list">
+      <li><a href="/" class="yr-home-link" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M9.5 20v-5.5h5V20" /></svg></a></li>
+      <li class="yr-nav-secondary"><a href="/catalog" aria-current="page">Catalog</a></li>
+      <li class="yr-nav-secondary"><a href="/la">LA</a></li>
+      <li class="yr-nav-secondary"><a href="/hvac">HVAC</a></li>
+      <li class="yr-nav-secondary"><a href="/electrical">Electrical</a></li>
+      <li class="yr-nav-secondary"><a href="/plumbing">Plumbing</a></li>
+    </ul>
+    <a href="/" class="yr-nav-logo" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_b81a6b0c.png" alt="YouRadius.com" width="144" height="48" class="yr-nav-logo-img" /></a>
+    <div class="yr-nav-controls">
+      <a href="/portal" class="yr-account-link" aria-label="My Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg></a>
+      <button type="button" id="navMenuToggle" class="yr-nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="yrMobileMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+      </button>
+      <button type="button" id="bagTriggerBtn" class="yr-bag-trigger" aria-label="Bag (0)" aria-expanded="false" aria-controls="yrBagDrawer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+        <span id="bagCountBadge" class="yr-bag-badge" hidden>0</span>
+      </button>
+    </div>
+  </nav>
+  <div id="yrMobileMenu" class="yr-mobile-menu" role="navigation" aria-label="More routes" hidden>
+    <a href="/catalog" aria-current="page">Catalog</a>
+    <a href="/la">LA</a>
+    <a href="/hvac">HVAC</a>
+    <a href="/electrical">Electrical</a>
+    <a href="/plumbing">Plumbing</a>
+  </div>
+  <div class="stage-wrapper">
+    <main id="yrCatalogCanvas" class="yr-canvas">
+      <header class="yr-header">
+        <span class="zero-ai-badge">$0/mo. Unlimited Techs • 72h Audit Credited to Tool</span>
+      </header>
+
+      <section class="panel catalog-hero-strip">
+        <div class="catalog-hero-copy">
+          <div class="sec-tag">Shop Tool Rack · 10 Deterministic Browser Tools</div>
+          <h1>Trade-divided calculation, logistics &amp; operations catalog.</h1>
+          <p>3 live Reg 1521 quote calculators and 7 spec-ready placeholders across HVAC, Electrical, Plumbing, and Shop Ops — flat fee once, zero per-seat SaaS rent.</p>
+        </div>
+        <div class="cta-row">
+          <button type="button" class="btn btn-primary" data-add-audit="1">Start $39 Sheet Audit</button>
+          <a href="/#sec-calc" class="btn btn-secondary">Open Live Calc</a>
+        </div>
+      </section>
+
+      <section class="panel filter-section" aria-label="Tool catalog filter">
+        <div class="filter-bar">
+          <span class="sec-tag">Inventory <span id="catalogCountOut">10 of 10 tools</span></span>
+          <div class="filter-pills" role="tablist" aria-label="Filter tools by trade">
+            <button type="button" class="filter-pill active" data-cat-filter="all" role="tab" aria-selected="true">All (10)</button>
+            <button type="button" class="filter-pill" data-cat-filter="HVAC" role="tab" aria-selected="false">HVAC (3)</button>
+            <button type="button" class="filter-pill" data-cat-filter="Electrical" role="tab" aria-selected="false">Electrical (3)</button>
+            <button type="button" class="filter-pill" data-cat-filter="Plumbing" role="tab" aria-selected="false">Plumbing (2)</button>
+            <button type="button" class="filter-pill" data-cat-filter="Ops" role="tab" aria-selected="false">Logistics &amp; Ops (2)</button>
+          </div>
+        </div>
+        <div id="tradeShelvesHost" class="trade-shelves"></div>
+      </section>
+
+      <p class="yr-footnote">Sample PDF includes itemized parts, installation labor, 9.50% LA tax, and Good/Better/Best scope (72h audit SLA). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+
+      <footer id="sec-footer" class="yr-footer">
+        <div class="footer-cols">
+          <div><h4>Build Packages</h4><ul><li>Audit: $39 (72h · 100% credit)</li><li>Single Tool: $595</li><li>Shop Build: $1,195</li></ul></div>
+          <div><h4>Tools</h4><ul><li><a href="/catalog" class="footer-link">10-Tool Catalog</a></li><li><a href="/" class="footer-link">Live Calculator</a></li><li><a href="/portal" class="footer-link">Client Portal</a></li></ul></div>
+          <div><h4>LA Hubs</h4><ul><li><a href="/la" class="footer-link">LA</a></li><li><a href="/hvac" class="footer-link">HVAC</a></li><li><a href="/electrical" class="footer-link">Electrical</a></li><li><a href="/plumbing" class="footer-link">Plumbing</a></li></ul></div>
+          <div><h4>Standards</h4><ul><li>CDTFA Reg 1521</li><li>WCAG 2.2 AA+</li></ul></div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 YouRadius.com · Built in Los Angeles by Joe, Solutions &amp; QA Developer.</span>
+          <span>Strict same-origin CSP · Light mode only</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="toolSpecModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="specModalTitle">
+    <div class="modal-card shop-spec-card">
+      <div id="specModalEyebrow" class="sec-tag">Tool Spec Sheet</div>
+      <h3 id="specModalTitle">Tool Title</h3>
+      <div id="specModalStage" class="tool-device-stage spec-stage"></div>
+      <p id="specModalSummary" class="spec-summary"></p>
+      <div class="spec-cols">
+        <div class="spec-list-box">
+          <h4>Inputs</h4>
+          <ul id="specInputsList"></ul>
+        </div>
+        <div class="spec-list-box">
+          <h4>Outputs</h4>
+          <ul id="specOutputsList"></ul>
+        </div>
+      </div>
+      <div class="bag-row"><span>Package Rate</span><span id="specModalPrice">$595.00</span></div>
+      <div class="bag-row"><span>Turnaround</span><span id="specModalTurnaround">5 bus. days</span></div>
+      <div class="cta-row">
+        <button type="button" id="specAddToolBtn" class="btn btn-primary">Add Tool to Bag</button>
+        <button type="button" id="specAddAuditBtn" class="btn btn-secondary">$39 Audit First</button>
+        <button type="button" id="specCloseBtn" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="yrBagBackdrop" class="yr-bag-backdrop" hidden></div>
+  <aside id="yrBagDrawer" class="yr-bag-drawer" role="dialog" aria-modal="true" aria-labelledby="yrBagTitle" hidden>
+    <div class="yr-bag-header">
+      <h2 id="yrBagTitle">Your Bag</h2>
+      <button type="button" id="bagCloseBtn" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <div id="yrBagItems" class="yr-bag-items"></div>
+    <div class="yr-bag-footer">
+      <div class="bag-row total"><span>Subtotal</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
+      <div class="yr-bag-note">100% 30-day $39 audit credit applies only to eligible standalone Calc/LogOps tools or toolboxes (evaluated outside quote/tax math).</div>
+      <div class="cta-row">
+        <button type="button" id="bagResetBtn" class="btn btn-secondary">Reset Bag</button>
+        <a href="/#sec-bag" id="bagCheckoutLink" class="btn btn-primary">Go to Checkout</a>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="/catalog/catalog.js"></script>
+</body>
+</html>

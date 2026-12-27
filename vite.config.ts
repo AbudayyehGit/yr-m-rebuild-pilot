@@ -38,7 +38,9 @@ export default defineConfig(() => {
             'hvac',
             'electrical',
             'plumbing',
+            'catalog',
             'portal',
+            'catalog-data.js',
             'auth-gate.js',
             'bag-ui.js',
           ];
@@ -70,7 +72,7 @@ export default defineConfig(() => {
         name: 'clean-route-dev-rewrite',
         apply: 'serve',
         configureServer(server) {
-          const cleanRoutes = new Set(['/la', '/hvac', '/electrical', '/plumbing', '/portal']);
+          const cleanRoutes = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/portal']);
           server.middlewares.use((req, _res, next) => {
             if (!req.url) return next();
             const qIndex = req.url.indexOf('?');

@@ -11,8 +11,12 @@ import {
   removeItemFromBag
 } from '/src/core-engine.js';
 import {
+  DEFAULT_TRADE_SCOPES,
+  getPortalSession,
   isPortalUnlocked,
   lockPortalSession,
+  readPortalContext,
+  savePortalContext,
   buildAuthGateCard
 } from '/auth-gate.js';
 import {
@@ -81,8 +85,43 @@ function computePortalQuote(entry) {
   return res.ok ? res.totals : null;
 }
 
+function resolveInitialContext() {
+  const stored = readPortalContext();
+  const params = new URLSearchParams(window.location.search);
+  const tradeParam = params.get('trade');
+  const scopeParam = params.get('scope');
+  const creditParam = params.get('credit');
+
+  const patch = {};
+  if (tradeParam && ['HVAC', 'Electrical', 'Plumbing', 'all'].includes(tradeParam)) {
+    patch.trade = tradeParam;
+  }
+  if (scopeParam && scopeParam.trim()) {
+    patch.quoteScope = scopeParam.trim().slice(0, 80);
+  }
+  if (creditParam === '1' || creditParam === 'true') {
+    patch.auditCreditActive = true;
+  } else if (creditParam === '0' || creditParam === 'false') {
+    patch.auditCreditActive = false;
+  }
+
+  if (Object.keys(patch).length > 0) {
+    return savePortalContext(patch);
+  }
+  const session = getPortalSession();
+  if (session && session.trade) {
+    return {
+      trade: session.trade,
+      quoteScope: session.quoteScope || stored.quoteScope,
+      auditCreditActive: typeof session.auditCreditActive === 'boolean' ? session.auditCreditActive : stored.auditCreditActive
+    };
+  }
+  return stored;
+}
+
 let bagState = loadBagState();
-let activeFilter = 'all';
+let portalContext = resolveInitialContext();
+let activeFilter = portalContext.trade || 'all';
 
 function setNodeText(id, text) {
   const el = document.getElementById(id);
@@ -121,6 +160,21 @@ function closePdfModal() {
   if (modal) modal.classList.remove('open');
 }
 
+function syncFilterButtons() {
+  document.querySelectorAll('[data-portal-filter]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-portal-filter') === activeFilter);
+  });
+}
+
+function renderContextStrip() {
+  const tradeLabel = portalContext.trade === 'all' ? 'All Trades' : portalContext.trade;
+  const scopeLabel = portalContext.quoteScope || DEFAULT_TRADE_SCOPES[portalContext.trade] || DEFAULT_TRADE_SCOPES.all;
+  const creditLabel = portalContext.auditCreditActive ? '$39.00 Eligible (30d Window)' : 'Not Applied';
+  setNodeText('portalCtxTrade', tradeLabel);
+  setNodeText('portalCtxScope', scopeLabel);
+  setNodeText('portalCtxCredit', creditLabel);
+}
+
 function renderQuotes() {
   const body = document.getElementById('portalQuoteBody');
   if (!body) return;
@@ -130,13 +184,16 @@ function renderQuotes() {
 
   const rows = visible.map((entry) => {
     const totals = computePortalQuote(entry);
+    const scopeText = (portalContext.trade !== 'all' && entry.trade === portalContext.trade && portalContext.quoteScope)
+      ? portalContext.quoteScope
+      : entry.scope;
     const tr = document.createElement('tr');
 
     const idTd = document.createElement('td');
     idTd.textContent = entry.id;
 
     const scopeTd = document.createElement('td');
-    scopeTd.textContent = entry.scope;
+    scopeTd.textContent = scopeText;
     if (totals) {
       const details = document.createElement('details');
       details.className = 'quote-breakdown';
@@ -164,7 +221,7 @@ function renderQuotes() {
     btn.className = 'btn btn-secondary btn-sm';
     btn.textContent = 'Preview PDF';
     btn.addEventListener('click', () => {
-      if (totals) openPdfModal(entry, totals);
+      if (totals) openPdfModal({ ...entry, scope: scopeText }, totals);
     });
     actionTd.appendChild(btn);
 
@@ -187,6 +244,17 @@ function updateCreditChecker() {
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
   setNodeText('portalNetInvoice', fmtUSD(settlement.netInvoiceCents));
   setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Eligible · $39 Credit' : 'No Credit Applied');
+}
+
+function applyPortalContext(nextCtx, persist = false) {
+  portalContext = persist ? savePortalContext(nextCtx) : { ...portalContext, ...nextCtx };
+  activeFilter = portalContext.trade || 'all';
+  const toggle = document.getElementById('portalWithin30Days');
+  if (toggle) toggle.checked = Boolean(portalContext.auditCreditActive);
+  syncFilterButtons();
+  renderContextStrip();
+  renderQuotes();
+  updateCreditChecker();
 }
 
 function bindListeners() {
@@ -253,14 +321,18 @@ function bindListeners() {
   const pkgSelect = document.getElementById('portalPackageSelect');
   const within30 = document.getElementById('portalWithin30Days');
   if (pkgSelect) pkgSelect.addEventListener('change', updateCreditChecker);
-  if (within30) within30.addEventListener('change', updateCreditChecker);
+  if (within30) {
+    within30.addEventListener('change', () => {
+      portalContext = savePortalContext({ auditCreditActive: within30.checked });
+      renderContextStrip();
+      updateCreditChecker();
+    });
+  }
 
   document.querySelectorAll('[data-portal-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      activeFilter = btn.getAttribute('data-portal-filter') || 'all';
-      document.querySelectorAll('[data-portal-filter]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderQuotes();
+      const nextTrade = btn.getAttribute('data-portal-filter') || 'all';
+      applyPortalContext({ trade: nextTrade }, true);
     });
   });
 
@@ -304,34 +376,58 @@ function destroyPortalGateCard() {
   }
 }
 
-function showPortalContent() {
-  destroyPortalGateCard();
-  const gateHost = document.getElementById('portalGateScreen');
+function setCanvasLockedState(locked) {
   const canvas = document.getElementById('yrPortalCanvas');
+  if (!canvas) return;
+  canvas.hidden = false;
+  canvas.classList.toggle('is-locked', locked);
+  if (locked) {
+    canvas.setAttribute('aria-hidden', 'true');
+  } else {
+    canvas.removeAttribute('aria-hidden');
+  }
+  if ('inert' in canvas) {
+    canvas.inert = locked;
+  }
+}
+
+function showPortalContent(session) {
+  destroyPortalGateCard();
+  if (session && session.trade) {
+    applyPortalContext({
+      trade: session.trade,
+      quoteScope: session.quoteScope,
+      auditCreditActive: session.auditCreditActive
+    }, true);
+  }
+  const gateHost = document.getElementById('portalGateScreen');
   if (gateHost) {
     gateHost.hidden = true;
     gateHost.replaceChildren();
   }
-  if (canvas) canvas.hidden = false;
+  setCanvasLockedState(false);
 }
 
 function showPortalGate() {
   destroyPortalGateCard();
   const gateHost = document.getElementById('portalGateScreen');
-  const canvas = document.getElementById('yrPortalCanvas');
   if (!gateHost) return;
-  if (canvas) canvas.hidden = true;
   closeBagDrawer();
   closePdfModal();
+  setCanvasLockedState(true);
 
   const cardHandle = buildAuthGateCard({
     headingText: 'Verify access to /portal',
     cancelLabel: 'Back to Home',
+    initialContext: portalContext,
+    onContextChange: (previewCtx) => {
+      applyPortalContext(previewCtx, false);
+    },
     onCancel: () => {
       window.location.assign('/');
     },
-    onAuthenticated: () => {
-      showPortalContent();
+    onAuthenticated: (session) => {
+      showPortalContent(session);
     }
   });
   activePortalGateCard = cardHandle;
@@ -343,10 +439,9 @@ function showPortalGate() {
 document.addEventListener('DOMContentLoaded', () => {
   bindListeners();
   renderBagDrawer();
-  renderQuotes();
-  updateCreditChecker();
+  applyPortalContext(portalContext, false);
   if (isPortalUnlocked()) {
-    showPortalContent();
+    showPortalContent(getPortalSession());
   } else {
     showPortalGate();
   }
