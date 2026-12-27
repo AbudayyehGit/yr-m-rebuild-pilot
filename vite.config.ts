@@ -2,36 +2,54 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import type {Connect} from 'vite';
 import {defineConfig} from 'vite';
+
+const ROOT_DIR = import.meta.dirname;
+const CLEAN_ROUTES = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/portal']);
+const REDIRECTS = new Map([['/los-angeles-trade-shops', '/la']]);
+
+function createRouteMiddleware(): Connect.NextHandleFunction {
+  return (req, res, next) => {
+    if (!req.url) return next();
+    const qIndex = req.url.indexOf('?');
+    const rawPath = qIndex >= 0 ? req.url.slice(0, qIndex) : req.url;
+    const search = qIndex >= 0 ? req.url.slice(qIndex) : '';
+    const pathname = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
+
+    const redirectTarget = REDIRECTS.get(pathname);
+    if (redirectTarget) {
+      res.writeHead(301, {Location: `${redirectTarget}${search}`});
+      res.end();
+      return;
+    }
+
+    if (CLEAN_ROUTES.has(pathname)) {
+      req.url = `${pathname}/index.html${search}`;
+    }
+    next();
+  };
+}
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies unbundled strict-CSP sources and route HTML files into dist/
+      // so root-relative module/style URLs resolve identically in production.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'copy-unbundled-static-site',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
+          const distDir = path.resolve(ROOT_DIR, 'dist');
           const staticEntries = [
             'index.html',
-            'app.js',
-            'tokens.css',
-            'primitives.css',
-            'quote.schema.json',
-            'sitemap.xml',
+            'src',
+            'schemas',
             'vercel.json',
             'netlify.toml',
             'la',
@@ -40,41 +58,32 @@ export default defineConfig(() => {
             'plumbing',
             'catalog',
             'portal',
-            'catalog-data.js',
-            'tool-engines.js',
-            'auth-gate.js',
-            'bag-ui.js',
           ];
           for (const entry of staticEntries) {
-            const from = path.resolve(__dirname, entry);
+            const from = path.resolve(ROOT_DIR, entry);
             const to = path.resolve(distDir, entry);
             if (fs.existsSync(from)) {
               fs.cpSync(from, to, {recursive: true, force: true});
             }
           }
-          const coreEngineSrc = path.resolve(__dirname, 'src/core-engine.js');
-          const coreEngineDistDir = path.resolve(distDir, 'src');
-          if (fs.existsSync(coreEngineSrc)) {
-            fs.mkdirSync(coreEngineDistDir, {recursive: true});
-            fs.copyFileSync(coreEngineSrc, path.resolve(coreEngineDistDir, 'core-engine.js'));
+          // Remove unused Vite-hashed entry bundles since routes load /src/pages/*.js directly
+          const distAssetsDir = path.resolve(distDir, 'assets');
+          if (fs.existsSync(distAssetsDir)) {
+            for (const entry of fs.readdirSync(distAssetsDir)) {
+              if (/^index-[A-Za-z0-9_-]+\.(?:js|css)$/.test(entry)) {
+                fs.rmSync(path.resolve(distAssetsDir, entry), {force: true});
+              }
+            }
           }
         },
       },
       {
-        name: 'clean-route-dev-rewrite',
-        apply: 'serve',
+        name: 'clean-route-rewrite-and-redirects',
         configureServer(server) {
-          const cleanRoutes = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/portal']);
-          server.middlewares.use((req, _res, next) => {
-            if (!req.url) return next();
-            const qIndex = req.url.indexOf('?');
-            const pathname = qIndex >= 0 ? req.url.slice(0, qIndex) : req.url;
-            const search = qIndex >= 0 ? req.url.slice(qIndex) : '';
-            if (cleanRoutes.has(pathname)) {
-              req.url = `${pathname}/index.html${search}`;
-            }
-            next();
-          });
+          server.middlewares.use(createRouteMiddleware());
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use(createRouteMiddleware());
         },
       },
     ],
@@ -86,7 +95,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': ROOT_DIR,
       },
     },
     server: {

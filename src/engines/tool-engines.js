@@ -5,7 +5,8 @@ import {
   DEFAULT_TAX_BPS,
   divRoundHalfUp,
   computeTaxCents
-} from '/src/core-engine.js';
+} from '../core/core-engine.js';
+import { fmtUSDCents } from '../modules/dom-helpers.js';
 
 export const TIER_MULT_BPS = Object.freeze({
   good: 10000,
@@ -71,9 +72,7 @@ const GAS_PIPE_CAPACITY_KBTU = Object.freeze([
   { size: '1-1/2"', len: [10, 20, 30, 40, 50, 60, 80, 100], cap: [2090, 1430, 1150, 985, 873, 791, 677, 600] }
 ]);
 
-export function fmtUSD(cents) {
-  return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-}
+export const fmtUSD = fmtUSDCents;
 
 function toSafeNum(value, fallback = 0, min = 0) {
   const n = Number(value);

@@ -3,23 +3,29 @@ import {
   createEmptyBag,
   addItemToBag,
   removeItemFromBag
-} from '/src/core-engine.js';
+} from '../core/core-engine.js';
 import {
   TRADE_GROUPS,
   TOOL_CATALOG,
   getToolsSortedByDemand,
   createToolDeviceGraphic
-} from '/catalog-data.js';
+} from '../data/catalog-data.js';
 import {
   TOOL_ENGINES,
   fmtUSD
-} from '/tool-engines.js';
+} from '../engines/tool-engines.js';
 import {
   loadBagState,
   openBagDrawer,
   closeBagDrawer,
   renderBagDrawer as renderBagDrawerUI
-} from '/bag-ui.js';
+} from '../modules/bag-ui.js';
+import {
+  setNodeText,
+  closeMobileMenu,
+  bindMobileMenuToggle,
+  bindBagDrawerShell
+} from '../modules/dom-helpers.js';
 
 let bagState = loadBagState();
 let activeTradeFilter = 'all';
@@ -27,18 +33,6 @@ let activeSortMode = 'demand';
 let activeSpecTool = null;
 let currentValues = {};
 let lastComputed = null;
-
-function setNodeText(id, text) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = text;
-}
-
-function closeMobileMenu() {
-  const menu = document.getElementById('yrMobileMenu');
-  const toggle = document.getElementById('navMenuToggle');
-  if (menu) menu.hidden = true;
-  if (toggle) toggle.setAttribute('aria-expanded', 'false');
-}
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
@@ -311,16 +305,7 @@ function renderShelves() {
 }
 
 function bindListeners() {
-  const navMenuToggle = document.getElementById('navMenuToggle');
-  if (navMenuToggle) {
-    navMenuToggle.addEventListener('click', () => {
-      const menu = document.getElementById('yrMobileMenu');
-      if (!menu) return;
-      const open = menu.hidden;
-      menu.hidden = !open;
-      navMenuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-  }
+  bindMobileMenuToggle();
 
   document.querySelectorAll('[data-cat-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -354,29 +339,17 @@ function bindListeners() {
     });
   });
 
-  const bagTriggerBtn = document.getElementById('bagTriggerBtn');
-  if (bagTriggerBtn) {
-    bagTriggerBtn.addEventListener('click', () => {
-      const drawer = document.getElementById('yrBagDrawer');
-      if (drawer && !drawer.hidden) {
-        closeBagDrawer();
-      } else {
-        renderBagDrawer();
-        openBagDrawer();
-      }
-    });
-  }
-  const bagCloseBtn = document.getElementById('bagCloseBtn');
-  if (bagCloseBtn) bagCloseBtn.addEventListener('click', closeBagDrawer);
-  const bagBackdrop = document.getElementById('yrBagBackdrop');
-  if (bagBackdrop) bagBackdrop.addEventListener('click', closeBagDrawer);
-  const bagResetBtn = document.getElementById('bagResetBtn');
-  if (bagResetBtn) {
-    bagResetBtn.addEventListener('click', () => {
+  bindBagDrawerShell({
+    onOpen: () => {
+      renderBagDrawer();
+      openBagDrawer();
+    },
+    onClose: closeBagDrawer,
+    onReset: () => {
       bagState = createEmptyBag();
       renderBagDrawer();
-    });
-  }
+    }
+  });
 
   const specModal = document.getElementById('toolSpecModal');
   if (specModal) {

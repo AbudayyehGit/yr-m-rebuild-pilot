@@ -1,10 +1,9 @@
-import { createEmptyBag, addItemToBag } from '/src/core-engine.js';
+import { createEmptyBag, addItemToBag } from '../core/core-engine.js';
+import { fmtUSDCents } from './dom-helpers.js';
 
 export const BAG_STORAGE_KEY = 'yr_bag_v1';
 
-export function formatBagUSD(cents) {
-  return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-}
+export const formatBagUSD = fmtUSDCents;
 
 export function loadBagState() {
   try {

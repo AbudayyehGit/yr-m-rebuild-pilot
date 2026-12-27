@@ -9,7 +9,11 @@ import {
   createEmptyBag,
   addItemToBag,
   removeItemFromBag
-} from '/src/core-engine.js';
+} from '../core/core-engine.js';
+import {
+  TOOL_SINGLE_PRICE_CENTS,
+  TOOL_SHOP_PRICE_CENTS
+} from '../data/catalog-data.js';
 import {
   DEFAULT_TRADE_SCOPES,
   getPortalSession,
@@ -18,20 +22,27 @@ import {
   readPortalContext,
   savePortalContext,
   buildAuthGateCard
-} from '/auth-gate.js';
+} from '../modules/auth-gate.js';
 import {
   loadBagState,
   openBagDrawer,
   closeBagDrawer,
   renderBagDrawer as renderBagDrawerUI
-} from '/bag-ui.js';
+} from '../modules/bag-ui.js';
+import {
+  fmtUSDCents,
+  setNodeText,
+  closeMobileMenu,
+  bindMobileMenuToggle,
+  bindBagDrawerShell
+} from '../modules/dom-helpers.js';
 
-const fmtUSD = (cents) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const fmtUSD = fmtUSDCents;
 
 const PACKAGES = {
   audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false },
-  single: { id: 'pkg-single-tool', name: 'Single Trade Quote Tool', priceCents: 59500, eligible: true },
-  shop: { id: 'cat-shop', name: 'Multi-Trade Shop Build', priceCents: 119500, eligible: true }
+  single: { id: 'pkg-single-tool', name: 'Single Trade Quote Tool', priceCents: TOOL_SINGLE_PRICE_CENTS, eligible: true },
+  shop: { id: 'cat-shop', name: 'Multi-Trade Shop Build', priceCents: TOOL_SHOP_PRICE_CENTS, eligible: true }
 };
 
 const PORTAL_QUOTES = [
@@ -122,18 +133,6 @@ function resolveInitialContext() {
 let bagState = loadBagState();
 let portalContext = resolveInitialContext();
 let activeFilter = portalContext.trade || 'all';
-
-function setNodeText(id, text) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = text;
-}
-
-function closeMobileMenu() {
-  const menu = document.getElementById('yrMobileMenu');
-  const toggle = document.getElementById('navMenuToggle');
-  if (menu) menu.hidden = true;
-  if (toggle) toggle.setAttribute('aria-expanded', 'false');
-}
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
@@ -258,41 +257,19 @@ function applyPortalContext(nextCtx, persist = false) {
 }
 
 function bindListeners() {
-  const navMenuToggle = document.getElementById('navMenuToggle');
-  if (navMenuToggle) {
-    navMenuToggle.addEventListener('click', () => {
-      const menu = document.getElementById('yrMobileMenu');
-      if (!menu) return;
-      const open = menu.hidden;
-      menu.hidden = !open;
-      navMenuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-  }
+  bindMobileMenuToggle();
 
-  const bagTriggerBtn = document.getElementById('bagTriggerBtn');
-  if (bagTriggerBtn) {
-    bagTriggerBtn.addEventListener('click', () => {
-      const drawer = document.getElementById('yrBagDrawer');
-      if (drawer && !drawer.hidden) {
-        closeBagDrawer();
-      } else {
-        renderBagDrawer();
-        openBagDrawer();
-      }
-    });
-  }
-
-  const bagCloseBtn = document.getElementById('bagCloseBtn');
-  if (bagCloseBtn) bagCloseBtn.addEventListener('click', closeBagDrawer);
-  const bagBackdrop = document.getElementById('yrBagBackdrop');
-  if (bagBackdrop) bagBackdrop.addEventListener('click', closeBagDrawer);
-  const bagResetBtn = document.getElementById('bagResetBtn');
-  if (bagResetBtn) {
-    bagResetBtn.addEventListener('click', () => {
+  bindBagDrawerShell({
+    onOpen: () => {
+      renderBagDrawer();
+      openBagDrawer();
+    },
+    onClose: closeBagDrawer,
+    onReset: () => {
       bagState = createEmptyBag();
       renderBagDrawer();
-    });
-  }
+    }
+  });
 
   document.querySelectorAll('[data-add-audit]').forEach((btn) => {
     btn.addEventListener('click', () => {

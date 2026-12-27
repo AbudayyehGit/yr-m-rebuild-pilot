@@ -5,27 +5,37 @@ import {
   DEFAULT_AUDIT_PRICE_CENTS,
   AUDIT_ITEM,
   divRoundHalfUp,
-  validateQuoteInputs,
   calculateQuote,
   applyAuditCreditOutsideQuote,
   createEmptyBag,
   addItemToBag,
   removeItemFromBag
-} from '/src/core-engine.js';
+} from '../core/core-engine.js';
+import {
+  TOOL_SINGLE_PRICE_CENTS,
+  TOOL_SHOP_PRICE_CENTS
+} from '../data/catalog-data.js';
 import {
   loadBagState,
   openBagDrawer,
   closeBagDrawer,
   renderBagDrawer as renderBagDrawerUI
-} from '/bag-ui.js';
-import { savePortalContext } from '/auth-gate.js';
+} from '../modules/bag-ui.js';
+import { savePortalContext } from '../modules/auth-gate.js';
+import {
+  fmtUSDDollars,
+  setNodeText,
+  closeMobileMenu,
+  bindMobileMenuToggle,
+  bindBagDrawerShell
+} from '../modules/dom-helpers.js';
 
-const fmtUSD = (val) => val.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const fmtUSD = fmtUSDDollars;
 
 const TAX_BPS = DEFAULT_TAX_BPS;
 const AUDIT_PRICE_CENTS = DEFAULT_AUDIT_PRICE_CENTS;
-const SHOP_BUILD_PRICE_CENTS = 119500;
-const DEFAULT_TOOLBOX_PRICE_CENTS = 59500;
+const SHOP_BUILD_PRICE_CENTS = TOOL_SHOP_PRICE_CENTS;
+const DEFAULT_TOOLBOX_PRICE_CENTS = TOOL_SINGLE_PRICE_CENTS;
 
 const routeConfigs = {
   '/': {
@@ -210,11 +220,6 @@ let activePdpItem = CATALOG_ITEMS[0];
 let bagState = loadBagState();
 let currentPackage = { name: AUDIT_ITEM.name, priceCents: AUDIT_PRICE_CENTS };
 
-function setNodeText(id, value) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = value;
-}
-
 function parseDollarsToCents(raw) {
   const text = String(raw ?? '').trim();
   if (!/^\d+(?:\.\d{1,2})?$/.test(text)) {
@@ -339,13 +344,6 @@ function syncCanonicalNav(activePath) {
   });
 }
 
-function closeMobileMenu() {
-  const menu = document.getElementById('yrMobileMenu');
-  const toggle = document.getElementById('navMenuToggle');
-  if (menu) menu.hidden = true;
-  if (toggle) toggle.setAttribute('aria-expanded', 'false');
-}
-
 function highlightElement(id) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -407,9 +405,7 @@ function renderCatalogGrid() {
   if (!grid) return;
   let visibleCount = 0;
   const nodes = CATALOG_ITEMS.map((item) => {
-    const visible = activeFilter === 'all'
-      || (activeFilter === 'packages')
-      || item.category === activeFilter;
+    const visible = activeFilter === 'all' || item.category === activeFilter;
     if (visible) visibleCount += 1;
 
     const btn = document.createElement('button');
@@ -517,10 +513,7 @@ function computeCurrentQuoteTotals() {
   const partsCents = parseDollarsToCents(partsInput ? partsInput.value : '');
   const laborCents = parseDollarsToCents(laborInput ? laborInput.value : '');
   const candidate = buildQuoteState(activeTrade, partsCents, laborCents);
-  const validation = validateQuoteInputs(candidate);
-  const result = validation.valid
-    ? calculateQuote(candidate, lastValidQuoteState)
-    : calculateQuote(candidate, lastValidQuoteState);
+  const result = calculateQuote(candidate, lastValidQuoteState);
   if (result.ok && result.state) {
     lastValidQuoteState = result.state;
   }
@@ -676,16 +669,7 @@ function bindStrictCspListeners() {
     });
   });
 
-  const navMenuToggle = document.getElementById('navMenuToggle');
-  if (navMenuToggle) {
-    navMenuToggle.addEventListener('click', () => {
-      const menu = document.getElementById('yrMobileMenu');
-      if (!menu) return;
-      const shouldOpen = menu.hidden;
-      menu.hidden = !shouldOpen;
-      navMenuToggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-    });
-  }
+  bindMobileMenuToggle();
 
   document.querySelectorAll('tr[data-quote-trade]').forEach((row) => {
     row.addEventListener('click', (event) => {
@@ -746,38 +730,23 @@ function bindStrictCspListeners() {
     }
   });
 
-  const bagTriggerBtn = document.getElementById('bagTriggerBtn');
-  if (bagTriggerBtn) {
-    bagTriggerBtn.addEventListener('click', () => {
-      const drawer = document.getElementById('yrBagDrawer');
-      if (drawer && !drawer.hidden) {
-        closeBagDrawer();
-      } else {
-        renderBagDrawer();
-        openBagDrawer();
-      }
-    });
-  }
-  const bagCloseBtn = document.getElementById('bagCloseBtn');
-  if (bagCloseBtn) bagCloseBtn.addEventListener('click', closeBagDrawer);
-  const bagBackdrop = document.getElementById('yrBagBackdrop');
-  if (bagBackdrop) bagBackdrop.addEventListener('click', closeBagDrawer);
-  const bagResetBtn = document.getElementById('bagResetBtn');
-  if (bagResetBtn) {
-    bagResetBtn.addEventListener('click', () => {
+  bindBagDrawerShell({
+    onOpen: () => {
+      renderBagDrawer();
+      openBagDrawer();
+    },
+    onClose: closeBagDrawer,
+    onReset: () => {
       bagState = createEmptyBag();
       renderBagDrawer();
       selectPackage(AUDIT_ITEM.name, AUDIT_PRICE_CENTS, false);
-    });
-  }
-  const bagCheckoutBtn = document.getElementById('bagCheckoutBtn');
-  if (bagCheckoutBtn) {
-    bagCheckoutBtn.addEventListener('click', () => {
+    },
+    onCheckout: () => {
       syncCheckoutFromBag();
       closeBagDrawer();
       scrollToSection('sec-bag', true);
-    });
-  }
+    }
+  });
 
   const applyCredit = document.getElementById('applyCredit');
   if (applyCredit) {
