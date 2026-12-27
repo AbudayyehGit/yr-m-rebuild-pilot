@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Plumbing Calculator — YouRadius.com</title>
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/primitives.css" />
+  <script type="module" src="../assets/js/shop-core.js"></script>
+</head>
+<body class="yr-theme-light" data-route="tools-plumbing-calc" data-trade="plumbing" data-ai-enabled="false">
+  <header class="yr-nav">
+    <a class="yr-brand" href="../index.html">YouRadius.com</a>
+    <nav aria-label="Tools">
+      <a href="./quote-builder.html">Quote Builder</a>
+      <a href="./hvac-calc.html">HVAC Calc</a>
+      <a href="./electrical-calc.html">Electrical Calc</a>
+      <a href="../plumbing.html">Plumbing Overview</a>
+    </nav>
+  </header>
+  <main class="yr-container">
+    <h1>Plumbing Repipe &amp; Flat-Rate Calculator</h1>
+    <p>Separates fixtures, trenching footage, and after-hours dispatch caps without AI drift.</p>
+    <form id="pl-form" class="yr-card" data-calc="plumbing">
+      <label>Fixtures &amp; Valves ($) <input id="pl-fix" type="number" step="0.01" value="950.00" /></label>
+      <label>Trenching Linear Feet <input id="pl-trench" type="number" step="1" value="35" /></label>
+      <label>Trenching Rate ($/ft) <input id="pl-rate" type="number" step="0.01" value="28.00" /></label>
+      <label>After-Hours Cap ($) <input id="pl-cap" type="number" step="0.01" value="0.00" /></label>
+      <button type="submit" class="yr-btn-primary">Compute Plumbing Quote</button>
+    </form>
+    <section class="yr-card" aria-live="polite">
+      <h2>Calculated Total</h2>
+      <p id="pl-out">$0.00</p>
+      <a class="yr-btn-secondary" href="../portal.html?trade=plumbing#audit">Verify Sheet in $49 Audit</a>
+    </section>
+  </main>
+  <script type="module">
+    import { toCents, formatUSD } from "../assets/js/shop-core.js";
+    const form = document.getElementById("pl-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fix = toCents(document.getElementById("pl-fix").value);
+      const trench = Number(document.getElementById("pl-trench").value) || 0;
+      const rate = toCents(document.getElementById("pl-rate").value);
+      const cap = toCents(document.getElementById("pl-cap").value);
+      document.getElementById("pl-out").textContent = formatUSD(fix + Math.round(trench * rate) + cap);
+    });
+    form.dispatchEvent(new Event("submit"));
+  </script>
+</body>
+</html>

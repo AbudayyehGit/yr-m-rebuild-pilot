@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Electrical Calculator — YouRadius.com</title>
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/primitives.css" />
+  <script type="module" src="../assets/js/shop-core.js"></script>
+</head>
+<body class="yr-theme-light" data-route="tools-electrical-calc" data-trade="electrical" data-ai-enabled="false">
+  <header class="yr-nav">
+    <a class="yr-brand" href="../index.html">YouRadius.com</a>
+    <nav aria-label="Tools">
+      <a href="./quote-builder.html">Quote Builder</a>
+      <a href="./hvac-calc.html">HVAC Calc</a>
+      <a href="./plumbing-calc.html">Plumbing Calc</a>
+      <a href="../electrical.html">Electrical Overview</a>
+    </nav>
+  </header>
+  <main class="yr-container">
+    <h1>Electrical Service &amp; Conduit Calculator</h1>
+    <p>Exact copper/conduit footage, breaker/panel SKU cost, and utility shutoff allowances.</p>
+    <form id="el-form" class="yr-card" data-calc="electrical">
+      <label>Panel / Breaker Gear ($) <input id="el-gear" type="number" step="0.01" value="1100.00" /></label>
+      <label>Conduit / Wire Footage <input id="el-ft" type="number" step="1" value="120" /></label>
+      <label>Rate per Foot ($/ft) <input id="el-rate" type="number" step="0.01" value="4.50" /></label>
+      <label>Permit &amp; Utility Fee ($) <input id="el-fee" type="number" step="0.01" value="325.00" /></label>
+      <button type="submit" class="yr-btn-primary">Compute Electrical Quote</button>
+    </form>
+    <section class="yr-card" aria-live="polite">
+      <h2>Calculated Total</h2>
+      <p id="el-out">$0.00</p>
+      <a class="yr-btn-secondary" href="../portal.html?trade=electrical#audit">Verify Sheet in $49 Audit</a>
+    </section>
+  </main>
+  <script type="module">
+    import { toCents, formatUSD } from "../assets/js/shop-core.js";
+    const form = document.getElementById("el-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const gear = toCents(document.getElementById("el-gear").value);
+      const ft = Number(document.getElementById("el-ft").value) || 0;
+      const rate = toCents(document.getElementById("el-rate").value);
+      const fee = toCents(document.getElementById("el-fee").value);
+      document.getElementById("el-out").textContent = formatUSD(gear + Math.round(ft * rate) + fee);
+    });
+    form.dispatchEvent(new Event("submit"));
+  </script>
+</body>
+</html>

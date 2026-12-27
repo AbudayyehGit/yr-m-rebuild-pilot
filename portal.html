@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Client Portal — YouRadius.com</title>
+  <link rel="stylesheet" href="./assets/css/tokens.css" />
+  <link rel="stylesheet" href="./assets/css/primitives.css" />
+  <script type="module" src="./assets/js/shop-core.js"></script>
+</head>
+<body class="yr-theme-light" data-route="portal" data-ai-enabled="false">
+  <header class="yr-nav">
+    <a class="yr-brand" href="./index.html">YouRadius.com</a>
+    <nav aria-label="Primary">
+      <a href="./la.html">LA Corridor</a>
+      <a href="./hvac.html">HVAC</a>
+      <a href="./electrical.html">Electrical</a>
+      <a href="./plumbing.html">Plumbing</a>
+      <a href="./admin.html">Admin</a>
+    </nav>
+  </header>
+  <main class="yr-container">
+    <section id="audit" class="yr-card">
+      <h1>$49 Sheet &amp; Quote Audit</h1>
+      <p>72-hour turnaround. 100% credited within 30 days toward standalone Calc/LogOps tools or toolboxes.</p>
+      <form id="audit-intake-form" data-shop-intake="audit">
+        <label>Shop Name <input name="shop_name" required /></label>
+        <label>Trade
+          <select name="trade">
+            <option value="hvac">HVAC</option>
+            <option value="electrical">Electrical</option>
+            <option value="plumbing">Plumbing</option>
+          </select>
+        </label>
+        <label>Truck Count (5–25) <input type="number" name="trucks" min="5" max="25" value="8" /></label>
+        <label>Quote Sheet URL or Notes <textarea name="notes" rows="4"></textarea></label>
+        <button type="submit" class="yr-btn-primary">Queue $49 Audit</button>
+      </form>
+      <div id="audit-status" aria-live="polite"></div>
+    </section>
+    <section class="yr-card">
+      <h2>30-Day Credit &amp; Deliverables</h2>
+      <p data-bind="credit-policy">Audit fee ($49.00) applies 100% toward any DIY Custom Quote Builder or LogOps Toolbox order placed within 30 days.</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DIY Custom Quote Builder — YouRadius.com</title>
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/primitives.css" />
+  <script type="module" src="../assets/js/shop-core.js"></script>
+</head>
+<body class="yr-theme-light" data-route="tools-quote-builder" data-ai-enabled="false">
+  <header class="yr-nav">
+    <a class="yr-brand" href="../index.html">YouRadius.com</a>
+    <nav aria-label="Tools">
+      <a href="./hvac-calc.html">HVAC Calc</a>
+      <a href="./electrical-calc.html">Electrical Calc</a>
+      <a href="./plumbing-calc.html">Plumbing Calc</a>
+      <a href="./logops-toolbox.html">LogOps Toolbox</a>
+      <a href="../portal.html#audit">$49 Audit</a>
+    </nav>
+  </header>
+  <main class="yr-container">
+    <h1>DIY Custom Quote Builder</h1>
+    <p>AI stays off by default — built on exact, step-by-step math using integer-cent rounding.</p>
+    <form id="quote-builder-form" class="yr-card" data-calc="quote-builder">
+      <label>Materials Subtotal ($) <input id="qb-mat" type="number" step="0.01" min="0" value="1250.00" /></label>
+      <label>Labor Hours <input id="qb-hrs" type="number" step="0.25" min="0" value="6" /></label>
+      <label>Shop Rate ($/hr) <input id="qb-rate" type="number" step="0.01" min="0" value="145.00" /></label>
+      <label>Truck Roll / Dispatch Fee ($) <input id="qb-truck" type="number" step="0.01" min="0" value="95.00" /></label>
+      <label>Markup (%) <input id="qb-markup" type="number" step="0.5" min="0" value="25" /></label>
+      <label><input id="qb-credit" type="checkbox" checked /> Apply $49.00 Sheet &amp; Quote Audit credit (within 30 days)</label>
+      <button type="submit" class="yr-btn-primary">Calculate Quote</button>
+    </form>
+    <section class="yr-card" aria-live="polite">
+      <h2>Quote Breakdown</h2>
+      <dl id="qb-output">
+        <div><dt>Subtotal (Exact Cents)</dt><dd data-out="subtotal">$0.00</dd></div>
+        <div><dt>Audit Credit Applied</dt><dd data-out="credit">$0.00</dd></div>
+        <div><dt>Net Quote Total</dt><dd data-out="total">$0.00</dd></div>
+      </dl>
+    </section>
+  </main>
+  <script type="module">
+    import { toCents, formatUSD } from "../assets/js/shop-core.js";
+    const form = document.getElementById("quote-builder-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mat = toCents(document.getElementById("qb-mat").value);
+      const hrs = Number(document.getElementById("qb-hrs").value) || 0;
+      const rate = toCents(document.getElementById("qb-rate").value);
+      const truck = toCents(document.getElementById("qb-truck").value);
+      const markupPct = Number(document.getElementById("qb-markup").value) || 0;
+      const applyCredit = document.getElementById("qb-credit").checked;
+      const labor = Math.round(hrs * rate);
+      const base = mat + labor + truck;
+      const markup = Math.round((base * markupPct) / 100);
+      const subtotal = base + markup;
+      const credit = applyCredit ? Math.min(4900, subtotal) : 0;
+      const total = Math.max(0, subtotal - credit);
+      document.querySelector('[data-out="subtotal"]').textContent = formatUSD(subtotal);
+      document.querySelector('[data-out="credit"]').textContent = `-${formatUSD(credit)}`;
+      document.querySelector('[data-out="total"]').textContent = formatUSD(total);
+    });
+    form.dispatchEvent(new Event("submit"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HVAC Calculator — YouRadius.com</title>
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/primitives.css" />
+  <script type="module" src="../assets/js/shop-core.js"></script>
+</head>
+<body class="yr-theme-light" data-route="tools-hvac-calc" data-trade="hvac" data-ai-enabled="false">
+  <header class="yr-nav">
+    <a class="yr-brand" href="../index.html">YouRadius.com</a>
+    <nav aria-label="Tools">
+      <a href="./quote-builder.html">Quote Builder</a>
+      <a href="./electrical-calc.html">Electrical Calc</a>
+      <a href="./plumbing-calc.html">Plumbing Calc</a>
+      <a href="../hvac.html">HVAC Overview</a>
+    </nav>
+  </header>
+  <main class="yr-container">
+    <h1>HVAC Changeout &amp; Tier Calculator</h1>
+    <p>Step-by-step equipment tier, refrigerant line-set, crane, and permit math with AI off by default.</p>
+    <form id="hvac-form" class="yr-card" data-calc="hvac">
+      <label>Equipment Tier Cost ($) <input id="hv-eq" type="number" step="0.01" value="4800.00" /></label>
+      <label>Tech Rate ($/hr) <input id="hv-tech-rate" type="number" step="0.01" value="150.00" /></label>
+      <label>Tech Hours <input id="hv-tech" type="number" step="0.5" value="8" /></label>
+      <label>Helper Rate ($/hr) <input id="hv-helper-rate" type="number" step="0.01" value="75.00" /></label>
+      <label>Helper Hours <input id="hv-helper" type="number" step="0.5" value="8" /></label>
+      <label>Permit + Crane + Disposal ($) <input id="hv-fees" type="number" step="0.01" value="650.00" /></label>
+      <button type="submit" class="yr-btn-primary">Compute HVAC Quote</button>
+    </form>
+    <section class="yr-card" aria-live="polite">
+      <h2>Calculated Total</h2>
+      <p id="hv-out">$0.00</p>
+      <a class="yr-btn-secondary" href="../portal.html?trade=hvac#audit">Verify Sheet in $49 Audit</a>
+    </section>
+  </main>
+  <script type="module">
+    import { toCents, formatUSD } from "../assets/js/shop-core.js";
+    const form = document.getElementById("hvac-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const eq = toCents(document.getElementById("hv-eq").value);
+      const techRate = toCents(document.getElementById("hv-tech-rate").value);
+      const tech = Math.round((Number(document.getElementById("hv-tech").value) || 0) * techRate);
+      const helperRate = toCents(document.getElementById("hv-helper-rate").value);
+      const helper = Math.round((Number(document.getElementById("hv-helper").value) || 0) * helperRate);
+      const fees = toCents(document.getElementById("hv-fees").value);
+      document.getElementById("hv-out").textContent = formatUSD(eq + tech + helper + fees);
+    });
+    form.dispatchEvent(new Event("submit"));
+  </script>
+</body>
+</html>

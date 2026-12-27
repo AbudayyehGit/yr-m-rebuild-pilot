@@ -1,292 +1,307 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YouRadius.com — Deterministic Trade Quote Tools</title>
-  <meta name="description" content="Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats." />
-  <meta property="og:title" content="YouRadius.com — Deterministic Trade Quote Tools" />
-  <meta property="og:description" content="Exact calc browser tools with CDTFA Reg 1521 parts-only tax and unlimited tech seats. Start with a $39 72-hour sheet audit." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://youradius.com/" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="color-scheme" content="light only" />
-  <meta name="theme-color" content="#F5F2EB" />
-  <link rel="canonical" href="https://youradius.com/" />
-  <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/primitives.css" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YouRadius.com — Exact Trade Quotes &amp; Sheet Audits</title>
+  <link rel="stylesheet" href="./assets/css/tokens.css" />
+  <link rel="stylesheet" href="./assets/css/primitives.css" />
+  <script type="module" src="./assets/js/shop-core.js"></script>
 </head>
-<body>
-  <nav id="yrActionBar" class="yr-nav" aria-label="Primary">
-    <ul class="yr-nav-list">
-      <li><a href="/" class="yr-home-link" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M9.5 20v-5.5h5V20" /></svg></a></li>
-      <li class="yr-nav-secondary"><a href="/catalog">Catalog</a></li>
-      <li class="yr-nav-secondary"><a href="/la">LA</a></li>
-      <li class="yr-nav-secondary"><a href="/hvac">HVAC</a></li>
-      <li class="yr-nav-secondary"><a href="/electrical">Electrical</a></li>
-      <li class="yr-nav-secondary"><a href="/plumbing">Plumbing</a></li>
-    </ul>
-    <a href="/" class="yr-nav-logo" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_b81a6b0c.png" alt="YouRadius.com" width="144" height="48" class="yr-nav-logo-img" /></a>
-    <div class="yr-nav-controls">
-      <a href="/portal" class="yr-account-link" aria-label="My Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg></a>
-      <button type="button" id="navMenuToggle" class="yr-nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="yrMobileMenu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
-      </button>
-      <button type="button" id="bagTriggerBtn" class="yr-bag-trigger" aria-label="Bag (0)" aria-expanded="false" aria-controls="yrBagDrawer">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
-        <span id="bagCountBadge" class="yr-bag-badge" hidden>0</span>
-      </button>
+<body class="yr-theme-light" data-route="index" data-ai-enabled="false">
+  <header class="yr-nav">
+    <a class="yr-brand" href="./index.html">YouRadius.com</a>
+    <nav aria-label="Primary">
+      <a href="./la.html">LA</a>
+      <a href="./hvac.html">HVAC</a>
+      <a href="./electrical.html">Electrical</a>
+      <a href="./plumbing.html">Plumbing</a>
+      <a href="#catalog">Catalog</a>
+      <a href="./portal.html">Portal</a>
+    </nav>
+    <div class="yr-nav-actions">
+      <a class="yr-cta-primary" href="#bag">Bag<span id="yr-nav-bag-count"></span></a>
     </div>
-  </nav>
-  <div id="yrMobileMenu" class="yr-mobile-menu" role="navigation" aria-label="More routes" hidden>
-    <a href="/catalog">Catalog</a>
-    <a href="/la">LA</a>
-    <a href="/hvac">HVAC</a>
-    <a href="/electrical">Electrical</a>
-    <a href="/plumbing">Plumbing</a>
-  </div>
-  <div class="stage-wrapper">
-    <main id="yrCanvas" class="yr-canvas" data-initial-route="/">
-      <section id="sec-hero" class="hero-grid">
-        <div class="hero-navy-card">
+  </header>
+
+  <main class="yr-shell">
+    <div class="yr-stack">
+      <div class="yr-tagline-strip">
+        $0/mo · Unlimited Techs · 72h $49 Audit Credited to Eligible Tools · Built by Joe (Solutions Analyst &amp; Application Developer)
+      </div>
+
+      <section class="yr-hero-navy" aria-labelledby="hero-heading">
+        <p class="yr-eyebrow">Los Angeles Trade Quote Builder · AI Off by Default</p>
+        <h1 id="hero-heading">Turn shop spreadsheets into field quote tools.</h1>
+        <p class="yr-lead">Exact integer-cent browser tools for 5–25 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.</p>
+        <div class="yr-actions">
+          <a class="yr-btn-primary" href="./portal.html#audit">Start $49 Sheet &amp; Quote Audit</a>
+          <a class="yr-btn-light" href="#catalog">Browse Catalog</a>
+          <a class="yr-btn-light" href="./tools/quote-builder.html">DIY Custom Quote Builder</a>
+        </div>
+        <div class="yr-hero-pillars" aria-label="Core value guarantees">
+          <div class="yr-pillar yr-pillar--green">$0/mo Per-Seat Rent</div>
+          <div class="yr-pillar yr-pillar--light">Unlimited Techs</div>
+          <div class="yr-pillar yr-pillar--teal">CDTFA Reg 1521 Parts-Only</div>
+          <div class="yr-pillar yr-pillar--green">72h Audit · 100% Credited</div>
+        </div>
+        <p class="yr-attribution">Built by Joe — Solutions Analyst &amp; Application Developer. AI stays off by default — built on exact, step-by-step math.</p>
+      </section>
+
+      <section class="yr-panel" data-live-preview aria-labelledby="live-preview-heading">
+        <div class="yr-panel-head">
+          <p class="yr-panel-title" id="live-preview-heading">Live Tool Preview · 9.50% LA Tax</p>
+          <span class="yr-margin-readout" id="yr-prev-margin" aria-live="polite">41.4% Margin · Healthy</span>
+        </div>
+        <div class="yr-seg-grid" role="group" aria-label="Select trade">
+          <button type="button" class="yr-seg-btn is-active" data-preview-trade="hvac" aria-pressed="true">HVAC</button>
+          <button type="button" class="yr-seg-btn" data-preview-trade="electrical" aria-pressed="false">Electrical</button>
+          <button type="button" class="yr-seg-btn" data-preview-trade="plumbing" aria-pressed="false">Plumbing</button>
+        </div>
+        <div class="yr-seg-grid" role="group" aria-label="Select quote tier">
+          <button type="button" class="yr-seg-btn yr-seg-btn--tier is-active" data-preview-tier="standard" aria-pressed="true">Standard</button>
+          <button type="button" class="yr-seg-btn yr-seg-btn--tier" data-preview-tier="pro" aria-pressed="false">Pro (+25%)</button>
+          <button type="button" class="yr-seg-btn yr-seg-btn--tier" data-preview-tier="premier" aria-pressed="false">Premier (+55%)</button>
+        </div>
+        <div class="yr-calc-inputs">
+          <label>Parts ($ · Taxed)
+            <input id="yr-prev-parts" type="number" step="0.01" min="0" value="1480.00" />
+          </label>
+          <label>Labor ($ · $0 Tax)
+            <input id="yr-prev-labor" type="number" step="0.01" min="0" value="1086.21" />
+          </label>
+        </div>
+        <div class="yr-total-bar" aria-live="polite">
+          <div class="yr-total-row">
+            <span>CDTFA Reg 1521 Tax (9.50% parts)</span>
+            <span id="yr-prev-tax">$140.60</span>
+          </div>
+          <div class="yr-total-row yr-total-row--net">
+            <span>Quote Total (Labor Tax: $0.00)</span>
+            <span id="yr-prev-total">$2,706.81</span>
+          </div>
+        </div>
+        <p class="yr-formula-note">Margin = (Subtotal - Est. Cost [62% parts + 54% labor]) ÷ Subtotal</p>
+      </section>
+
+      <section class="yr-proof-grid" aria-label="Pricing and math comparison">
+        <div class="yr-proof-card">
+          <strong>Flat Fee ($79–$299 Once)</strong>
+          <span>vs. recurring per-seat monthly rent</span>
+        </div>
+        <div class="yr-proof-card">
+          <strong>Exact Reg 1521 Math</strong>
+          <span>Integer-cent parts tax · $0 labor tax</span>
+        </div>
+        <div class="yr-proof-card">
+          <strong>$49 72h Audit (100% Credit)</strong>
+          <span>Credited within 30 days to eligible SKUs</span>
+        </div>
+      </section>
+
+      <section id="catalog" aria-labelledby="catalog-heading">
+        <div class="yr-catalog-head">
           <div>
-            <div id="heroRouteTag" class="sec-tag">Los Angeles Trade Quote Builder</div>
-            <h1 id="heroHeadline">Turn shop spreadsheets into field quote tools.</h1>
-            <p id="heroSubhead">Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.</p>
+            <h2 id="catalog-heading">Catalog</h2>
+            <p class="yr-catalog-count" id="yr-catalog-count">SHOWING 6 OF 6</p>
           </div>
-          <div class="cta-row">
-            <button type="button" class="btn btn-primary" data-audit-cta="1" data-add-audit="1">Start $39 Sheet Audit</button>
-            <button type="button" class="btn btn-hero-white" id="previewPdfBtn">Preview Client PDF</button>
+          <div class="yr-filter-bar" role="group" aria-label="Filter catalog">
+            <button type="button" class="yr-filter-btn is-active" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="yr-filter-btn" data-filter="hvac" aria-pressed="false">HVAC</button>
+            <button type="button" class="yr-filter-btn" data-filter="electrical" aria-pressed="false">Electrical</button>
+            <button type="button" class="yr-filter-btn" data-filter="plumbing" aria-pressed="false">Plumbing</button>
+            <button type="button" class="yr-filter-btn" data-filter="packages" aria-pressed="false">Packages</button>
           </div>
-          <p class="hero-spec-line">Flat fee once · Browser-only · 9.50% Reg 1521 parts-only · 72h SLA</p>
         </div>
-        <div id="sec-calc" class="calc-box">
-          <div class="calc-header">
-            <span>Live Tool Preview · 9.50% LA Tax</span>
-            <span id="marginOut" class="margin-badge">41.4% Margin · Healthy</span>
-          </div>
-          <div class="seg-row">
-            <button type="button" class="seg-btn active" data-trade="HVAC">HVAC</button>
-            <button type="button" class="seg-btn" data-trade="Electrical">Electrical</button>
-            <button type="button" class="seg-btn" data-trade="Plumbing">Plumbing</button>
-          </div>
-          <div class="seg-row">
-            <button type="button" class="seg-btn tier-active" id="tierStd">Good</button>
-            <button type="button" class="seg-btn" id="tierPro">Better (+25%)</button>
-            <button type="button" class="seg-btn" id="tierPrem">Best (+55%)</button>
-          </div>
-          <div class="calc-inputs">
-            <div class="field-group">
-              <label for="partsInput">Parts ($ · Taxed)</label>
-              <input id="partsInput" type="number" step="0.01" min="0" value="1480.00" />
+        <div class="yr-catalog-grid" data-bind="catalog">
+          <article class="yr-sku-card" data-sku="yr-audit-49">
+            <div>
+              <p class="yr-sku-meta">All Trades · yr-audit-49</p>
+              <h3>$49 Sheet &amp; Quote Audit</h3>
+              <p class="yr-sku-price">$49.00</p>
+              <p class="yr-sku-terms">72h turnaround · 30-day credit</p>
             </div>
-            <div class="field-group">
-              <label for="laborInput">Labor ($ · $0 Tax)</label>
-              <input id="laborInput" type="number" step="0.01" min="0" value="1086.21" />
+            <div class="yr-sku-actions"><span>Select</span><a href="./portal.html#audit">Queue audit</a></div>
+          </article>
+          <article class="yr-sku-card" data-sku="yr-quote-builder-diy">
+            <div>
+              <p class="yr-sku-meta">All Trades · yr-quote-builder-diy</p>
+              <h3>DIY Custom Quote Builder</h3>
+              <p class="yr-sku-price">$199.00</p>
+              <p class="yr-sku-terms">$150.00 net w/ $49 credit</p>
             </div>
-          </div>
-          <div class="lcd-readout">
-            <div class="lcd-row"><span>CDTFA Reg 1521 Tax (9.50% parts)</span><span id="taxOut">$140.60</span></div>
-            <div class="lcd-row lcd-total"><span>Quote Total (Labor Tax: $0.00)</span><span id="totalOut">$2,706.81</span></div>
-          </div>
-          <p class="calc-formula-note">Est. profit left after typical parts (62%) and labor (54%) costs — before tax.</p>
+            <div class="yr-sku-actions"><span>Select</span><a href="./tools/quote-builder.html">Open tool</a></div>
+          </article>
+          <article class="yr-sku-card is-selected" data-sku="yr-calc-hvac">
+            <div>
+              <p class="yr-sku-meta">HVAC · yr-calc-hvac</p>
+              <h3>HVAC Changeout &amp; Tier Calculator</h3>
+              <p class="yr-sku-price">$79.00</p>
+              <p class="yr-sku-terms">$30.00 net w/ $49 credit</p>
+            </div>
+            <div class="yr-sku-actions"><span>Selected</span><a href="./tools/hvac-calc.html">Open tool</a></div>
+          </article>
+          <article class="yr-sku-card" data-sku="yr-calc-electrical">
+            <div>
+              <p class="yr-sku-meta">ELECTRICAL · yr-calc-electrical</p>
+              <h3>Electrical Service &amp; Conduit Calculator</h3>
+              <p class="yr-sku-price">$79.00</p>
+              <p class="yr-sku-terms">$30.00 net w/ $49 credit</p>
+            </div>
+            <div class="yr-sku-actions"><span>Select</span><a href="./tools/electrical-calc.html">Open tool</a></div>
+          </article>
+          <article class="yr-sku-card" data-sku="yr-calc-plumbing">
+            <div>
+              <p class="yr-sku-meta">PLUMBING · yr-calc-plumbing</p>
+              <h3>Plumbing Repipe &amp; Flat-Rate Calculator</h3>
+              <p class="yr-sku-price">$79.00</p>
+              <p class="yr-sku-terms">$30.00 net w/ $49 credit</p>
+            </div>
+            <div class="yr-sku-actions"><span>Select</span><a href="./tools/plumbing-calc.html">Open tool</a></div>
+          </article>
+          <article class="yr-sku-card" data-sku="yr-logops-toolbox">
+            <div>
+              <p class="yr-sku-meta">All Trades · yr-logops-toolbox</p>
+              <h3>LogOps Toolbox (5–25 Trucks)</h3>
+              <p class="yr-sku-price">$299.00</p>
+              <p class="yr-sku-terms">$250.00 net w/ $49 credit</p>
+            </div>
+            <div class="yr-sku-actions"><span>Select</span><a href="./tools/logops-toolbox.html">Open tool</a></div>
+          </article>
         </div>
       </section>
-      <nav class="mobile-jump-nav" aria-label="Jump to section">
-        <a href="#sec-calc">Calculator</a>
-        <a href="#sec-search">Catalog</a>
-        <a href="#sec-bag">Checkout</a>
-        <a href="#sec-account">Quotes</a>
-      </nav>
-      <section class="audit-steps" aria-label="How the $39 audit works">
-        <div class="audit-step"><strong>Step 1 · Order</strong>Pay $39 &amp; upload your rate sheet.</div>
-        <div class="audit-step"><strong>Step 2 · Review (72h)</strong>CDTFA Reg 1521 tax &amp; margin audit.</div>
-        <div class="audit-step"><strong>Step 3 · Build</strong>PDF blueprint + 100% 30-day credit.</div>
-      </section>
-      <section class="compare-strip">
-        <div class="compare-cell"><strong>Flat Fee ($595 / $1,195 Once)</strong><span class="vs">vs. Jobber / HCP: $199–$399/mo forever</span></div>
-        <div class="compare-cell"><strong>Exact Reg 1521 Math</strong><span class="vs">vs. Joist / QuickEstimate: Generic forms</span></div>
-        <div class="compare-cell"><strong>$39 72h Audit (100% Credit)</strong><span class="vs">vs. ServiceM8 / SaaS: Monthly caps</span></div>
-      </section>
-      <section id="fieldPhotoStrip" class="field-photo-strip" aria-label="Los Angeles shop &amp; field reference photos">
-        <figure class="field-plate">
-          <div class="field-plate-frame"><img src="/assets/aistudio/fleet-hero_3a6dc279.jpg" alt="Eight white service vans parked outside a Los Angeles contractor shop" class="field-plate-img" loading="lazy" decoding="async" /></div>
-          <figcaption class="field-plate-cap"><span>3–10 truck shops · unlimited seats</span><span class="field-plate-tag">LA FLEET</span></figcaption>
-        </figure>
-        <figure class="field-plate">
-          <div class="field-plate-frame"><img src="/assets/aistudio/materials-tools_826a8d1b.jpg" alt="Graph-paper clipboard, brass ball valve, copper elbows, clamp meter, and tape measure on a wooden shop bench" class="field-plate-img" loading="lazy" decoding="async" /></div>
-          <figcaption class="field-plate-cap"><span>Reg 1521 parts-only desk</span><span class="field-plate-tag">TAKEOFF</span></figcaption>
-        </figure>
-        <figure class="field-plate">
-          <div class="field-plate-frame"><img src="/assets/aistudio/foreman-tablet_cbe6d0f4.jpg" alt="Trade foreman entering a field quote on a rugged tablet beside an open service van" class="field-plate-img pos-top" loading="lazy" decoding="async" /></div>
-          <figcaption class="field-plate-cap"><span>Browser quotes · no app install</span><span class="field-plate-tag">FIELD</span></figcaption>
-        </figure>
-      </section>
-      <section id="sec-search" class="panel filter-section clipboard-panel">
-        <div class="filter-bar">
-          <span class="sec-tag">Search Results <span id="resultCount">4 of 4</span> · <a href="/catalog" class="catalog-more-link">All 10 Tools →</a></span>
-          <div class="filter-pills">
-            <button type="button" class="filter-pill active" id="filterAll">All</button>
-            <button type="button" class="filter-pill" id="filterHvac">HVAC</button>
-            <button type="button" class="filter-pill" id="filterElec">Electrical</button>
-            <button type="button" class="filter-pill" id="filterPlumb">Plumbing</button>
-            <button type="button" class="filter-pill" id="filterPkg">Packages</button>
-          </div>
-        </div>
-        <div id="catalogGrid" class="catalog-grid"></div>
-      </section>
-      <section id="sec-pdp" class="commerce-grid">
-        <div class="commerce-card">
+
+      <section id="bag" class="yr-commerce-grid" aria-label="Selected tool, bag, and audit intake">
+        <article class="yr-commerce-card">
           <div>
-            <div id="pdpEyebrow" class="sec-tag">PDP · LA HVAC Rules · CDTFA Reg 1521</div>
-            <h2 id="pdpTitle">LA HVAC Quote Calculator</h2>
-            <p id="pdpDesc">DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.</p>
-            <div class="pdp-metrics">
-              <div class="metric-box"><div class="k">Package</div><div id="pdpPrice" class="v">$595.00</div></div>
-              <div class="metric-box"><div class="k">Turnaround</div><div id="pdpTurnaround" class="v">5 bus. days</div></div>
-              <div class="metric-box"><div class="k">Sample Total</div><div id="pdpSample" class="v">$2,706.81</div></div>
+            <p class="yr-kicker">Selected SKU · CDTFA Reg 1521</p>
+            <h2 id="yr-pdp-title">HVAC Changeout &amp; Tier Calculator</h2>
+            <p id="yr-pdp-desc" class="yr-note">Exact integer-cent calculator/tool (yr-calc-hvac). Full $49.00 Sheet &amp; Quote Audit fee credits 100% within 30 days.</p>
+            <div class="yr-stat-pair">
+              <div class="yr-stat-box"><span>Package</span><strong id="yr-pdp-price">$79.00</strong></div>
+              <div class="yr-stat-box"><span>With Credit</span><strong id="yr-pdp-term">$30.00 w/ credit</strong></div>
             </div>
           </div>
-          <div class="cta-row">
-            <button type="button" class="btn btn-primary" id="addToBagBtn">Add to Bag</button>
-            <button type="button" class="btn btn-secondary" id="resetBagBtn">$39 Audit First</button>
+          <div class="yr-actions">
+            <button id="yr-pdp-add-bag" type="button" class="yr-btn-primary">Add to Bag</button>
+            <a id="yr-pdp-open" class="yr-btn-outline" href="./tools/hvac-calc.html">Open Tool</a>
           </div>
-        </div>
-        <div id="sec-bag" class="commerce-card invoice-card">
+        </article>
+
+        <article class="yr-commerce-card">
           <div>
-            <div class="sec-tag">Cart / Bag</div>
-            <div class="bag-row"><span id="bagItemName">72h Sheet &amp; Quote Audit</span><span id="bagSubtotal">$39.00</span></div>
-            <div class="bag-row"><span>30-Day Audit Credit</span><span id="bagCredit">$0.00</span></div>
-            <div class="bag-row total"><span>Total Due</span><span id="bagTotal">$39.00</span></div>
-          </div>
-          <div id="auditTermsNote" class="bag-note"></div>
-        </div>
-        <div class="commerce-card">
-          <div class="sec-tag">Checkout · Single-Page</div>
-          <form class="checkout-form">
-            <div class="checkout-row-2">
-              <input type="text" placeholder="Your Name" aria-label="Your Name" />
-              <input type="email" placeholder="Delivery Email" aria-label="Delivery Email" />
+            <p class="yr-kicker">Cart / Bag</p>
+            <ul id="yr-bag-list" class="yr-bag-list">
+              <li><span>72h Sheet &amp; Quote Audit (default)</span><strong>$49.00</strong></li>
+            </ul>
+            <div class="yr-bag-summary">
+              <div class="yr-bag-row"><span>Subtotal</span><span id="yr-bag-subtotal">$49.00</span></div>
+              <div class="yr-bag-row"><span>30-Day Audit Credit</span><span id="yr-bag-credit">-$0.00</span></div>
+              <div class="yr-bag-row yr-bag-row--total"><span>Total Due</span><span id="yr-bag-total">$49.00</span></div>
             </div>
-            <select id="tradeSelect" aria-label="Primary Trade">
-              <option value="HVAC">HVAC</option>
-              <option value="Electrical">Electrical</option>
-              <option value="Plumbing">Plumbing</option>
-            </select>
-            <label class="checkbox-line">
-              <input type="checkbox" id="applyCredit" />
-              <span>Apply 30-day $39 audit credit.</span>
+          </div>
+          <div class="yr-credit-callout">
+            <label>
+              <input id="yr-bag-credit-toggle" type="checkbox" checked />
+              Apply 100% 30-day $49 audit credit toward eligible standalone Calc/LogOps tools or toolboxes.
             </label>
-            <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary">Continue to $39 Audit</button>
-            <p class="checkout-helper">Stripe checkout → upload link for your 72-hour quote &amp; tax review.</p>
-            <div id="checkoutStatus" class="yr-inline-note" aria-live="polite"></div>
-          </form>
+          </div>
+        </article>
+
+        <article class="yr-commerce-card">
+          <div>
+            <p class="yr-kicker">Intake · Single-Page Queue</p>
+            <form id="audit-intake-form" data-shop-intake="audit">
+              <label>Shop Name <input name="shop_name" placeholder="Your Shop Name" required /></label>
+              <label>Trade
+                <select name="trade">
+                  <option value="hvac">HVAC</option>
+                  <option value="electrical">Electrical</option>
+                  <option value="plumbing">Plumbing</option>
+                </select>
+              </label>
+              <label>Truck Count (5–25) <input type="number" name="trucks" min="5" max="25" value="8" /></label>
+              <button type="submit" class="yr-btn-primary">Continue to $49 Audit</button>
+            </form>
+            <div id="audit-status" class="yr-status-msg" aria-live="polite"></div>
+          </div>
+        </article>
+      </section>
+
+      <section aria-label="You RAD I Us">
+        <div class="yr-grid-4">
+          <article class="yr-card">
+            <span class="yr-step-num">01</span>
+            <h3>You</h3>
+            <p>Your crew rates, truck counts, and supplier sheets stay intact.</p>
+          </article>
+          <article class="yr-card">
+            <span class="yr-step-num">02</span>
+            <h3>RAD</h3>
+            <p>Rapid Audit &amp; Dispatch checks before quotes leave the shop.</p>
+          </article>
+          <article class="yr-card">
+            <span class="yr-step-num">03</span>
+            <h3>I</h3>
+            <p>Inspectable formulas with zero black-box markups or AI drift.</p>
+          </article>
+          <article class="yr-card">
+            <span class="yr-step-num">04</span>
+            <h3>Us</h3>
+            <p>Practical shop tooling built for LA trade corridors.</p>
+          </article>
         </div>
       </section>
-      <section id="sec-account" class="panel report-panel">
-        <div class="sec-tag">My Account (Client Portal)</div>
-        <div class="table-wrap">
-          <table class="ledger-table">
-            <thead><tr><th>Quote</th><th>Scope</th><th>Status</th><th>Total</th></tr></thead>
-            <tbody>
-              <tr data-quote-trade="HVAC"><td>Q-882</td><td>HVAC 4-Ton Heat Pump Changeout<details class="quote-breakdown"><summary>Breakdown</summary><div class="quote-breakdown-line">Parts: $1,480.00 · Labor: $1,086.21 · Tax (9.50%): $140.60</div></details></td><td><span class="status-pill">Verified Reg 1521</span></td><td>$2,706.81</td></tr>
-              <tr data-quote-trade="Electrical"><td>Q-889</td><td>Electrical 200A Main Panel Upgrade<details class="quote-breakdown"><summary>Breakdown</summary><div class="quote-breakdown-line">Parts: $1,920.00 · Labor: $1,690.00 · Tax (9.50%): $182.40</div></details></td><td><span class="status-pill">Verified Reg 1521</span></td><td>$3,792.40</td></tr>
-              <tr data-quote-trade="Plumbing"><td>Q-893</td><td>Plumbing 2-Bath PEX Repipe Estimate<details class="quote-breakdown"><summary>Breakdown</summary><div class="quote-breakdown-line">Parts: $1,640.00 · Labor: $2,101.51 · Tax (9.50%): $155.80</div></details></td><td><span class="status-pill">Verified Reg 1521</span></td><td>$3,897.31</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <p class="yr-footnote">Sample PDF includes itemized parts, installation labor, 9.50% LA tax, and Good/Better/Best scope (72h audit SLA). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
-      <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
-        <div class="footer-cols">
-          <div class="footer-brand">
-            <a href="/" class="footer-logo-patch" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_b81a6b0c.png" alt="YouRadius.com" width="144" height="48" class="footer-logo-patch-img" /></a>
-            <p>Deterministic browser quoting, logistics, and shop-ops tools for 3–10 truck Los Angeles trade contractors.</p>
-            <span class="footer-doc-meta">Los Angeles, CA · Reg 1521 · Flat Fee</span>
-          </div>
-          <div>
-            <h4>Build Packages</h4>
-            <ul>
-              <li class="footer-pkg-row"><span>72h Sheet Audit</span><span class="footer-pkg-price">$39</span></li>
-              <li class="footer-pkg-row"><span>Single Tool</span><span class="footer-pkg-price">$595</span></li>
-              <li class="footer-pkg-row"><span>Shop Build</span><span class="footer-pkg-price">$1,195</span></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Platform</h4>
-            <ul>
-              <li><a href="/catalog" class="footer-link">10-Tool Workbench</a></li>
-              <li><a href="/#sec-calc" class="footer-link">Live Calculator</a></li>
-              <li><a href="/portal" class="footer-link">Client Portal</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4>LA Trade Hubs</h4>
-            <ul>
-              <li><a href="/la" class="footer-link">Los Angeles</a></li>
-              <li><a href="/hvac" class="footer-link">HVAC</a></li>
-              <li><a href="/electrical" class="footer-link">Electrical</a></li>
-              <li><a href="/plumbing" class="footer-link">Plumbing</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Standards</h4>
-            <ul class="footer-spec-list">
-              <li>CDTFA Reg 1521 (9.50%)</li>
-              <li>Zero-AI · Client Math</li>
-              <li>WCAG 2.2 AA+ Contrast</li>
-              <li>Same-Origin CSP</li>
-            </ul>
-          </div>
-        </div>
-        <div class="footer-bottom">
-          <span>© 2026 YouRadius.com · Built in Los Angeles by Joe, Solutions &amp; QA Developer.</span>
-          <span>Light mode only · Confirm Reg 1521 tax treatment with your CPA.</span>
-        </div>
-      </footer>
-    </main>
-  </div>
-  <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
-    <div class="modal-card invoice-sheet">
-      <div class="invoice-letterhead">
-        <div>
-          <div class="sec-tag">Shop Estimate · Tax Worksheet</div>
-          <h3 id="pdfTitle">LA HVAC Proposal — Good</h3>
-        </div>
-        <span class="shop-stamp is-verified">VERIFIED · REG 1521</span>
-      </div>
-      <div class="invoice-meta-bar">
-        <span>FORM: YR-INV-1521</span>
-        <span>RATE: 9.50% LA PARTS</span>
-        <span>LABOR TAX: $0.00</span>
-      </div>
-      <div class="report-paper-box"><div class="bag-row"><span>Parts &amp; Equipment (Taxable)</span><span id="pdfParts">$1,480.00</span></div>
-      <div class="bag-row"><span>Installation Labor ($0 Tax)</span><span id="pdfLabor">$1,086.21</span></div>
-      <div class="bag-row"><span>LA District Parts Tax (9.50%)</span><span id="pdfTax">$140.60</span></div>
-      <div class="bag-row total"><span>Total Customer Quote</span><span id="pdfTotal">$2,706.81</span></div></div>
-      <p class="invoice-cpa-line">Estimate worksheet only — confirm CDTFA Reg 1521 fixture vs. materials classification with your CPA.</p>
-      <div class="yr-action-bar">
-        <button type="button" class="btn btn-primary" id="printPdfBtn">Print / Save Invoice</button>
-        <button type="button" class="btn btn-secondary" id="closePdfBtn">Close Preview</button>
+
+      <div class="yr-corridor-bar" data-slot="starter-corridors">
+        <strong>LA Corridor Coverage</strong>
+        <p data-bind="corridors">Hawthorne, Inglewood, Lawndale, Torrance, Gardena, Long Beach, South LA.</p>
       </div>
     </div>
-  </div>
-  <div id="yrBagBackdrop" class="yr-bag-backdrop" hidden></div>
-  <aside id="yrBagDrawer" class="yr-bag-drawer" role="dialog" aria-modal="true" aria-labelledby="yrBagTitle" hidden>
-    <div class="yr-bag-header">
-      <h2 id="yrBagTitle">Your Bag</h2>
-      <button type="button" id="bagCloseBtn" class="btn btn-secondary btn-sm">Close</button>
-    </div>
-    <div id="yrBagItems" class="yr-bag-items"></div>
-    <div class="yr-bag-footer">
-      <div class="bag-row total"><span>Subtotal</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
-      <div class="yr-bag-note">100% 30-day $39 audit credit applies only to eligible standalone Calc/LogOps tools or toolboxes (evaluated outside quote/tax math).</div>
-      <div class="cta-row">
-        <button type="button" id="bagResetBtn" class="btn btn-secondary">Reset Bag</button>
-        <button type="button" id="bagCheckoutBtn" class="btn btn-primary">Go to Checkout</button>
+  </main>
+
+  <footer class="yr-footer">
+    <div class="yr-footer-inner">
+      <div>
+        <h3>Build Packages</h3>
+        <ul>
+          <li>Audit: $49 (72h · 100% credit)</li>
+          <li>Trade Calculators: $79</li>
+          <li>DIY Quote Builder: $199</li>
+          <li>LogOps Toolbox: $299</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tools</h3>
+        <ul>
+          <li><a href="#catalog">Catalog</a></li>
+          <li><a href="./tools/quote-builder.html">DIY Custom Quote Builder</a></li>
+          <li><a href="./tools/logops-toolbox.html">LogOps Toolbox</a></li>
+          <li><a href="./portal.html">Client Portal</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>LA Hubs</h3>
+        <ul>
+          <li><a href="./la.html">LA Corridor</a></li>
+          <li><a href="./hvac.html">HVAC</a></li>
+          <li><a href="./electrical.html">Electrical</a></li>
+          <li><a href="./plumbing.html">Plumbing</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Standards</h3>
+        <ul>
+          <li>CDTFA Reg 1521 (parts-only tax)</li>
+          <li>AI Off by Default</li>
+          <li><a href="./admin.html">Admin Queue</a></li>
+        </ul>
       </div>
     </div>
-  </aside>
-  <script type="module" src="/app.js"></script>
+    <div class="yr-footer-bottom">
+      <span>YouRadius.com · Built by Joe (Solutions Analyst &amp; Application Developer)</span>
+      <span>Tax figures are estimates — confirm Reg 1521 fixture vs. materials treatment with your CPA.</span>
+    </div>
+  </footer>
 </body>
 </html>
