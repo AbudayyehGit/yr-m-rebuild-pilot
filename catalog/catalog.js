@@ -10,17 +10,21 @@ import {
   createToolDeviceGraphic
 } from '/catalog-data.js';
 import {
+  TOOL_ENGINES,
+  fmtUSD
+} from '/tool-engines.js';
+import {
   loadBagState,
   openBagDrawer,
   closeBagDrawer,
   renderBagDrawer as renderBagDrawerUI
 } from '/bag-ui.js';
 
-const fmtUSD = (cents) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-
 let bagState = loadBagState();
 let activeTradeFilter = 'all';
 let activeSpecTool = null;
+let currentValues = {};
+let lastComputed = null;
 
 function setNodeText(id, text) {
   const el = document.getElementById(id);
@@ -44,43 +48,107 @@ function renderBagDrawer() {
   });
 }
 
+function renderBenchResult(engine) {
+  const result = engine.compute(currentValues);
+  lastComputed = result;
+
+  const rowsHost = document.getElementById('benchRowsHost');
+  if (rowsHost) {
+    rowsHost.replaceChildren(...result.rows.map((r) => {
+      const row = document.createElement('div');
+      row.className = 'lcd-row';
+      const label = document.createElement('span');
+      label.textContent = r.label;
+      const val = document.createElement('span');
+      val.textContent = r.value;
+      row.append(label, val);
+      return row;
+    }));
+  }
+
+  setNodeText('benchTotalLabel', result.totalLabel);
+  setNodeText('benchTotalValue', result.totalValue);
+  setNodeText('benchFormulaNote', result.formula);
+  setNodeText('benchReportMeta', result.reportMeta);
+
+  const stamp = document.getElementById('benchStamp');
+  if (stamp) {
+    stamp.textContent = result.badgeText;
+    stamp.className = `shop-stamp ${result.badgeTone === 'warn' ? 'is-warn' : 'is-verified'}`;
+  }
+}
+
+function buildBenchField(field, engine) {
+  const wrap = document.createElement('div');
+  wrap.className = 'field-group';
+
+  const id = `bench_field_${field.key}`;
+  const label = document.createElement('label');
+  label.setAttribute('for', id);
+  label.textContent = field.label;
+
+  let control;
+  if (field.type === 'select') {
+    control = document.createElement('select');
+    control.id = id;
+    control.className = 'bench-select';
+    field.options.forEach((opt) => {
+      const option = document.createElement('option');
+      option.value = opt.value;
+      option.textContent = opt.label;
+      if (opt.value === field.value) option.selected = true;
+      control.appendChild(option);
+    });
+    control.addEventListener('change', () => {
+      currentValues[field.key] = control.value;
+      renderBenchResult(engine);
+    });
+  } else {
+    control = document.createElement('input');
+    control.id = id;
+    control.type = 'number';
+    if (field.step) control.step = field.step;
+    if (field.min !== undefined) control.min = String(field.min);
+    control.value = String(field.value);
+    control.addEventListener('input', () => {
+      currentValues[field.key] = control.value;
+      renderBenchResult(engine);
+    });
+  }
+
+  wrap.append(label, control);
+  return wrap;
+}
+
 function openSpecModal(tool) {
   activeSpecTool = tool;
+  const engine = TOOL_ENGINES[tool.id];
+  if (!engine) return;
+
+  currentValues = {};
+  engine.fields.forEach((f) => {
+    currentValues[f.key] = f.value;
+  });
+
   setNodeText('specModalEyebrow', `${tool.num} · ${tool.eyebrow}`);
   setNodeText('specModalTitle', tool.title);
   setNodeText('specModalSummary', tool.summary);
   setNodeText('specModalPrice', fmtUSD(tool.priceCents));
   setNodeText('specModalTurnaround', tool.turnaround);
+  setNodeText('benchDocNo', `DOC · ${engine.docPrefix}-2026`);
+  setNodeText('benchActionNote', '');
 
-  const stage = document.getElementById('specModalStage');
-  if (stage) {
-    stage.replaceChildren(createToolDeviceGraphic(tool.iconKind));
-  }
-
-  const inputsHost = document.getElementById('specInputsList');
+  const inputsHost = document.getElementById('benchInputsHost');
   if (inputsHost) {
-    inputsHost.replaceChildren(...tool.inputs.map((text) => {
-      const li = document.createElement('li');
-      li.textContent = text;
-      return li;
-    }));
-  }
-
-  const outputsHost = document.getElementById('specOutputsList');
-  if (outputsHost) {
-    outputsHost.replaceChildren(...tool.outputs.map((text) => {
-      const li = document.createElement('li');
-      li.textContent = text;
-      return li;
-    }));
+    inputsHost.replaceChildren(...engine.fields.map((f) => buildBenchField(f, engine)));
   }
 
   const addBtn = document.getElementById('specAddToolBtn');
   if (addBtn) {
-    addBtn.textContent = tool.status === 'live'
-      ? `Add Tool — ${fmtUSD(tool.priceCents)}`
-      : `Reserve Build — ${fmtUSD(tool.priceCents)}`;
+    addBtn.textContent = `Add Tool — ${fmtUSD(tool.priceCents)}`;
   }
+
+  renderBenchResult(engine);
 
   const modal = document.getElementById('toolSpecModal');
   if (modal) modal.classList.add('open');
@@ -91,9 +159,26 @@ function closeSpecModal() {
   if (modal) modal.classList.remove('open');
 }
 
+function buildWorkOrderText() {
+  if (!activeSpecTool || !lastComputed) return '';
+  const engine = TOOL_ENGINES[activeSpecTool.id];
+  const lines = [
+    `YOURADIUS.COM · ${engine ? engine.docPrefix : 'YR'} WORK-ORDER SHEET`,
+    `${activeSpecTool.num}. ${activeSpecTool.title}`,
+    `${lastComputed.reportMeta}`,
+    '----------------------------------------',
+    ...lastComputed.rows.map((r) => `${r.label}: ${r.value}`),
+    '----------------------------------------',
+    `${lastComputed.totalLabel}: ${lastComputed.totalValue}`,
+    `Status: ${lastComputed.badgeText}`,
+    lastComputed.formula
+  ];
+  return lines.join('\n');
+}
+
 function buildToolCard(tool) {
   const card = document.createElement('article');
-  card.className = `shop-tool-card ${tool.status === 'live' ? 'is-live' : 'is-placeholder'}`;
+  card.className = 'shop-tool-card is-live';
 
   const deviceStage = document.createElement('div');
   deviceStage.className = 'tool-device-stage';
@@ -104,7 +189,7 @@ function buildToolCard(tool) {
 
   const meta = document.createElement('div');
   meta.className = 'shop-tool-meta';
-  meta.textContent = `${tool.num} · ${tool.discipline} · ${tool.status === 'live' ? 'Live' : 'Placeholder'}`;
+  meta.textContent = `${tool.num} · ${tool.discipline} · Live Tool`;
 
   const title = document.createElement('h3');
   title.className = 'shop-tool-title';
@@ -124,20 +209,20 @@ function buildToolCard(tool) {
   const actions = document.createElement('div');
   actions.className = 'shop-tool-actions';
 
-  if (tool.status === 'live' && tool.route) {
-    const openLink = document.createElement('a');
-    openLink.href = tool.route;
-    openLink.className = 'btn btn-primary btn-sm';
-    openLink.textContent = 'Open Calc';
-    actions.appendChild(openLink);
-  }
+  const runBtn = document.createElement('button');
+  runBtn.type = 'button';
+  runBtn.className = 'btn btn-primary btn-sm';
+  runBtn.textContent = 'Run Tool';
+  runBtn.addEventListener('click', () => openSpecModal(tool));
+  actions.appendChild(runBtn);
 
-  const specBtn = document.createElement('button');
-  specBtn.type = 'button';
-  specBtn.className = tool.status === 'live' ? 'btn btn-secondary btn-sm' : 'btn btn-secondary btn-sm';
-  specBtn.textContent = tool.status === 'live' ? 'Specs' : 'View Spec';
-  specBtn.addEventListener('click', () => openSpecModal(tool));
-  actions.appendChild(specBtn);
+  if (tool.route) {
+    const hubLink = document.createElement('a');
+    hubLink.href = tool.route;
+    hubLink.className = 'btn btn-secondary btn-sm';
+    hubLink.textContent = 'Open Hub';
+    actions.appendChild(hubLink);
+  }
 
   footer.append(price, actions);
   body.append(meta, title, summary, footer);
@@ -183,7 +268,7 @@ function renderShelves() {
   });
 
   host.replaceChildren(...sections);
-  setNodeText('catalogCountOut', `${visibleCount} of ${TOOL_CATALOG.length} tools`);
+  setNodeText('catalogCountOut', `${visibleCount} of ${TOOL_CATALOG.length} live tools`);
 }
 
 function bindListeners() {
@@ -277,6 +362,30 @@ function bindListeners() {
     });
   }
 
+  const benchCopyBtn = document.getElementById('benchCopyBtn');
+  if (benchCopyBtn) {
+    benchCopyBtn.addEventListener('click', async () => {
+      const text = buildWorkOrderText();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          setNodeText('benchActionNote', 'Work-order sheet copied to clipboard.');
+        } else {
+          setNodeText('benchActionNote', 'Copy unavailable in this browser — use Print Sheet.');
+        }
+      } catch {
+        setNodeText('benchActionNote', 'Clipboard blocked — use Print Sheet to save PDF.');
+      }
+    });
+  }
+
+  const benchPrintBtn = document.getElementById('benchPrintBtn');
+  if (benchPrintBtn) {
+    benchPrintBtn.addEventListener('click', () => {
+      window.print();
+    });
+  }
+
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       closeSpecModal();
@@ -297,7 +406,12 @@ document.addEventListener('DOMContentLoaded', () => {
       b.setAttribute('aria-selected', active ? 'true' : 'false');
     });
   }
+  const toolParam = params.get('tool');
   bindListeners();
   renderBagDrawer();
   renderShelves();
+  if (toolParam) {
+    const matched = TOOL_CATALOG.find((t) => t.id === toolParam);
+    if (matched) openSpecModal(matched);
+  }
 });

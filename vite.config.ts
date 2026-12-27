@@ -41,6 +41,7 @@ export default defineConfig(() => {
             'catalog',
             'portal',
             'catalog-data.js',
+            'tool-engines.js',
             'auth-gate.js',
             'bag-ui.js',
           ];

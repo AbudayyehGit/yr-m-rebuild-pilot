@@ -8,8 +8,15 @@
   --desk-grid-major: rgba(27, 54, 93, 0.14);
   --surface-card: #FBF9F5;
   --surface-manila: #F5F0E1;
+  --surface-carbon: #FCF8EA;
+  --surface-ledger-alt: #EDF2EC;
   --surface-elevated: #FFFFFF;
   --surface-recessed: #E5E9E7;
+  --desk-vignette: rgba(112, 92, 66, 0.14);
+  --stamp-green: #2B5E3F;
+  --stamp-rust: #9A3412;
+  --stamp-teal: #1D5E63;
+  --paper-rule: rgba(44, 110, 115, 0.14);
 
   /* Brushed Steel / Molded ABS Hardware Chassis Tokens */
   --chassis-top: #E6EAEC;

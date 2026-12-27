@@ -141,13 +141,26 @@
   </div>
 
   <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
-    <div class="modal-card">
-      <h3 id="pdfTitle">Client Proposal Preview</h3>
-      <div class="bag-row"><span>Parts &amp; Equipment (Taxable)</span><span id="pdfParts">$0.00</span></div>
+    <div class="modal-card invoice-sheet">
+      <div class="invoice-letterhead">
+        <div>
+          <div class="sec-tag">Shop Estimate · Tax Worksheet</div>
+          <h3 id="pdfTitle">Client Proposal Preview</h3>
+        </div>
+        <span class="shop-stamp is-verified">VERIFIED · REG 1521</span>
+      </div>
+      <div class="invoice-meta-bar">
+        <span>FORM: YR-INV-1521</span>
+        <span>RATE: 9.50% LA PARTS</span>
+        <span>LABOR TAX: $0.00</span>
+      </div>
+      <div class="report-paper-box"><div class="bag-row"><span>Parts &amp; Equipment (Taxable)</span><span id="pdfParts">$0.00</span></div>
       <div class="bag-row"><span>Installation Labor ($0 Tax)</span><span id="pdfLabor">$0.00</span></div>
       <div class="bag-row"><span>LA District Parts Tax (9.50%)</span><span id="pdfTax">$0.00</span></div>
-      <div class="bag-row total"><span>Total Customer Quote</span><span id="pdfTotal">$0.00</span></div>
+      <div class="bag-row total"><span>Total Customer Quote</span><span id="pdfTotal">$0.00</span></div></div>
+      <p class="invoice-cpa-line">Estimate worksheet only — confirm CDTFA Reg 1521 fixture vs. materials classification with your CPA.</p>
       <div class="yr-action-bar">
+        <button type="button" class="btn btn-primary" id="printPdfBtn">Print / Save Invoice</button>
         <button type="button" class="btn btn-secondary" id="closePdfBtn">Close Preview</button>
       </div>
     </div>

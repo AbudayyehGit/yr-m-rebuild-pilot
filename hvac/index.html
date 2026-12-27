@@ -116,7 +116,7 @@
         <div class="compare-cell"><strong>Exact Reg 1521 Math</strong><span class="vs">vs. Joist / QuickEstimate: Generic forms</span></div>
         <div class="compare-cell"><strong>$39 72h Audit (100% Credit)</strong><span class="vs">vs. ServiceM8 / SaaS: Monthly caps</span></div>
       </section>
-      <section id="sec-search" class="panel filter-section">
+      <section id="sec-search" class="panel filter-section clipboard-panel">
         <div class="filter-bar">
           <span class="sec-tag">Search Results <span id="resultCount">1 of 4</span> · <a href="/catalog?trade=HVAC" class="catalog-more-link">HVAC Tools (3) →</a></span>
           <div class="filter-pills">
@@ -146,7 +146,7 @@
             <button type="button" class="btn btn-secondary" id="resetBagBtn">$39 Audit First</button>
           </div>
         </div>
-        <div id="sec-bag" class="commerce-card">
+        <div id="sec-bag" class="commerce-card invoice-card">
           <div>
             <div class="sec-tag">Cart / Bag</div>
             <div class="bag-row"><span id="bagItemName">72h Sheet &amp; Quote Audit</span><span id="bagSubtotal">$39.00</span></div>
@@ -177,7 +177,7 @@
           </form>
         </div>
       </section>
-      <section id="sec-account" class="panel">
+      <section id="sec-account" class="panel report-panel">
         <div class="sec-tag">My Account (Client Portal)</div>
         <div class="table-wrap">
           <table class="ledger-table">
@@ -206,13 +206,26 @@
     </main>
   </div>
   <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
-    <div class="modal-card">
-      <h3 id="pdfTitle">LA HVAC Proposal — Good</h3>
-      <div class="bag-row"><span>Parts &amp; Equipment (Taxable)</span><span id="pdfParts">$1,480.00</span></div>
+    <div class="modal-card invoice-sheet">
+      <div class="invoice-letterhead">
+        <div>
+          <div class="sec-tag">Shop Estimate · Tax Worksheet</div>
+          <h3 id="pdfTitle">LA HVAC Proposal — Good</h3>
+        </div>
+        <span class="shop-stamp is-verified">VERIFIED · REG 1521</span>
+      </div>
+      <div class="invoice-meta-bar">
+        <span>FORM: YR-INV-1521</span>
+        <span>RATE: 9.50% LA PARTS</span>
+        <span>LABOR TAX: $0.00</span>
+      </div>
+      <div class="report-paper-box"><div class="bag-row"><span>Parts &amp; Equipment (Taxable)</span><span id="pdfParts">$1,480.00</span></div>
       <div class="bag-row"><span>Installation Labor ($0 Tax)</span><span id="pdfLabor">$1,086.21</span></div>
       <div class="bag-row"><span>LA District Parts Tax (9.50%)</span><span id="pdfTax">$140.60</span></div>
-      <div class="bag-row total"><span>Total Customer Quote</span><span id="pdfTotal">$2,706.81</span></div>
+      <div class="bag-row total"><span>Total Customer Quote</span><span id="pdfTotal">$2,706.81</span></div></div>
+      <p class="invoice-cpa-line">Estimate worksheet only — confirm CDTFA Reg 1521 fixture vs. materials classification with your CPA.</p>
       <div class="yr-action-bar">
+        <button type="button" class="btn btn-primary" id="printPdfBtn">Print / Save Invoice</button>
         <button type="button" class="btn btn-secondary" id="closePdfBtn">Close Preview</button>
       </div>
     </div>

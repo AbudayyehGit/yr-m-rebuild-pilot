@@ -53,19 +53,22 @@
 
       <section class="panel catalog-hero-strip">
         <div class="catalog-hero-copy">
-          <div class="sec-tag">Shop Tool Rack · 10 Deterministic Browser Tools</div>
-          <h1>Trade-divided calculation, logistics &amp; operations catalog.</h1>
-          <p>3 live Reg 1521 quote calculators and 7 spec-ready placeholders across HVAC, Electrical, Plumbing, and Shop Ops — flat fee once, zero per-seat SaaS rent.</p>
+          <div class="sec-tag">Shop Tool Rack · 10 Live Deterministic Browser Tools</div>
+          <h1>Trade-divided calculation, logistics &amp; operations workbench.</h1>
+          <p>All 10 tools are live and runnable in-browser across HVAC, Electrical, Plumbing, and Shop Ops — flat fee once, printable work-order sheets, zero per-seat SaaS rent.</p>
         </div>
-        <div class="cta-row">
-          <button type="button" class="btn btn-primary" data-add-audit="1">Start $39 Sheet Audit</button>
-          <a href="/#sec-calc" class="btn btn-secondary">Open Live Calc</a>
+        <div class="shop-hero-right">
+          <span class="shop-stamp is-live">10 OF 10 LIVE</span>
+          <div class="cta-row">
+            <button type="button" class="btn btn-primary" data-add-audit="1">Start $39 Sheet Audit</button>
+            <a href="/#sec-calc" class="btn btn-secondary">Open Hub Calc</a>
+          </div>
         </div>
       </section>
 
-      <section class="panel filter-section" aria-label="Tool catalog filter">
+      <section class="panel filter-section clipboard-panel" aria-label="Tool catalog filter">
         <div class="filter-bar">
-          <span class="sec-tag">Inventory <span id="catalogCountOut">10 of 10 tools</span></span>
+          <span class="sec-tag">Inventory <span id="catalogCountOut">10 of 10 live tools</span></span>
           <div class="filter-pills" role="tablist" aria-label="Filter tools by trade">
             <button type="button" class="filter-pill active" data-cat-filter="all" role="tab" aria-selected="true">All (10)</button>
             <button type="button" class="filter-pill" data-cat-filter="HVAC" role="tab" aria-selected="false">HVAC (3)</button>
@@ -95,25 +98,46 @@
   </div>
 
   <div id="toolSpecModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="specModalTitle">
-    <div class="modal-card shop-spec-card">
-      <div id="specModalEyebrow" class="sec-tag">Tool Spec Sheet</div>
-      <h3 id="specModalTitle">Tool Title</h3>
-      <div id="specModalStage" class="tool-device-stage spec-stage"></div>
-      <p id="specModalSummary" class="spec-summary"></p>
-      <div class="spec-cols">
-        <div class="spec-list-box">
-          <h4>Inputs</h4>
-          <ul id="specInputsList"></ul>
+    <div class="modal-card shop-bench-modal invoice-sheet">
+      <div class="invoice-letterhead">
+        <div>
+          <div id="specModalEyebrow" class="sec-tag">Shop Workbench</div>
+          <h3 id="specModalTitle">Tool Title</h3>
         </div>
-        <div class="spec-list-box">
-          <h4>Outputs</h4>
-          <ul id="specOutputsList"></ul>
-        </div>
+        <span id="benchStamp" class="shop-stamp is-verified">LIVE TOOL</span>
       </div>
-      <div class="bag-row"><span>Package Rate</span><span id="specModalPrice">$595.00</span></div>
-      <div class="bag-row"><span>Turnaround</span><span id="specModalTurnaround">5 bus. days</span></div>
+      <p id="specModalSummary" class="spec-summary"></p>
+
+      <div class="calc-box bench-chassis" aria-label="Interactive tool calculator">
+        <div class="calc-header">
+          <span id="benchDocNo">DOC · YR-TOOL</span>
+          <span id="benchModeTag" class="margin-badge">AI_ENABLED = false</span>
+        </div>
+        <div id="benchInputsHost" class="calc-inputs"></div>
+        <div class="lcd-readout" aria-live="polite">
+          <div id="benchRowsHost" class="bench-lcd-rows"></div>
+          <div class="lcd-row lcd-total">
+            <span id="benchTotalLabel">Output</span>
+            <span id="benchTotalValue">$0.00</span>
+          </div>
+        </div>
+        <p id="benchFormulaNote" class="calc-formula-note"></p>
+      </div>
+
+      <div class="report-paper-box">
+        <div class="report-paper-head">
+          <span>Work-Order Summary</span>
+          <span id="benchReportMeta">YouRadius.com</span>
+        </div>
+        <div class="bag-row"><span>Package Rate</span><span id="specModalPrice">$595.00</span></div>
+        <div class="bag-row"><span>Turnaround</span><span id="specModalTurnaround">5 bus. days</span></div>
+      </div>
+
+      <div id="benchActionNote" class="yr-inline-note" aria-live="polite"></div>
       <div class="cta-row">
         <button type="button" id="specAddToolBtn" class="btn btn-primary">Add Tool to Bag</button>
+        <button type="button" id="benchCopyBtn" class="btn btn-secondary">Copy Sheet</button>
+        <button type="button" id="benchPrintBtn" class="btn btn-secondary">Print Sheet</button>
         <button type="button" id="specAddAuditBtn" class="btn btn-secondary">$39 Audit First</button>
         <button type="button" id="specCloseBtn" class="btn btn-secondary">Close</button>
       </div>

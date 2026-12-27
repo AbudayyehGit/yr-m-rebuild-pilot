@@ -658,6 +658,8 @@ function bindStrictCspListeners() {
   }
   const closePdfBtn = document.getElementById('closePdfBtn');
   if (closePdfBtn) closePdfBtn.addEventListener('click', closePdfModal);
+  const printPdfBtn = document.getElementById('printPdfBtn');
+  if (printPdfBtn) printPdfBtn.addEventListener('click', () => window.print());
   const previewPdfBtn = document.getElementById('previewPdfBtn');
   if (previewPdfBtn) previewPdfBtn.addEventListener('click', openPdfModal);
 

@@ -9,11 +9,13 @@ body {
   min-height: 100dvh;
   background-color: var(--bg-canvas, #E4E1D6);
   background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 252, 244, 0.55) 0%, transparent 62%),
+    radial-gradient(ellipse at 50% 100%, var(--desk-vignette, rgba(112, 92, 66, 0.14)) 0%, transparent 68%),
     linear-gradient(var(--desk-grid-line, rgba(27, 54, 93, 0.085)) 1px, transparent 1px),
     linear-gradient(90deg, var(--desk-grid-line, rgba(27, 54, 93, 0.085)) 1px, transparent 1px),
     linear-gradient(var(--desk-grid-major, rgba(27, 54, 93, 0.14)) 1px, transparent 1px),
     linear-gradient(90deg, var(--desk-grid-major, rgba(27, 54, 93, 0.14)) 1px, transparent 1px);
-  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+  background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px, 120px 120px, 120px 120px;
   color: #1B365D;
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
@@ -71,7 +73,11 @@ select:focus-visible {
   border-bottom: 3px solid var(--border-bevel-bottom, #8E9F9F);
   border-radius: var(--radius-md, 10px);
   padding: 14px 16px;
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 0 #E9E2CE,
+    0 3px 0 rgba(127, 147, 150, 0.35),
+    0 6px 14px -6px rgba(16, 36, 62, 0.14);
 }
 
 .btn {
@@ -2417,5 +2423,278 @@ table.ledger-table tr:last-child td {
 
   .calc-box {
     padding: 16px 12px 14px;
+  }
+}
+
+/* ============================================================
+   Shop-Office Papers, Reports, Green-Bar Ledgers, Invoices & Rubber Stamps
+   ============================================================ */
+.shop-hero-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 639px) {
+  .shop-hero-right {
+    align-items: flex-start;
+  }
+}
+
+.clipboard-panel {
+  position: relative;
+  border-top: 6px solid #7E8A93;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    0 2px 0 #E9E2CE,
+    0 3px 0 rgba(127, 147, 150, 0.4),
+    0 10px 20px -8px rgba(16, 36, 62, 0.16);
+}
+
+.report-panel {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(44, 110, 115, 0.04) 0px,
+      rgba(44, 110, 115, 0.04) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    linear-gradient(180deg, #FDFBF7 0%, var(--surface-card, #FBF9F5) 100%);
+  border-left: 4px double var(--teal-muted, #2C6E73);
+}
+
+/* Classic Green-Bar Accounting Report Stripes on Desktop Ledger */
+@media (min-width: 640px) {
+  table.ledger-table tbody tr:nth-child(even) td {
+    background: var(--surface-ledger-alt, #EDF2EC);
+  }
+}
+
+/* Carbon-Copy Perforated Invoice Bag Card */
+.invoice-card {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 8px,
+      rgba(140, 59, 12, 0.14) 8px,
+      rgba(140, 59, 12, 0.14) 12px
+    ) top / 100% 3px no-repeat,
+    linear-gradient(180deg, var(--surface-carbon, #FCF8EA) 0%, var(--surface-manila, #F5F0E1) 100%);
+  border-top: 2px dashed var(--border-strong, #7F9396);
+  box-shadow:
+    0 2px 0 #E7DEC6,
+    0 3px 0 rgba(127, 147, 150, 0.36),
+    0 8px 18px -6px rgba(16, 36, 62, 0.16);
+}
+
+/* Formal Shop Proposal / Invoice Modal & Workbench Sheet */
+.invoice-sheet {
+  max-width: 560px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      var(--paper-rule, rgba(44, 110, 115, 0.08)) 0px,
+      var(--paper-rule, rgba(44, 110, 115, 0.08)) 1px,
+      transparent 1px,
+      transparent 26px
+    ),
+    linear-gradient(180deg, #FFFFFF 0%, var(--surface-carbon, #FCF8EA) 85%, var(--surface-manila, #F5F0E1) 100%);
+  border: 2px solid var(--navy-hero, #1B365D);
+  border-top: 8px solid var(--navy-hero, #1B365D);
+  box-shadow:
+    0 3px 0 #DFD6BE,
+    0 18px 36px -12px rgba(16, 36, 62, 0.42);
+}
+
+.invoice-letterhead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  border-bottom: 2px double var(--navy-hero, #1B365D);
+  padding-bottom: 8px;
+}
+
+.invoice-letterhead h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--navy-deep, #10243E);
+}
+
+.invoice-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-family: var(--font-typed);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-complement);
+  background: var(--surface-manila, #F5F0E1);
+  border: 1px dashed var(--border-strong, #7F9396);
+  border-radius: 5px;
+  padding: 6px 10px;
+}
+
+.report-paper-box {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--border-hairline, #B9C4C3);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+.report-paper-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-family: var(--font-typed);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-complement-accent);
+  border-bottom: 1px solid var(--border-hairline, #B9C4C3);
+  padding-bottom: 5px;
+  margin-bottom: 4px;
+}
+
+.invoice-cpa-line {
+  font-family: var(--font-typed);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-complement);
+  margin: 0;
+}
+
+/* Rubber-Stamp Ink Seals */
+.shop-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: 4px;
+  border: 2px solid currentColor;
+  font-family: var(--font-typed);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-1.5deg);
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.shop-stamp.is-verified {
+  color: var(--stamp-green, #2B5E3F);
+  background: rgba(74, 124, 89, 0.08);
+}
+
+.shop-stamp.is-warn {
+  color: var(--stamp-rust, #9A3412);
+  background: rgba(249, 115, 22, 0.1);
+}
+
+.shop-stamp.is-live {
+  color: #FFEDD5;
+  background: rgba(249, 115, 22, 0.22);
+  border-color: #FFD29D;
+}
+
+/* 3D Benchtop Interactive Tool Workbench Modal */
+.shop-bench-modal {
+  max-width: 600px;
+}
+
+.bench-chassis {
+  padding: 18px 14px 14px;
+  gap: 9px;
+}
+
+.bench-lcd-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bench-select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 10px;
+  border: 1px solid #6E7D86;
+  border-bottom: 1px solid #FFFFFF;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  background: linear-gradient(180deg, #EAE9DF 0%, #F7F6EE 38%, #FFFFFF 100%);
+  color: var(--navy-deep);
+  box-shadow:
+    inset 0 2px 5px rgba(16, 36, 62, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Crisp Real-Paper Print Output for Invoices & Work-Order Sheets */
+@media print {
+  html,
+  body {
+    background: #FFFFFF;
+    background-image: none;
+    color: #000000;
+  }
+
+  .yr-nav,
+  .yr-mobile-menu,
+  .yr-bag-backdrop,
+  .yr-bag-drawer,
+  .yr-action-bar,
+  .cta-row,
+  .mobile-jump-nav,
+  .yr-footer {
+    display: none;
+  }
+
+  .modal-backdrop.open {
+    position: static;
+    background: #FFFFFF;
+    padding: 0;
+  }
+
+  .invoice-sheet {
+    max-width: 100%;
+    max-height: none;
+    box-shadow: none;
+    border: 1px solid #000000;
+    background: #FFFFFF;
+  }
+
+  .bench-chassis {
+    box-shadow: none;
+    background: #F7F7F7;
+    border: 1px solid #333333;
+  }
+
+  .lcd-readout {
+    background: #F2F4F4;
+    color: #000000;
+    border: 1px solid #000000;
+    box-shadow: none;
+  }
+
+  .lcd-row > span:last-child,
+  .lcd-total > span:last-child,
+  .lcd-total {
+    color: #000000;
+    text-shadow: none;
   }
 }

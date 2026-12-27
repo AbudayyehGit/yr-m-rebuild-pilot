@@ -344,6 +344,8 @@ function bindListeners() {
   }
   const closePdfBtn = document.getElementById('closePdfBtn');
   if (closePdfBtn) closePdfBtn.addEventListener('click', closePdfModal);
+  const printPdfBtn = document.getElementById('printPdfBtn');
+  if (printPdfBtn) printPdfBtn.addEventListener('click', () => window.print());
 
   ['lockPortalBtn', 'navLockPortalBtn'].forEach((id) => {
     const btn = document.getElementById(id);
