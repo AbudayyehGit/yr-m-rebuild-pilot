@@ -23,10 +23,6 @@ export function isPortalUnlocked() {
   return readSession() !== null;
 }
 
-export function getPortalSession() {
-  return readSession();
-}
-
 export function unlockPortalSession(email, method) {
   const safeEmail = typeof email === 'string' && email.trim().length > 0
     ? email.trim()
@@ -376,72 +372,4 @@ export function buildAuthGateCard({ onAuthenticated, onCancel, cancelLabel = 'Ca
     },
     destroy: cleanup
   };
-}
-
-let activeModalHandle = null;
-
-export function closeAuthGateModal() {
-  if (!activeModalHandle) return;
-  activeModalHandle.destroy();
-  activeModalHandle.backdrop.remove();
-  document.removeEventListener('keydown', activeModalHandle.onKeyDown);
-  activeModalHandle = null;
-}
-
-export function openAuthGateModal({ targetPath = '/portal', onAuthenticated } = {}) {
-  closeAuthGateModal();
-
-  const backdrop = document.createElement('div');
-  backdrop.id = 'yrAuthGateModal';
-  backdrop.className = 'modal-backdrop open';
-  backdrop.setAttribute('role', 'dialog');
-  backdrop.setAttribute('aria-modal', 'true');
-  backdrop.setAttribute('aria-labelledby', 'authGateTitle');
-
-  const cardHandle = buildAuthGateCard({
-    headingText: 'Verify access to /portal',
-    cancelLabel: 'Cancel',
-    onCancel: () => closeAuthGateModal(),
-    onAuthenticated: (session) => {
-      closeAuthGateModal();
-      if (typeof onAuthenticated === 'function') {
-        onAuthenticated(session);
-      } else {
-        window.location.assign(targetPath);
-      }
-    }
-  });
-
-  backdrop.appendChild(cardHandle.element);
-  backdrop.addEventListener('click', (event) => {
-    if (event.target === backdrop) closeAuthGateModal();
-  });
-
-  const onKeyDown = (event) => {
-    if (event.key === 'Escape') {
-      closeAuthGateModal();
-    }
-  };
-
-  document.addEventListener('keydown', onKeyDown);
-  document.body.appendChild(backdrop);
-  activeModalHandle = {
-    backdrop,
-    destroy: cardHandle.destroy,
-    onKeyDown
-  };
-  cardHandle.focusInitial();
-}
-
-export function bindMyAccountGate() {
-  document.querySelectorAll('a[href="/portal"], a[href="/portal/"]').forEach((link) => {
-    if (link.dataset.authGateBound === '1') return;
-    link.dataset.authGateBound = '1';
-    link.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-      if (isPortalUnlocked()) return;
-      event.preventDefault();
-      openAuthGateModal({ targetPath: '/portal' });
-    });
-  });
 }
