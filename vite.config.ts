@@ -58,15 +58,6 @@ export default defineConfig(() => {
             fs.mkdirSync(coreEngineDistDir, {recursive: true});
             fs.copyFileSync(coreEngineSrc, path.resolve(coreEngineDistDir, 'core-engine.js'));
           }
-          const staleDrafts = path.resolve(distDir, 'assets/aistudio');
-          if (fs.existsSync(staleDrafts)) {
-            fs.rmSync(staleDrafts, {recursive: true, force: true});
-          }
-          const activeLogoSrc = path.resolve(__dirname, 'public/assets/aistudio/YouRadius_Logo_b81a6b0c.png');
-          if (fs.existsSync(activeLogoSrc)) {
-            fs.mkdirSync(staleDrafts, {recursive: true});
-            fs.copyFileSync(activeLogoSrc, path.resolve(staleDrafts, 'YouRadius_Logo_b81a6b0c.png'));
-          }
         },
       },
       {
@@ -99,6 +90,8 @@ export default defineConfig(() => {
       },
     },
     server: {
+      host: '0.0.0.0',
+      port: 3000,
       allowedHosts: true,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
