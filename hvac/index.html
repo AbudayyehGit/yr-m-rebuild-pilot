@@ -58,7 +58,7 @@
             <button type="button" class="btn btn-primary" data-audit-cta="1" data-add-audit="1">Start $39 Sheet Audit</button>
             <button type="button" class="btn btn-hero-white" id="previewPdfBtn">Preview Client PDF</button>
           </div>
-          <p class="hero-spec-line">Flat fee once · Browser-only · 9.50% Reg 1521 parts-only · 72h SLA</p>
+          <p class="hero-spec-line">Flat fee once · Browser-only · 9.50% Reg 1521 parts-only · 72-hour turnaround</p>
         </div>
         <div id="sec-calc" class="calc-box">
           <div class="calc-header">
@@ -95,8 +95,8 @@
       <nav class="mobile-jump-nav" aria-label="Jump to section">
         <a href="#sec-calc">Calculator</a>
         <a href="#sec-search">Catalog</a>
-        <a href="#sec-bag">Checkout</a>
-        <a href="#sec-account">Quotes</a>
+        <a href="#sec-bag" data-open-checkout="1">Checkout</a>
+        <a href="#sec-account" data-open-portal-preview="1">Quotes</a>
       </nav>
       <section class="audit-steps" aria-label="How the $39 audit works">
         <div class="audit-step"><strong>Step 1 · Order</strong>Pay $39 &amp; upload your rate sheet.</div>
@@ -124,7 +124,7 @@
       </section>
       <section id="sec-search" class="panel filter-section clipboard-panel">
         <div class="filter-bar">
-          <span class="sec-tag">Search Results <span id="resultCount">1 of 4</span> · <a href="/catalog?trade=HVAC" class="catalog-more-link">HVAC Tools (3) →</a></span>
+          <span class="sec-tag"><span id="resultCountLabel">Showing 1 Featured Tool</span> · <a href="/catalog?trade=HVAC" class="catalog-more-link">All 3 HVAC Tools →</a></span>
           <div class="filter-pills">
             <button type="button" class="filter-pill" id="filterAll">All</button>
             <button type="button" class="filter-pill active" id="filterHvac">HVAC</button>
@@ -135,57 +135,72 @@
         </div>
         <div id="catalogGrid" class="catalog-grid"></div>
       </section>
-      <section id="sec-pdp" class="commerce-grid">
-        <div class="commerce-card">
-          <div>
-            <div id="pdpEyebrow" class="sec-tag">PDP · LA HVAC Rules · CDTFA Reg 1521</div>
-            <h2 id="pdpTitle">LA HVAC Quote Calculator</h2>
-            <p id="pdpDesc">DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.</p>
-            <div class="pdp-metrics">
-              <div class="metric-box"><div class="k">Package</div><div id="pdpPrice" class="v">$595.00</div></div>
-              <div class="metric-box"><div class="k">Turnaround</div><div id="pdpTurnaround" class="v">5 bus. days</div></div>
-              <div class="metric-box"><div class="k">Sample Total</div><div id="pdpSample" class="v">$2,706.81</div></div>
+      <section id="sec-pdp" class="panel commerce-panel" aria-label="Product details, bag, and checkout" hidden>
+        <div class="commerce-panel-header">
+          <span class="sec-tag">Order Workbench · Bag &amp; Checkout</span>
+          <button type="button" id="closeCommercePanelBtn" class="btn btn-secondary btn-sm">Close</button>
+        </div>
+        <div class="commerce-grid">
+          <div class="commerce-card">
+            <div>
+              <div id="pdpEyebrow" class="sec-tag">Product Details · LA HVAC · CDTFA Reg 1521</div>
+              <h2 id="pdpTitle">LA HVAC Quote Calculator</h2>
+              <p id="pdpDesc">DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.</p>
+              <div class="pdp-metrics">
+                <div class="metric-box"><div class="k">Package</div><div id="pdpPrice" class="v">$595.00</div></div>
+                <div class="metric-box"><div class="k">Turnaround</div><div id="pdpTurnaround" class="v">5 bus. days</div></div>
+                <div class="metric-box"><div class="k">Sample Total</div><div id="pdpSample" class="v">$2,706.81</div></div>
+              </div>
+            </div>
+            <div class="cta-row">
+              <button type="button" class="btn btn-primary" id="addToBagBtn">Add to Bag</button>
+              <button type="button" class="btn btn-secondary" id="resetBagBtn">$39 Audit First</button>
             </div>
           </div>
-          <div class="cta-row">
-            <button type="button" class="btn btn-primary" id="addToBagBtn">Add to Bag</button>
-            <button type="button" class="btn btn-secondary" id="resetBagBtn">$39 Audit First</button>
-          </div>
-        </div>
-        <div id="sec-bag" class="commerce-card invoice-card">
-          <div>
-            <div class="sec-tag">Cart / Bag</div>
-            <div class="bag-row"><span id="bagItemName">72h Sheet &amp; Quote Audit</span><span id="bagSubtotal">$39.00</span></div>
-            <div class="bag-row"><span>30-Day Audit Credit</span><span id="bagCredit">$0.00</span></div>
-            <div class="bag-row total"><span>Total Due</span><span id="bagTotal">$39.00</span></div>
-          </div>
-          <div id="auditTermsNote" class="bag-note"></div>
-        </div>
-        <div class="commerce-card">
-          <div class="sec-tag">Checkout · Single-Page</div>
-          <form class="checkout-form">
-            <div class="checkout-row-2">
-              <input type="text" placeholder="Your Name" aria-label="Your Name" />
-              <input type="email" placeholder="Delivery Email" aria-label="Delivery Email" />
+          <div id="sec-bag" class="commerce-card invoice-card">
+            <div>
+              <div class="sec-tag">Cart / Bag</div>
+              <div class="bag-row"><span id="bagItemName">No items in bag yet</span><span id="bagSubtotal">$0.00</span></div>
+              <div class="bag-row"><span>30-Day Audit Credit</span><span id="bagCredit">$0.00</span></div>
+              <div class="bag-row total"><span>Total Due</span><span id="bagTotal">$0.00</span></div>
             </div>
-            <select id="tradeSelect" aria-label="Primary Trade">
-              <option value="HVAC" selected>HVAC</option>
-              <option value="Electrical">Electrical</option>
-              <option value="Plumbing">Plumbing</option>
-            </select>
-            <label class="checkbox-line">
-              <input type="checkbox" id="applyCredit" />
-              <span>Apply 30-day $39 audit credit.</span>
-            </label>
-            <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary">Continue to $39 Audit</button>
-            <p class="checkout-helper">Stripe checkout → upload link for your 72-hour quote &amp; tax review.</p>
-            <div id="checkoutStatus" class="yr-inline-note" aria-live="polite"></div>
-          </form>
+            <div id="auditTermsNote" class="bag-note"></div>
+          </div>
+          <div class="commerce-card">
+            <div class="sec-tag">Checkout · Single-Page</div>
+            <form class="checkout-form" novalidate>
+              <div class="checkout-row-2">
+                <input type="text" id="checkoutName" name="name" placeholder="Your Name" aria-label="Your Name" required />
+                <input type="email" id="checkoutEmail" name="email" placeholder="Delivery Email" aria-label="Delivery Email" required />
+              </div>
+              <select id="tradeSelect" aria-label="Primary Trade">
+                <option value="HVAC" selected>HVAC</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Plumbing">Plumbing</option>
+              </select>
+              <label class="checkbox-line">
+                <input type="checkbox" id="applyCredit" />
+                <span>Apply 30-day $39 audit credit.</span>
+              </label>
+              <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary" disabled>Continue to $39 Audit</button>
+              <p class="checkout-helper">Staging preview — no live charge. Stripe checkout activates once keys are connected.</p>
+              <div id="checkoutStatus" class="yr-inline-note" aria-live="polite"></div>
+            </form>
+          </div>
         </div>
       </section>
-      <section id="sec-account" class="panel report-panel">
-        <div class="sec-tag">My Account (Client Portal)</div>
-        <div class="table-wrap">
+      <section id="sec-account" class="panel report-panel portal-preview-panel">
+        <div class="portal-preview-bar">
+          <div class="portal-preview-bar-copy">
+            <div class="sec-tag">Sample Client Portal (Demo Preview)</div>
+            <p class="portal-preview-hint">Demo quote rows are hidden until toggled on.</p>
+          </div>
+          <div class="portal-preview-actions">
+            <button type="button" id="togglePortalPreviewBtn" class="btn btn-secondary btn-sm" aria-expanded="false" aria-controls="portalPreviewBody">Show Sample Quotes</button>
+            <a href="/portal" class="btn btn-secondary btn-sm">Open Portal</a>
+          </div>
+        </div>
+        <div id="portalPreviewBody" class="table-wrap" hidden>
           <table class="ledger-table">
             <thead><tr><th>Quote</th><th>Scope</th><th>Status</th><th>Total</th></tr></thead>
             <tbody>
@@ -196,7 +211,7 @@
           </table>
         </div>
       </section>
-      <p class="yr-footnote">Sample PDF includes itemized parts, installation labor, 9.50% LA tax, and Good/Better/Best scope (72h audit SLA). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+      <p class="yr-footnote">Sample PDF includes itemized parts, installation labor, 9.50% LA tax, and Good/Better/Best scope (72-hour audit turnaround). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
       <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
           <div class="footer-brand">
@@ -215,7 +230,7 @@
           <div>
             <h4>Platform</h4>
             <ul>
-              <li><a href="/catalog" class="footer-link">10-Tool Workbench</a></li>
+              <li><a href="/catalog" class="footer-link">Featured + 10-Tool Catalog</a></li>
               <li><a href="/#sec-calc" class="footer-link">Live Calculator</a></li>
               <li><a href="/portal" class="footer-link">Client Portal</a></li>
             </ul>
@@ -233,7 +248,7 @@
             <h4>Standards</h4>
             <ul class="footer-spec-list">
               <li>CDTFA Reg 1521 (9.50%)</li>
-              <li>Zero-AI · Client Math</li>
+              <li>Exact Browser Math (No AI)</li>
               <li>WCAG 2.2 AA+ Contrast</li>
               <li>Same-Origin CSP</li>
             </ul>
@@ -267,6 +282,7 @@
       <p class="invoice-cpa-line">Estimate worksheet only — confirm CDTFA Reg 1521 fixture vs. materials classification with your CPA.</p>
       <div class="yr-action-bar">
         <button type="button" class="btn btn-primary" id="printPdfBtn">Print / Save Invoice</button>
+        <button type="button" class="btn btn-secondary" id="downloadPdfBtn">Download Quote (.txt)</button>
         <button type="button" class="btn btn-secondary" id="closePdfBtn">Close Preview</button>
       </div>
     </div>

@@ -136,7 +136,7 @@ let activeFilter = portalContext.trade || 'all';
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Add the $39 72h Sheet & Quote Audit or an eligible package to get started.',
+    emptyMessage: 'Your bag is empty. Add the $39 72-hour Sheet & Quote Audit or an eligible package to get started.',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();

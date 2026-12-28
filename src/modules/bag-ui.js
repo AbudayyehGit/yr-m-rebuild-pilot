@@ -80,7 +80,7 @@ export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
   if (bagState.items.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'yr-bag-empty';
-    empty.textContent = emptyMessage || 'Your bag is empty. Add the $39 72h Sheet & Quote Audit or a trade tool to get started.';
+    empty.textContent = emptyMessage || 'Your bag is empty. Add the $39 72-hour Sheet & Quote Audit or a trade tool to get started.';
     host.replaceChildren(empty);
     return;
   }

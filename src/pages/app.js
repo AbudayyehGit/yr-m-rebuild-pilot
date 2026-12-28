@@ -45,7 +45,7 @@ const routeConfigs = {
     subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'HVAC',
     defaultFilter: 'all',
-    pdpEyebrow: 'PDP · LA HVAC Rules · CDTFA Reg 1521',
+    pdpEyebrow: 'Product Details · LA HVAC · CDTFA Reg 1521',
     pdpTitle: 'LA HVAC Quote Calculator',
     pdpDesc: 'DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
@@ -64,7 +64,7 @@ const routeConfigs = {
     subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'HVAC',
     defaultFilter: 'all',
-    pdpEyebrow: 'PDP · Los Angeles County Tax Rules',
+    pdpEyebrow: 'Product Details · Los Angeles County Tax Rules',
     pdpTitle: 'LA Multi-Trade Quote Engine',
     pdpDesc: 'Locks in LA County 9.50% parts-only tax, $0 installation labor tax, and your exact markup tiers across every truck.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
@@ -83,7 +83,7 @@ const routeConfigs = {
     subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'HVAC',
     defaultFilter: 'hvac',
-    pdpEyebrow: 'PDP · LA HVAC Rules · CDTFA Reg 1521',
+    pdpEyebrow: 'Product Details · LA HVAC · CDTFA Reg 1521',
     pdpTitle: 'LA HVAC Quote Calculator',
     pdpDesc: 'DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
@@ -102,7 +102,7 @@ const routeConfigs = {
     subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'Electrical',
     defaultFilter: 'electrical',
-    pdpEyebrow: 'PDP · LA Electrical Rules · CDTFA Reg 1521',
+    pdpEyebrow: 'Product Details · LA Electrical · CDTFA Reg 1521',
     pdpTitle: 'LA Electrical Quote Calculator',
     pdpDesc: 'Deterministic panel upgrade, subpanel, and EV circuit estimator with LA parts-only tax and protected labor margins.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
@@ -121,7 +121,7 @@ const routeConfigs = {
     subhead: 'Exact calc browser tools for 3–10 truck LA HVAC, electrical, and plumbing shops—9.50% CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
     defaultTrade: 'Plumbing',
     defaultFilter: 'plumbing',
-    pdpEyebrow: 'PDP · LA Plumbing Rules · CDTFA Reg 1521',
+    pdpEyebrow: 'Product Details · LA Plumbing · CDTFA Reg 1521',
     pdpTitle: 'LA Plumbing Quote Calculator',
     pdpDesc: 'Exact fixture-count repipe and tankless water heater quote builder with Reg 1521 parts-only tax and Good/Better/Best tiers.',
     pdpPriceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
@@ -155,7 +155,7 @@ const CATALOG_ITEMS = [
     priceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
     turnaround: '5 bus. days',
     sample: '$2,706.81',
-    eyebrow: 'PDP · LA HVAC Rules · CDTFA Reg 1521',
+    eyebrow: 'Product Details · LA HVAC · CDTFA Reg 1521',
     desc: 'DIY Custom Quote Builder for tonnage sizing, Good/Better/Best options, permit fees, and LA district parts-only tax.',
     image: '/assets/aistudio/hvac-unit_b3d0996a.jpg',
     imageAlt: 'Rooftop HVAC unit with manifold gauges overlooking Los Angeles'
@@ -170,7 +170,7 @@ const CATALOG_ITEMS = [
     priceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
     turnaround: '5 bus. days',
     sample: '$3,792.40',
-    eyebrow: 'PDP · LA Electrical Rules · CDTFA Reg 1521',
+    eyebrow: 'Product Details · LA Electrical · CDTFA Reg 1521',
     desc: 'Deterministic panel upgrade, subpanel, and EV circuit estimator with LA parts-only tax and protected labor margins.',
     image: '/assets/aistudio/electrical-panel_be12eb7e.jpg',
     imageAlt: 'Open 200A electrical panel with digital clamp meter'
@@ -185,7 +185,7 @@ const CATALOG_ITEMS = [
     priceCents: DEFAULT_TOOLBOX_PRICE_CENTS,
     turnaround: '5 bus. days',
     sample: '$3,897.31',
-    eyebrow: 'PDP · LA Plumbing Rules · CDTFA Reg 1521',
+    eyebrow: 'Product Details · LA Plumbing · CDTFA Reg 1521',
     desc: 'Exact fixture-count repipe and tankless water heater quote builder with Reg 1521 parts-only tax and Good/Better/Best tiers.',
     image: '/assets/aistudio/plumbing-copper_38da8156.jpg',
     imageAlt: 'Tankless water heater with copper manifold piping and wrench'
@@ -200,7 +200,7 @@ const CATALOG_ITEMS = [
     priceCents: SHOP_BUILD_PRICE_CENTS,
     turnaround: '10 bus. days',
     sample: '$1,195.00',
-    eyebrow: 'PDP · Complete Shop Build Package',
+    eyebrow: 'Product Details · Complete Shop Build Package',
     desc: 'Full custom quote suite tailored for 3–10 truck Los Angeles shops with $39 30-day audit credit applied automatically.',
     image: '/assets/aistudio/fleet-hero_3a6dc279.jpg',
     imageAlt: 'Eight white trade service vans lined up outside a Los Angeles shop'
@@ -218,7 +218,9 @@ let activeMult = 1.0;
 let activeFilter = 'all';
 let activePdpItem = CATALOG_ITEMS[0];
 let bagState = loadBagState();
-let currentPackage = { name: AUDIT_ITEM.name, priceCents: AUDIT_PRICE_CENTS };
+const EMPTY_BAG_LABEL = 'No items in bag yet';
+let currentPackage = { name: EMPTY_BAG_LABEL, priceCents: 0 };
+let checkoutTouched = false;
 
 function parseDollarsToCents(raw) {
   const text = String(raw ?? '').trim();
@@ -360,6 +362,35 @@ function scrollToSection(id, pulse = false) {
   if (pulse) highlightElement(id);
 }
 
+function openCommercePanel(focusTarget = 'sec-pdp') {
+  const panel = document.getElementById('sec-pdp');
+  if (panel) panel.hidden = false;
+  if (focusTarget === 'checkoutName') {
+    scrollToSection('sec-bag', true);
+    const nameEl = document.getElementById('checkoutName');
+    if (nameEl) {
+      window.setTimeout(() => nameEl.focus({ preventScroll: true }), 180);
+    }
+  } else {
+    scrollToSection(focusTarget, true);
+  }
+}
+
+function closeCommercePanel() {
+  const panel = document.getElementById('sec-pdp');
+  if (panel) panel.hidden = true;
+}
+
+function setPortalPreviewOpen(open) {
+  const body = document.getElementById('portalPreviewBody');
+  const toggleBtn = document.getElementById('togglePortalPreviewBtn');
+  if (body) body.hidden = !open;
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggleBtn.textContent = open ? 'Hide Sample Quotes' : 'Show Sample Quotes';
+  }
+}
+
 function setPdpFromItem(item) {
   activePdpItem = item;
   setNodeText('pdpEyebrow', item.eyebrow);
@@ -426,6 +457,9 @@ function renderCatalogGrid() {
       btn.appendChild(thumb);
     }
 
+    const body = document.createElement('div');
+    body.className = 'catalog-item-body';
+
     const title = document.createElement('div');
     title.className = 'catalog-item-title';
     title.textContent = item.title;
@@ -434,11 +468,13 @@ function renderCatalogGrid() {
     meta.className = 'catalog-item-meta';
     meta.textContent = item.meta;
 
+    body.append(title, meta);
+
     const price = document.createElement('div');
     price.className = 'catalog-item-price';
     price.textContent = fmtUSD(item.priceCents / 100);
 
-    btn.append(title, meta, price);
+    btn.append(body, price);
     btn.addEventListener('click', () => {
       setPdpFromItem(item);
       if (item.trade) {
@@ -447,12 +483,17 @@ function renderCatalogGrid() {
         const tradeSelect = document.getElementById('tradeSelect');
         if (tradeSelect) tradeSelect.value = item.trade;
       }
-      scrollToSection('sec-pdp', true);
+      openCommercePanel('sec-pdp');
     });
     return btn;
   });
   grid.replaceChildren(...nodes);
-  setNodeText('resultCount', `${visibleCount} of ${CATALOG_ITEMS.length}`);
+  const labelText = activeFilter === 'all'
+    ? `Showing ${visibleCount} Featured Tools`
+    : activeFilter === 'packages'
+      ? `Showing ${visibleCount} Featured Package`
+      : `Showing ${visibleCount} Featured Tool${visibleCount === 1 ? '' : 's'}`;
+  setNodeText('resultCountLabel', labelText);
 }
 
 function setFilterState(filterKey) {
@@ -584,18 +625,51 @@ function closePdfModal() {
   if (modal) modal.classList.remove('open');
 }
 
+function downloadQuoteSummary() {
+  const totals = computeCurrentQuoteTotals();
+  if (!totals) return;
+  const tierLabel = activeMult === 1.25 ? 'Better' : activeMult === 1.55 ? 'Best' : 'Good';
+  const lines = [
+    'YouRadius.com — Shop Estimate & Tax Worksheet',
+    'FORM: YR-INV-1521 | RATE: 9.50% LA PARTS | LABOR TAX: $0.00',
+    '------------------------------------------------------------',
+    `Proposal: LA ${activeTrade} Proposal — ${tierLabel}`,
+    `Parts & Equipment (Taxable): ${fmtUSD(totals.materialsCents / 100)}`,
+    `Installation Labor ($0 Tax): ${fmtUSD(totals.laborCents / 100)}`,
+    `LA District Parts Tax (9.50%): ${fmtUSD(totals.taxCents / 100)}`,
+    `Total Customer Quote: ${fmtUSD(totals.totalCents / 100)}`,
+    '------------------------------------------------------------',
+    'Estimate worksheet only — confirm CDTFA Reg 1521 fixture vs.',
+    'materials classification with your CPA.',
+    'Built by YouRadius.com · Joe, Solutions & QA Developer'
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `YouRadius-${activeTrade.toLowerCase()}-${tierLabel.toLowerCase()}-quote.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Add the $39 72h Sheet & Quote Audit or a trade tool to get started.',
+    emptyMessage: 'Your bag is empty. Add the $39 72-hour Sheet & Quote Audit or a trade tool to get started.',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
+      syncCheckoutFromBag();
     }
   });
 }
 
 function syncCheckoutFromBag() {
-  if (bagState.items.length === 0) return;
+  if (bagState.items.length === 0) {
+    selectPackage(EMPTY_BAG_LABEL, 0, false);
+    return;
+  }
   const label = bagState.items.length === 1
     ? (bagState.items[0].quantity > 1 ? `${bagState.items[0].name} × ${bagState.items[0].quantity}` : bagState.items[0].name)
     : `${bagState.itemCount} items in bag`;
@@ -608,13 +682,49 @@ function selectPackage(name, priceCentsInput, shouldScroll = false) {
     : parseDollarsToCents(priceCentsInput);
   currentPackage = {
     name,
-    priceCents: Number.isSafeInteger(priceCents) && priceCents >= 0 ? priceCents : AUDIT_PRICE_CENTS
+    priceCents: Number.isSafeInteger(priceCents) && priceCents >= 0 ? priceCents : 0
   };
   setNodeText('bagItemName', name);
   updateBagDisplay();
   if (shouldScroll) {
-    scrollToSection('sec-bag', true);
+    openCommercePanel('sec-bag');
   }
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function validateCheckoutForm(showErrors = false) {
+  const submitBtn = document.getElementById('checkoutSubmitBtn');
+  const statusEl = document.getElementById('checkoutStatus');
+  const nameEl = document.getElementById('checkoutName');
+  const emailEl = document.getElementById('checkoutEmail');
+  const name = nameEl ? nameEl.value.trim() : '';
+  const email = emailEl ? emailEl.value.trim() : '';
+  const hasItems = bagState.items.length > 0 && currentPackage.priceCents > 0;
+  const nameOk = name.length > 0;
+  const emailOk = isValidEmail(email);
+  const ready = hasItems && nameOk && emailOk;
+
+  if (submitBtn) submitBtn.disabled = !ready;
+
+  if (showErrors || checkoutTouched) {
+    if (!hasItems) {
+      if (statusEl) statusEl.classList.add('is-error');
+      setNodeText('checkoutStatus', 'Add the $39 audit or a trade tool to your bag before continuing.');
+    } else if (!nameOk) {
+      if (statusEl) statusEl.classList.add('is-error');
+      setNodeText('checkoutStatus', 'Enter your name to continue.');
+    } else if (!emailOk) {
+      if (statusEl) statusEl.classList.add('is-error');
+      setNodeText('checkoutStatus', 'Enter a valid delivery email address to continue.');
+    } else {
+      if (statusEl) statusEl.classList.remove('is-error');
+      setNodeText('checkoutStatus', '');
+    }
+  }
+  return { ready, hasItems, nameOk, emailOk, name, email };
 }
 
 function updateBagDisplay() {
@@ -625,10 +735,13 @@ function updateBagDisplay() {
   setNodeText('bagSubtotal', fmtUSD(settlement.quoteTotalCents / 100));
   setNodeText('bagCredit', settlement.auditCreditAppliedCents > 0 ? '-' + fmtUSD(settlement.auditCreditAppliedCents / 100) : '$0.00');
   setNodeText('bagTotal', fmtUSD(settlement.netInvoiceCents / 100));
-  const ctaLabel = (currentPackage.priceCents === AUDIT_PRICE_CENTS && settlement.netInvoiceCents === AUDIT_PRICE_CENTS)
+  const ctaLabel = settlement.netInvoiceCents === 0
     ? 'Continue to $39 Audit'
-    : `Continue to Order — ${fmtUSD(settlement.netInvoiceCents / 100)}`;
+    : (currentPackage.priceCents === AUDIT_PRICE_CENTS && settlement.netInvoiceCents === AUDIT_PRICE_CENTS)
+      ? 'Continue to $39 Audit'
+      : `Continue to Order — ${fmtUSD(settlement.netInvoiceCents / 100)}`;
   setNodeText('checkoutSubmitBtn', ctaLabel);
+  validateCheckoutForm(false);
 }
 
 function renderAuditNoteBanner() {
@@ -719,8 +832,36 @@ function bindStrictCspListeners() {
   if (closePdfBtn) closePdfBtn.addEventListener('click', closePdfModal);
   const printPdfBtn = document.getElementById('printPdfBtn');
   if (printPdfBtn) printPdfBtn.addEventListener('click', () => window.print());
+  const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+  if (downloadPdfBtn) downloadPdfBtn.addEventListener('click', downloadQuoteSummary);
   const previewPdfBtn = document.getElementById('previewPdfBtn');
   if (previewPdfBtn) previewPdfBtn.addEventListener('click', openPdfModal);
+
+  const closeCommercePanelBtn = document.getElementById('closeCommercePanelBtn');
+  if (closeCommercePanelBtn) closeCommercePanelBtn.addEventListener('click', closeCommercePanel);
+
+  const togglePortalPreviewBtn = document.getElementById('togglePortalPreviewBtn');
+  if (togglePortalPreviewBtn) {
+    togglePortalPreviewBtn.addEventListener('click', () => {
+      const expanded = togglePortalPreviewBtn.getAttribute('aria-expanded') === 'true';
+      setPortalPreviewOpen(!expanded);
+    });
+  }
+
+  document.querySelectorAll('[data-open-checkout]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      event.preventDefault();
+      openCommercePanel('checkoutName');
+    });
+  });
+
+  document.querySelectorAll('[data-open-portal-preview]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      event.preventDefault();
+      setPortalPreviewOpen(true);
+      scrollToSection('sec-account', false);
+    });
+  });
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -739,12 +880,12 @@ function bindStrictCspListeners() {
     onReset: () => {
       bagState = createEmptyBag();
       renderBagDrawer();
-      selectPackage(AUDIT_ITEM.name, AUDIT_PRICE_CENTS, false);
+      syncCheckoutFromBag();
     },
     onCheckout: () => {
       syncCheckoutFromBag();
       closeBagDrawer();
-      scrollToSection('sec-bag', true);
+      openCommercePanel('checkoutName');
     }
   });
 
@@ -756,27 +897,37 @@ function bindStrictCspListeners() {
     });
   }
 
+  const checkoutName = document.getElementById('checkoutName');
+  const checkoutEmail = document.getElementById('checkoutEmail');
+  [checkoutName, checkoutEmail].forEach((inputEl) => {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', () => {
+      checkoutTouched = true;
+      validateCheckoutForm(true);
+    });
+  });
+
   const checkoutForm = document.querySelector('.checkout-form');
   if (checkoutForm) {
     checkoutForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      const statusEl = document.getElementById('checkoutStatus');
-      const emailEl = checkoutForm.querySelector('input[type="email"]');
-      const nameEl = checkoutForm.querySelector('input[type="text"]');
-      const email = emailEl ? emailEl.value.trim() : '';
-      const name = nameEl ? nameEl.value.trim() : '';
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        if (statusEl) statusEl.classList.add('is-error');
-        setNodeText('checkoutStatus', 'Enter a valid delivery email address.');
+      checkoutTouched = true;
+      const check = validateCheckoutForm(true);
+      if (!check.ready) {
+        if (!check.nameOk && checkoutName) checkoutName.focus();
+        else if (!check.emailOk && checkoutEmail) checkoutEmail.focus();
         return;
       }
+      const statusEl = document.getElementById('checkoutStatus');
       if (statusEl) statusEl.classList.remove('is-error');
       const selectedTrade = tradeSelect ? tradeSelect.value : activeTrade;
       const creditChecked = Boolean(document.getElementById('applyCredit')?.checked);
       savePortalContext({ trade: selectedTrade, auditCreditActive: creditChecked });
       const totalText = document.getElementById('bagTotal')?.textContent || '$39.00';
-      const label = name ? `for ${name} — ` : '';
-      setNodeText('checkoutStatus', `Preview order staged ${label}${totalText} (${currentPackage.name}) — Stripe checkout -> upload link for your 72-hour quote & tax review.`);
+      setNodeText(
+        'checkoutStatus',
+        `Staging preview order saved for ${check.name} (${check.email}) — ${totalText} (${currentPackage.name}). No live charge until Stripe keys are connected.`
+      );
     });
   }
 
@@ -785,7 +936,7 @@ function bindStrictCspListeners() {
       bagState = addItemToBag(bagState, AUDIT_ITEM);
       renderBagDrawer();
       syncCheckoutFromBag();
-      openBagDrawer();
+      openCommercePanel('checkoutName');
     });
   });
 
@@ -800,7 +951,7 @@ function bindStrictCspListeners() {
       });
       renderBagDrawer();
       syncCheckoutFromBag();
-      openBagDrawer();
+      openCommercePanel('sec-bag');
     });
   }
 
@@ -810,7 +961,7 @@ function bindStrictCspListeners() {
       bagState = addItemToBag(createEmptyBag(), AUDIT_ITEM);
       renderBagDrawer();
       syncCheckoutFromBag();
-      openBagDrawer();
+      openCommercePanel('checkoutName');
     });
   }
 
@@ -854,5 +1005,8 @@ document.addEventListener('DOMContentLoaded', () => {
     : (attrRoute && routeConfigs[normalizeRoutePath(attrRoute)] ? normalizeRoutePath(attrRoute) : '/');
   applyRoutePreset(initialRoute, false);
   renderBagDrawer();
-  updateBagDisplay();
+  syncCheckoutFromBag();
+  if (window.location.hash === '#sec-bag' || window.location.hash === '#sec-pdp') {
+    openCommercePanel(window.location.hash === '#sec-bag' ? 'checkoutName' : 'sec-pdp');
+  }
 });

@@ -35,7 +35,7 @@ let lastComputed = null;
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Add the $39 72h Sheet & Quote Audit or any tool from the catalog.',
+    emptyMessage: 'Your bag is empty. Add the $39 72-hour Sheet & Quote Audit or any tool from the catalog.',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
