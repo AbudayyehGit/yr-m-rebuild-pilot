@@ -79,39 +79,48 @@ export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
 
   const bundleHost = document.getElementById('yrBagBundleMeta');
   if (bundleHost) {
-    if (bundle.toolCount === 0) {
+    if (bundle.rawGrandTotalCents === 0) {
       bundleHost.hidden = true;
       bundleHost.replaceChildren();
     } else {
       bundleHost.hidden = false;
       const lines = [];
-      const rowTier = document.createElement('div');
-      rowTier.className = 'bag-row';
-      const kTier = document.createElement('span');
-      kTier.textContent = `Tools Selected (${bundle.toolCount})`;
-      const vTier = document.createElement('span');
-      vTier.textContent = formatBagUSD(bundle.toolsFinalCents);
-      rowTier.append(kTier, vTier);
-      lines.push(rowTier);
 
-      const rowFounder = document.createElement('div');
-      rowFounder.className = 'bag-row';
-      const kFounder = document.createElement('span');
-      kFounder.textContent = 'Founder Special';
-      const vFounder = document.createElement('span');
-      vFounder.textContent = 'Free $49.00 Audit included';
-      rowFounder.append(kFounder, vFounder);
-      lines.push(rowFounder);
+      if (bundle.toolCount > 0 || bundle.auditCount > 0) {
+        const rowSub = document.createElement('div');
+        rowSub.className = 'bag-row';
+        const kSub = document.createElement('span');
+        kSub.textContent = bundle.auditCount > 0 && bundle.toolCount > 0
+          ? `Purchase Subtotal (${bundle.toolCount} tools + audit)`
+          : bundle.toolCount > 0
+            ? `Tools Selected (${bundle.toolCount})`
+            : `Sheet & Quote Audit (${bundle.auditCount})`;
+        const vSub = document.createElement('span');
+        vSub.textContent = formatBagUSD(bundle.rawGrandTotalCents);
+        rowSub.append(kSub, vSub);
+        lines.push(rowSub);
+      }
+
+      if (bundle.multiToolDiscountCents > 0) {
+        const rowDisc = document.createElement('div');
+        rowDisc.className = 'bag-row';
+        const kDisc = document.createElement('span');
+        kDisc.textContent = `Multi-tool discount (${bundle.discountBps / 100}% off total)`;
+        const vDisc = document.createElement('span');
+        vDisc.textContent = `-${formatBagUSD(bundle.multiToolDiscountCents)}`;
+        rowDisc.append(kDisc, vDisc);
+        lines.push(rowDisc);
+      }
 
       if (bundle.auditCreditCents > 0) {
-        const rowAudit = document.createElement('div');
-        rowAudit.className = 'bag-row';
-        const kAudit = document.createElement('span');
-        kAudit.textContent = 'Sheet & Quote Audit Credit';
-        const vAudit = document.createElement('span');
-        vAudit.textContent = `-${formatBagUSD(bundle.auditCreditCents)}`;
-        rowAudit.append(kAudit, vAudit);
-        lines.push(rowAudit);
+        const rowFounder = document.createElement('div');
+        rowFounder.className = 'bag-row';
+        const kFounder = document.createElement('span');
+        kFounder.textContent = 'Founder Special Credit';
+        const vFounder = document.createElement('span');
+        vFounder.textContent = `-${formatBagUSD(bundle.auditCreditCents)}`;
+        rowFounder.append(kFounder, vFounder);
+        lines.push(rowFounder);
       }
 
       bundleHost.replaceChildren(...lines);

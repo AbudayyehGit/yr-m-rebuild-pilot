@@ -6,6 +6,7 @@ import {
   SCHEMA_VERSION,
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
+  ADDITIONAL_TOOL_DISCOUNT_BPS_STEP,
   PRICING_TIERS,
   AUDIT_ITEM,
   divRoundHalfUp,
@@ -108,65 +109,116 @@ test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49.00 credit)',
 
 test('bag operations accumulate and remove items accurately', () => {
   let bag = createEmptyBag();
+  assert.equal(bag.bundle.bundleTier, 'none');
+  assert.equal(bag.bundle.auditCreditCents, 0);
+
   bag = addItemToBag(bag, AUDIT_ITEM);
+  assert.equal(bag.itemCount, 1);
+  assert.equal(bag.rawSubtotalCents, 4900);
+  assert.equal(bag.bundle.auditCreditCents, 4900);
+  assert.equal(bag.subtotalCents, 0);
+  assert.equal(bag.bundle.bundleTier, 'founder-special');
+
   bag = addItemToBag(bag, AUDIT_ITEM);
   assert.equal(bag.itemCount, 2);
-  assert.equal(bag.subtotalCents, 9800);
-  assert.equal(bag.bundle.auditCreditCents, 0);
-  assert.equal(bag.bundle.bundleTier, 'audit-only');
+  assert.equal(bag.rawSubtotalCents, 9800);
+  assert.equal(bag.bundle.auditCreditCents, 4900);
+  assert.equal(bag.subtotalCents, 4900);
+  assert.equal(bag.bundle.bundleTier, 'founder-special');
+
   bag = removeItemFromBag(bag, AUDIT_ITEM.id);
   assert.equal(bag.itemCount, 0);
   assert.equal(bag.subtotalCents, 0);
+  assert.equal(bag.bundle.auditCreditCents, 0);
   assert.equal(bag.bundle.bundleTier, 'none');
 });
 
-test('flat tier pricing charges exact list prices with Free $49.00 Audit included on any tool', () => {
-  const flagship = TOOL_CATALOG.find((t) => t.rank === 1);
-  const trade = TOOL_CATALOG.find((t) => t.rank === 4);
-  const field = TOOL_CATALOG.find((t) => t.rank === 7);
+test('Founder Special applies $49.00 credit toward any purchase and +5% per tool after the first', () => {
+  assert.equal(ADDITIONAL_TOOL_DISCOUNT_BPS_STEP, 500);
+  const flagship = TOOL_CATALOG.find((t) => t.rank === 1); // $199.00
+  const flagship2 = TOOL_CATALOG.find((t) => t.rank === 2); // $199.00
+  const trade = TOOL_CATALOG.find((t) => t.rank === 4); // $149.00
+  const field = TOOL_CATALOG.find((t) => t.rank === 7); // $129.00
 
-  // 1 Flagship tool ($199.00): exact list price, no % discount
+  // Standalone Audit (0 tools): $49.00 credit toward any purchase -> $0.00 due
+  const auditOnly = addItemToBag(createEmptyBag(), AUDIT_ITEM);
+  assert.equal(auditOnly.bundle.rawGrandTotalCents, 4900);
+  assert.equal(auditOnly.bundle.discountBps, 0);
+  assert.equal(auditOnly.bundle.multiToolDiscountCents, 0);
+  assert.equal(auditOnly.bundle.auditCreditCents, 4900);
+  assert.equal(auditOnly.subtotalCents, 0);
+  assert.equal(auditOnly.bundle.bundleTier, 'founder-special');
+
+  // 1 Flagship tool ($199.00): 0% multi-tool discount, $49.00 Founder Special credit -> $150.00
   let one = createEmptyBag();
   one = toggleToolInBag(one, flagship, true);
-  assert.equal(one.subtotalCents, 19900);
-  assert.equal(one.savingsCents, 0);
-  assert.equal(one.bundle.auditCreditCents, 0);
+  assert.equal(one.bundle.rawToolsCents, 19900);
+  assert.equal(one.bundle.discountBps, 0);
+  assert.equal(one.bundle.multiToolDiscountCents, 0);
+  assert.equal(one.bundle.auditCreditCents, 4900);
+  assert.equal(one.savingsCents, 4900);
+  assert.equal(one.subtotalCents, 15000);
   assert.equal(one.bundle.bundleTier, 'founder-special');
 
-  // 1 Flagship ($199.00) + 1 Field ($129.00) = $328.00 (zero % discount)
+  // 2 tools ($199.00 + $129.00 = $328.00): 5% off tools ($16.40) + $49.00 credit -> $262.60
   const two = toggleToolInBag(one, field, true);
-  assert.equal(two.subtotalCents, 32800);
-  assert.equal(two.savingsCents, 0);
   assert.equal(two.bundle.rawToolsCents, 32800);
-  assert.equal(two.bundle.toolsFinalCents, 32800);
+  assert.equal(two.bundle.discountBps, 500);
+  assert.equal(two.bundle.multiToolDiscountCents, 1640);
+  assert.equal(two.bundle.toolsFinalCents, 31160);
+  assert.equal(two.bundle.auditCreditCents, 4900);
+  assert.equal(two.savingsCents, 6540);
+  assert.equal(two.subtotalCents, 26260);
 
-  // 1 Flagship ($199.00) + 1 Trade ($149.00) + 1 Audit ($49.00) = $348.00 ($49.00 subtracted)
+  // 2 tools ($199.00 + $149.00 = $348.00) + 1 Audit ($49.00) = $397.00 total:
+  // 5% off entire purchase ($19.85) + $49.00 credit -> $328.15
   let twoPlusAudit = toggleToolInBag(one, trade, true);
   twoPlusAudit = addItemToBag(twoPlusAudit, AUDIT_ITEM);
   assert.equal(twoPlusAudit.bundle.toolCount, 2);
   assert.equal(twoPlusAudit.bundle.auditCents, 4900);
+  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 39700);
+  assert.equal(twoPlusAudit.bundle.discountBps, 500);
+  assert.equal(twoPlusAudit.bundle.multiToolDiscountCents, 1985);
+  assert.equal(twoPlusAudit.bundle.afterDiscountTotalCents, 37715);
   assert.equal(twoPlusAudit.bundle.auditCreditCents, 4900);
-  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 34800 + 4900);
-  assert.equal(twoPlusAudit.subtotalCents, 34800);
+  assert.equal(twoPlusAudit.subtotalCents, 32815);
 
-  // Standalone Audit (0 tools) charges full $49.00 with zero discount
-  const auditOnly = addItemToBag(createEmptyBag(), AUDIT_ITEM);
-  assert.equal(auditOnly.bundle.auditCreditCents, 0);
-  assert.equal(auditOnly.subtotalCents, 4900);
-  assert.equal(auditOnly.bundle.bundleTier, 'audit-only');
+  // 3 tools ($199.00 + $149.00 + $129.00 = $477.00): 10% off entire purchase ($47.70) + $49.00 credit -> $380.30
+  const three = toggleToolInBag(toggleToolInBag(one, trade, true), field, true);
+  assert.equal(three.bundle.discountBps, 1000);
+  assert.equal(three.bundle.multiToolDiscountCents, 4770);
+  assert.equal(three.bundle.toolsFinalCents, 42930);
+  assert.equal(three.bundle.auditCreditCents, 4900);
+  assert.equal(three.subtotalCents, 38030);
 
-  // Multiple audits with a tool cap automatic credit at 1 × $49.00 Audit
-  const twoAuditsWithTool = addItemToBag(addItemToBag(one, AUDIT_ITEM), AUDIT_ITEM);
-  assert.equal(twoAuditsWithTool.bundle.auditCents, 9800);
-  assert.equal(twoAuditsWithTool.bundle.auditCreditCents, 4900);
-  assert.equal(twoAuditsWithTool.subtotalCents, 19900 + 4900);
+  // 3 tools ($477.00) + 1 Audit ($49.00) = $526.00 total: 10% off entire purchase ($52.60) + $49.00 credit -> $424.40
+  const threePlusAudit = addItemToBag(three, AUDIT_ITEM);
+  assert.equal(threePlusAudit.bundle.rawGrandTotalCents, 52600);
+  assert.equal(threePlusAudit.bundle.discountBps, 1000);
+  assert.equal(threePlusAudit.bundle.multiToolDiscountCents, 5260);
+  assert.equal(threePlusAudit.bundle.afterDiscountTotalCents, 47340);
+  assert.equal(threePlusAudit.bundle.auditCreditCents, 4900);
+  assert.equal(threePlusAudit.subtotalCents, 42440);
 
-  // All 16 tools sum exactly to 5×$199 + 6×$149 + 5×$129 = $2,534.00
+  // 4 tools ($199 + $199 + $149 + $129 = $676.00): 15% off entire purchase ($101.40) + $49.00 credit -> $525.60
+  const four = toggleToolInBag(three, flagship2, true);
+  assert.equal(four.bundle.discountBps, 1500);
+  assert.equal(four.bundle.multiToolDiscountCents, 10140);
+  assert.equal(four.bundle.toolsFinalCents, 57460);
+  assert.equal(four.bundle.auditCreditCents, 4900);
+  assert.equal(four.subtotalCents, 52560);
+
+  // All 16 tools ($2,534.00): 75% off entire purchase ($1,900.50) + $49.00 credit -> $584.50
   let all16 = createEmptyBag();
   for (const tool of TOOL_CATALOG) {
     all16 = toggleToolInBag(all16, tool, true);
   }
-  assert.equal(all16.subtotalCents, 5 * 19900 + 6 * 14900 + 5 * 12900);
+  const all16Raw = 5 * 19900 + 6 * 14900 + 5 * 12900;
+  assert.equal(all16.bundle.rawToolsCents, all16Raw);
+  assert.equal(all16.bundle.discountBps, 7500);
+  assert.equal(all16.bundle.multiToolDiscountCents, divRoundHalfUp(all16Raw * 7500, 10000));
+  assert.equal(all16.bundle.auditCreditCents, 4900);
+  assert.equal(all16.subtotalCents, all16Raw - 190050 - 4900);
   assert.equal(computeBuildBundleSummary(all16.items).bundleTier, 'founder-special');
 });
 
@@ -234,7 +286,6 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants 
   const metadataText = fs.readFileSync(new URL('../metadata.json', import.meta.url), 'utf8');
   const codeAndDocs = `${allCode}\n${readmeText}\n${metadataText}`;
   for (const forbidden of [
-    'ADDITIONAL_TOOL_DISCOUNT_BPS',
     'foundingPriceCents',
     'regPriceCents',
     'hourlyRateDollars',
@@ -250,8 +301,6 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants 
     '$495',
     '$99',
     '$169',
-    '5% Off',
-    '10% Off',
     '20% Off',
     'Core 10',
     'Custom & LA',
@@ -276,5 +325,32 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants 
     assert.equal(/\bon[a-z]+=/i.test(html), false, `Inline event attr in ${f}`);
     assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), false, `Inline script tag in ${f}`);
     assert.equal(/<style\b/i.test(html), false, `Inline style tag in ${f}`);
+    if (html.includes('id="pdfModal"')) {
+      assert.ok(html.includes('id="pdfSubtotal"'), `Missing pdfSubtotal in ${f}`);
+      assert.ok(html.includes('aria-label="Close invoice preview"'), `Missing close aria-label in ${f}`);
+      assert.equal(html.includes('VERIFIED · REG 1521'), false, `Stale verified stamp in ${f}`);
+    }
+  }
+  assert.equal(allCode.includes('Verified Reg 1521'), false, 'Stale Verified Reg 1521 label found');
+
+  // Verify Q-882, Q-889, Q-893 sample quote totals & subtotals
+  const sampleChecks = [
+    ['Q-882', 148000, 108621, 256621, 14060, 270681],
+    ['Q-889', 192000, 169000, 361000, 18240, 379240],
+    ['Q-893', 164000, 210151, 374151, 15580, 389731]
+  ];
+  for (const [id, parts, labor, sub, tax, total] of sampleChecks) {
+    const res = calculateQuote({
+      schema: SCHEMA_VERSION,
+      aiEnabled: false,
+      currency: 'USD',
+      taxBps: DEFAULT_TAX_BPS,
+      rateCards: [{ id: `rc-${id}`, trade: 'hvac', label: id, laborRateCentsPerHour: labor, dispatchFeeCents: 0 }],
+      lineItems: [{ id: `li-${id}`, rateCardId: `rc-${id}`, laborMinutes: 60, materialsCents: parts }]
+    });
+    assert.equal(res.ok, true, `${id} should calculate`);
+    assert.equal(res.totals.subtotalCents, sub, `${id} subtotal mismatch`);
+    assert.equal(res.totals.taxCents, tax, `${id} tax mismatch`);
+    assert.equal(res.totals.totalCents, total, `${id} total mismatch`);
   }
 });

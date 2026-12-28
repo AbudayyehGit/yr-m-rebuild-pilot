@@ -3,8 +3,8 @@
 
 import { PRICING_TIERS } from '../core/core-engine.js';
 
-export const FOUNDER_SPECIAL_TEXT = 'Free $49 Audit included';
-export const FOUNDER_SPECIAL_BANNER = 'Founder Special: Buy any individual tool ($129–$199) and get a Free $49 Sheet & Quote Audit included.';
+export const FOUNDER_SPECIAL_TEXT = '$49 credit toward any purchase';
+export const FOUNDER_SPECIAL_BANNER = 'Founder Special: $49.00 credit toward any purchase · +5% off the entire purchase for each tool after the first.';
 
 export const CATALOG_FILTERS = Object.freeze([
   { key: 'all', label: 'All (16)' },

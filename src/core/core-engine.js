@@ -6,6 +6,7 @@ export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
 export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
 export const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
+export const ADDITIONAL_TOOL_DISCOUNT_BPS_STEP = 500; // +5% for each tool after the first
 export const PRICING_TIERS = Object.freeze({
   flagship: Object.freeze({ key: "flagship", label: "Flagship", priceCents: 19900 }),
   trade: Object.freeze({ key: "trade", label: "Trade & Compliance", priceCents: 14900 }),
@@ -114,7 +115,7 @@ export function calculateQuote(state, lastValidState = null) {
   return { ok: true, error: null, state: nextState, totals };
 }
 
-// $49 Audit Credit is strictly tracked outside quote/tax math
+// $49 Founder Special Credit is strictly tracked outside quote/tax math
 export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFAULT_AUDIT_PRICE_CENTS, isWithin30Days = false) {
   assertSafeInt(totalCents, "totalCents");
   assertSafeInt(auditCreditCents, "auditCreditCents");
@@ -160,33 +161,47 @@ export function computeBuildBundleSummary(items = []) {
 
   const toolCount = toolPrices.length;
   const rawToolsCents = toolPrices.reduce((acc, p) => acc + p, 0);
-  const toolsFinalCents = rawToolsCents;
-  const rawGrandTotalCents = toolsFinalCents + auditCents;
-  const auditCreditCents = toolCount > 0 && auditCount > 0
-    ? Math.min(auditCents, DEFAULT_AUDIT_PRICE_CENTS)
+  const rawGrandTotalCents = rawToolsCents + auditCents;
+  // +5% stacking discount off the entire purchase total for each tool after the first
+  const discountBps = toolCount >= 2
+    ? Math.min(10000, (toolCount - 1) * ADDITIONAL_TOOL_DISCOUNT_BPS_STEP)
     : 0;
-  const savingsCents = auditCreditCents;
-  const grandTotalCents = rawGrandTotalCents - auditCreditCents;
+  const multiToolDiscountCents = discountBps > 0
+    ? divRoundHalfUp(rawGrandTotalCents * discountBps, 10000)
+    : 0;
+  const toolsDiscountCents = discountBps > 0
+    ? divRoundHalfUp(rawToolsCents * discountBps, 10000)
+    : 0;
+  const toolsFinalCents = rawToolsCents - toolsDiscountCents;
+  const afterDiscountTotalCents = rawGrandTotalCents - multiToolDiscountCents;
+  // Founder Special: flat $49.00 credit toward any non-empty purchase
+  const auditCreditCents = afterDiscountTotalCents > 0
+    ? Math.min(afterDiscountTotalCents, DEFAULT_AUDIT_PRICE_CENTS)
+    : 0;
+  const savingsCents = multiToolDiscountCents + auditCreditCents;
+  const grandTotalCents = afterDiscountTotalCents - auditCreditCents;
 
   let bundleTier = "none";
-  let bundleLabel = "No tools selected";
-  if (toolCount === 0 && auditCount > 0) {
-    bundleTier = "audit-only";
-    bundleLabel = "Standalone Audit ($49.00)";
-  } else if (toolCount > 0) {
+  let bundleLabel = "No items selected";
+  if (rawGrandTotalCents > 0) {
     bundleTier = "founder-special";
-    bundleLabel = "Founder Special · Free $49.00 Audit included";
+    bundleLabel = discountBps > 0
+      ? `Founder Special · $49.00 credit + ${discountBps / 100}% multi-tool discount`
+      : "Founder Special · $49.00 credit applied";
   }
 
   return {
     toolCount,
     auditCount,
     auditCents,
+    discountBps,
+    multiToolDiscountCents,
     auditCreditCents,
     rawToolsCents,
     toolsFinalCents,
     savingsCents,
     rawGrandTotalCents,
+    afterDiscountTotalCents,
     grandTotalCents,
     bundleTier,
     bundleLabel

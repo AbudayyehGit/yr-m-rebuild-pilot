@@ -28,16 +28,18 @@ import {
 } from '../modules/bag-ui.js';
 import {
   fmtUSDCents,
+  fmtAccountingCents,
   setNodeText,
   closeMobileMenu,
   bindMobileMenuToggle,
   bindBagDrawerShell
 } from '../modules/dom-helpers.js';
+import '../modules/num-formatter.js';
 
 const fmtUSD = fmtUSDCents;
 
 const CREDIT_ESTIMATES = {
-  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false, label: '$49.00 Standalone Audit' },
+  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: true, label: '$49.00 Sheet & Quote Audit' },
   field: { id: 'tier-field', name: 'Field & Calc Tool', priceCents: PRICING_TIERS.field.priceCents, eligible: true, label: 'Field & Calc — $129.00' },
   trade: { id: 'tier-trade', name: 'Trade & Compliance Tool', priceCents: PRICING_TIERS.trade.priceCents, eligible: true, label: 'Trade & Compliance — $149.00' },
   flagship: { id: 'tier-flagship', name: 'Flagship Tool', priceCents: PRICING_TIERS.flagship.priceCents, eligible: true, label: 'Flagship — $199.00' }
@@ -142,19 +144,30 @@ function renderBagDrawer() {
   });
 }
 
+let lastPdfOpener = null;
+
 function openPdfModal(entry, totals) {
+  lastPdfOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   setNodeText('pdfTitle', `${entry.id} — ${entry.scope}`);
-  setNodeText('pdfParts', fmtUSD(totals.materialsCents));
-  setNodeText('pdfLabor', fmtUSD(totals.laborCents));
-  setNodeText('pdfTax', fmtUSD(totals.taxCents));
-  setNodeText('pdfTotal', fmtUSD(totals.totalCents));
+  setNodeText('pdfParts', fmtAccountingCents(totals.materialsCents));
+  setNodeText('pdfLabor', fmtAccountingCents(totals.laborCents));
+  setNodeText('pdfSubtotal', fmtAccountingCents(totals.subtotalCents));
+  setNodeText('pdfTax', fmtAccountingCents(totals.taxCents));
+  setNodeText('pdfTotal', fmtAccountingCents(totals.totalCents));
   const modal = document.getElementById('pdfModal');
   if (modal) modal.classList.add('open');
+  const closeBtn = document.getElementById('closePdfBtn');
+  if (closeBtn) closeBtn.focus();
 }
 
 function closePdfModal() {
   const modal = document.getElementById('pdfModal');
-  if (modal) modal.classList.remove('open');
+  if (!modal || !modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  if (lastPdfOpener) {
+    lastPdfOpener.focus();
+    lastPdfOpener = null;
+  }
 }
 
 function syncFilterButtons() {
@@ -167,7 +180,7 @@ function syncFilterButtons() {
 function renderContextStrip() {
   const tradeLabel = portalContext.trade === 'all' ? 'All Trades' : portalContext.trade;
   const scopeLabel = portalContext.quoteScope || DEFAULT_TRADE_SCOPES[portalContext.trade] || DEFAULT_TRADE_SCOPES.all;
-  const creditLabel = portalContext.auditCreditActive ? '$49.00 Eligible (30d Window)' : 'Not Applied';
+  const creditLabel = portalContext.auditCreditActive ? '$49.00 Founder Credit Active' : 'Not Applied';
   setNodeText('portalCtxTrade', tradeLabel);
   setNodeText('portalCtxScope', scopeLabel);
   setNodeText('portalCtxCredit', creditLabel);
@@ -207,11 +220,18 @@ function renderQuotes() {
     const statusTd = document.createElement('td');
     const pill = document.createElement('span');
     pill.className = 'status-pill';
-    pill.textContent = 'Verified Reg 1521';
+    pill.textContent = 'Est. Reg 1521 (9.5%)';
     statusTd.appendChild(pill);
 
     const totalTd = document.createElement('td');
-    totalTd.textContent = totals ? fmtUSD(totals.totalCents) : '—';
+    totalTd.className = 'yr-col-num';
+    const totalCell = document.createElement('span');
+    totalCell.className = 'yr-accounting-cell';
+    const totalVal = document.createElement('span');
+    totalVal.className = 'yr-num-pos';
+    totalVal.textContent = totals ? fmtAccountingCents(totals.totalCents) : '—';
+    totalCell.appendChild(totalVal);
+    totalTd.appendChild(totalCell);
 
     const actionTd = document.createElement('td');
     const btn = document.createElement('button');
@@ -242,7 +262,7 @@ function updateCreditChecker() {
   setNodeText('portalQuoteTotal', fmtUSD(settlement.quoteTotalCents));
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
   setNodeText('portalNetInvoice', fmtUSD(settlement.netInvoiceCents));
-  setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Eligible · $49.00 Credit' : 'No Credit Applied');
+  setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Founder Special · $49.00 Credit' : 'No Credit Applied');
   if (addBtn) {
     addBtn.textContent = pkg.id === AUDIT_ITEM.id ? 'Add $49.00 Audit to Bag' : 'Select Tool in Catalog';
   }

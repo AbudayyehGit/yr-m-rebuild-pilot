@@ -6,7 +6,7 @@
   <title>LA Plumbing Quote Tools — YouRadius.com</title>
   <meta name="description" content="Tankless water heater, gas line BTU, and hydronic pipe sizing tools inside the unified 16-Tool Catalog." />
   <meta property="og:title" content="LA Plumbing Quote Tools — YouRadius.com" />
-  <meta property="og:description" content="Test every Plumbing tool inside the 16-Tool Catalog. Flagship $199.00, Trade &amp; Compliance $149.00, Field &amp; Calc $129.00 — Free $49 Sheet &amp; Quote Audit included with any tool." />
+  <meta property="og:description" content="Test every Plumbing tool inside the 16-Tool Catalog. Flagship $199.00, Trade &amp; Compliance $149.00, Field &amp; Calc $129.00 — Founder Special: $49.00 credit toward any purchase + 5% off each additional tool." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://youradius.com/plumbing" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -63,7 +63,7 @@
             <button type="button" data-btn="cta" data-add-audit="1">Start $49.00 Audit</button>
             <button type="button" data-btn="nav" id="previewPdfBtn">Preview Sample PDF</button>
           </div>
-          <p class="hero-spec-line">Founder Special: Buy any individual tool ($129–$199) and get a Free $49 Sheet &amp; Quote Audit included.</p>
+          <p class="hero-spec-line">Founder Special: $49.00 credit toward any purchase · +5% off each tool after the first.</p>
         </div>
 
         <aside class="panel hub-catalog-card" aria-label="Open Plumbing tools in catalog">
@@ -109,10 +109,29 @@
         <div class="commerce-grid-2">
           <div id="sec-bag" class="commerce-card invoice-card">
             <div class="sec-tag">Build Bag Summary</div>
-            <div class="bag-row"><span id="bagItemName">No items in bag yet</span><span id="bagSubtotal">$0.00</span></div>
-            <div class="bag-row"><span>30-Day Audit Credit</span><span id="bagCredit">$0.00</span></div>
-            <div class="bag-row total"><span>Total Due</span><span id="bagTotal">$0.00</span></div>
-            <div class="bag-note">Standalone Sheet &amp; Quote Audit is $49.00 at full price. When added with any tool ($129.00–$199.00), the $49.00 audit is subtracted automatically.</div>
+            <div class="yr-statement-wrapper">
+              <table class="yr-statement">
+                <tbody>
+                  <tr>
+                    <td class="yr-col-label"><span id="bagItemName">No items in bag yet</span></td>
+                    <td class="yr-col-num"><span class="yr-accounting-cell"><span id="bagSubtotal" class="yr-num-pos">0.00</span></span></td>
+                  </tr>
+                  <tr id="bagMultiDiscountRow" hidden>
+                    <td class="yr-col-label yr-col-label--indent"><span id="bagMultiDiscountLabel">Multi-Tool Discount</span></td>
+                    <td class="yr-col-num"><span class="yr-accounting-cell"><span id="bagMultiDiscount" class="yr-num-pos">0.00</span></span></td>
+                  </tr>
+                  <tr>
+                    <td class="yr-col-label yr-col-label--indent">Founder Special Credit</td>
+                    <td class="yr-col-num"><span class="yr-accounting-cell"><span id="bagCredit" class="yr-num-pos">0.00</span></span></td>
+                  </tr>
+                  <tr class="yr-row-total">
+                    <td class="yr-col-label">Total Due</td>
+                    <td class="yr-col-num"><span class="yr-accounting-cell"><span id="bagTotal" class="yr-num-pos">0.00</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="bag-note">Founder Special applies a $49.00 credit toward any purchase. Add more than one tool for an additional 5% off the entire purchase for each tool after the first.</div>
           </div>
           <div class="commerce-card">
             <div class="sec-tag">Checkout · Single-Page</div>
@@ -122,8 +141,8 @@
                 <input type="email" id="checkoutEmail" name="email" placeholder="Delivery Email" aria-label="Delivery Email" required />
               </div>
               <label class="checkbox-line">
-                <input type="checkbox" id="applyCredit" />
-                <span>Apply prior $49.00 Sheet &amp; Quote Audit credit (eligible tool orders).</span>
+                <input type="checkbox" id="applyCredit" checked />
+                <span>Apply $49.00 Founder Special credit toward this purchase.</span>
               </label>
               <button type="submit" id="checkoutSubmitBtn" data-btn="cta" disabled>Continue to $49.00 Audit</button>
               <p class="checkout-helper">Staging preview — no live charge. Stripe checkout activates once keys are connected.</p>
@@ -133,7 +152,7 @@
         </div>
       </section>
 
-      <p class="yr-footnote">Standalone Sheet &amp; Quote Audit is $49.00 at full price with zero discount. Free $49.00 Audit is included with any tool purchase ($129.00–$199.00). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+      <p class="yr-footnote">Founder Special: $49.00 credit toward any purchase. Multi-tool discount takes an additional 5% off the entire purchase for each tool after the first (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, etc.). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
 
       <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
@@ -192,7 +211,7 @@
           <div class="sec-tag">Static Sample Estimate · Tax Worksheet</div>
           <h3 id="pdfTitle">LA Plumbing Proposal — Good</h3>
         </div>
-        <span class="shop-stamp is-verified">VERIFIED · REG 1521</span>
+        <span class="shop-stamp is-verified">EST. REG 1521 (9.5%)</span>
       </div>
       <div class="invoice-meta-bar">
         <span>FORM: YR-INV-1521</span>
@@ -200,16 +219,38 @@
         <span>LABOR TAX: $0.00</span>
       </div>
       <div class="report-paper-box">
-        <div class="bag-row"><span>Parts &amp; Equipment (Taxable)</span><span id="pdfParts">$1,640.00</span></div>
-        <div class="bag-row"><span>Installation Labor ($0 Tax)</span><span id="pdfLabor">$2,101.51</span></div>
-        <div class="bag-row"><span>LA District Parts Tax (9.50%)</span><span id="pdfTax">$155.80</span></div>
-        <div class="bag-row total"><span>Total Customer Quote</span><span id="pdfTotal">$3,897.31</span></div>
+        <div class="yr-statement-wrapper">
+          <table class="yr-statement">
+            <tbody>
+              <tr>
+                <td class="yr-col-label">Parts &amp; Equipment (Taxable)</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfParts" class="yr-num-pos">1,640.00</span></span></td>
+              </tr>
+              <tr>
+                <td class="yr-col-label">Installation Labor ($0 Tax)</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfLabor" class="yr-num-pos">2,101.51</span></span></td>
+              </tr>
+              <tr class="yr-row-subtotal">
+                <td class="yr-col-label">Subtotal (Parts + Labor)</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfSubtotal" class="yr-num-pos">3,741.51</span></span></td>
+              </tr>
+              <tr>
+                <td class="yr-col-label yr-col-label--indent">LA District Parts Tax (9.50%)</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfTax" class="yr-num-pos">155.80</span></span></td>
+              </tr>
+              <tr class="yr-row-total">
+                <td class="yr-col-label">Total Customer Quote</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfTotal" class="yr-num-pos">3,897.31</span></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
       <p class="invoice-cpa-line">Static sample worksheet — open /catalog to run all 16 live tools. Confirm CDTFA Reg 1521 treatment with your CPA.</p>
       <div class="yr-action-bar">
         <button type="button" id="printPdfBtn" data-btn="cta">Print / Save Invoice</button>
         <button type="button" id="downloadPdfBtn" data-btn="nav">Download Quote (.txt)</button>
-        <button type="button" id="closePdfBtn" data-btn="nav">Close Preview</button>
+        <button type="button" id="closePdfBtn" data-btn="nav" aria-label="Close invoice preview">Close Preview</button>
       </div>
     </div>
   </div>
@@ -224,7 +265,7 @@
     <div class="yr-bag-footer">
       <div id="yrBagBundleMeta" class="yr-bag-bundle-meta" hidden></div>
       <div class="bag-row total"><span>Build Total</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
-      <div class="yr-bag-note">Standalone Sheet &amp; Quote Audit is $49.00 at full price. When added with any tool ($129.00–$199.00), the $49.00 audit is subtracted automatically.</div>
+      <div class="yr-bag-note">Founder Special applies a $49.00 credit toward any purchase. Each tool after the first takes an extra 5% off the entire purchase.</div>
       <div class="cta-row">
         <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
         <button type="button" id="bagCheckoutBtn" data-btn="cta">Go to Checkout</button>

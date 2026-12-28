@@ -75,7 +75,8 @@ const GAS_PIPE_CAPACITY_KBTU = Object.freeze([
 export const fmtUSD = fmtUSDCents;
 
 function toSafeNum(value, fallback = 0, min = 0) {
-  const n = Number(value);
+  const cleaned = typeof value === 'string' ? value.replace(/[^0-9.-]/g, '') : value;
+  const n = cleaned === '' ? NaN : Number(cleaned);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, n);
 }

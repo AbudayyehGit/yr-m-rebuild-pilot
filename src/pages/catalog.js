@@ -29,6 +29,7 @@ import {
   bindMobileMenuToggle,
   bindBagDrawerShell
 } from '../modules/dom-helpers.js';
+import '../modules/num-formatter.js';
 
 let bagState = loadBagState();
 let activeFilter = 'all';
@@ -49,20 +50,25 @@ function renderBuildSummaryBar() {
 
   if (bundle.toolCount === 0 && bundle.auditCount === 0) {
     setNodeText('buildCountLabel', '0 tools selected');
-    setNodeText('buildTierLabel', 'Founder Special: Free $49.00 Sheet & Quote Audit included with any tool');
+    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit toward any purchase · +5% off each tool after the first');
     setNodeText('buildFoundingSum', '');
   } else if (bundle.toolCount === 0 && bundle.auditCount > 0) {
-    setNodeText('buildCountLabel', `${bundle.auditCount} × Standalone Sheet & Quote Audit`);
-    setNodeText('buildTierLabel', 'Full price ($49.00) — select any tool ($129.00–$199.00) to include it free');
-    setNodeText('buildFoundingSum', '');
+    setNodeText('buildCountLabel', `${bundle.auditCount} × Sheet & Quote Audit`);
+    setNodeText('buildTierLabel', `Founder Special: ${fmtUSDCents(bundle.auditCreditCents)} credit applied`);
+    setNodeText('buildFoundingSum', bundle.rawGrandTotalCents > bundle.grandTotalCents ? fmtUSDCents(bundle.rawGrandTotalCents) : '');
   } else {
     setNodeText('buildCountLabel', `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} selected`);
-    const parts = ['Founder Special: Free $49.00 Audit included'];
+    const parts = [];
+    if (bundle.discountBps > 0) {
+      parts.push(`${bundle.discountBps / 100}% off entire purchase (-${fmtUSDCents(bundle.multiToolDiscountCents)})`);
+    } else {
+      parts.push('Add another tool for 5% off entire purchase');
+    }
     if (bundle.auditCreditCents > 0) {
-      parts.push(`${fmtUSDCents(bundle.auditCreditCents)} audit credited`);
+      parts.push(`Founder Special -${fmtUSDCents(bundle.auditCreditCents)}`);
     }
     setNodeText('buildTierLabel', parts.join(' · '));
-    setNodeText('buildFoundingSum', '');
+    setNodeText('buildFoundingSum', bundle.rawGrandTotalCents > bundle.grandTotalCents ? fmtUSDCents(bundle.rawGrandTotalCents) : '');
   }
 
   setNodeText('buildTotalPrice', fmtUSDCents(bundle.grandTotalCents));

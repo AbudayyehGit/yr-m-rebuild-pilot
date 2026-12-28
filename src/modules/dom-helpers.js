@@ -2,6 +2,13 @@ export function fmtUSDCents(cents) {
   return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
 
+export function fmtAccountingCents(cents) {
+  return (Math.abs(cents) / 100).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
 export function setNodeText(id, text) {
   const el = document.getElementById(id);
   if (el) el.textContent = text;

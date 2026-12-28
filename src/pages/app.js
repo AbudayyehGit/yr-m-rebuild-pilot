@@ -19,14 +19,16 @@ import {
   closeBagDrawer,
   renderBagDrawer as renderBagDrawerUI
 } from '../modules/bag-ui.js';
-import { savePortalContext } from '../modules/auth-gate.js';
+import { readPortalContext, savePortalContext } from '../modules/auth-gate.js';
 import {
   fmtUSDCents,
+  fmtAccountingCents,
   setNodeText,
   closeMobileMenu,
   bindMobileMenuToggle,
   bindBagDrawerShell
 } from '../modules/dom-helpers.js';
+import '../modules/num-formatter.js';
 
 const routeConfigs = {
   '/': {
@@ -63,11 +65,13 @@ const routeConfigs = {
 
 function computeSampleTotals(cfg) {
   const taxCents = computeTaxCents(cfg.samplePartsCents, DEFAULT_TAX_BPS);
+  const subtotalCents = cfg.samplePartsCents + cfg.sampleLaborCents;
   return {
     partsCents: cfg.samplePartsCents,
     laborCents: cfg.sampleLaborCents,
+    subtotalCents,
     taxCents,
-    totalCents: cfg.samplePartsCents + cfg.sampleLaborCents + taxCents
+    totalCents: subtotalCents + taxCents
   };
 }
 
@@ -144,21 +148,32 @@ function renderFeaturedDirectoryLinks() {
   host.replaceChildren(...cards);
 }
 
+let lastPdfOpener = null;
+
 function openSamplePdfModal() {
   const cfg = getActiveConfig();
   const totals = computeSampleTotals(cfg);
+  lastPdfOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   setNodeText('pdfTitle', cfg.sampleTitle);
-  setNodeText('pdfParts', fmtUSDCents(totals.partsCents));
-  setNodeText('pdfLabor', fmtUSDCents(totals.laborCents));
-  setNodeText('pdfTax', fmtUSDCents(totals.taxCents));
-  setNodeText('pdfTotal', fmtUSDCents(totals.totalCents));
+  setNodeText('pdfParts', fmtAccountingCents(totals.partsCents));
+  setNodeText('pdfLabor', fmtAccountingCents(totals.laborCents));
+  setNodeText('pdfSubtotal', fmtAccountingCents(totals.subtotalCents));
+  setNodeText('pdfTax', fmtAccountingCents(totals.taxCents));
+  setNodeText('pdfTotal', fmtAccountingCents(totals.totalCents));
   const modal = document.getElementById('pdfModal');
   if (modal) modal.classList.add('open');
+  const closeBtn = document.getElementById('closePdfBtn');
+  if (closeBtn) closeBtn.focus();
 }
 
 function closePdfModal() {
   const modal = document.getElementById('pdfModal');
-  if (modal) modal.classList.remove('open');
+  if (!modal || !modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  if (lastPdfOpener) {
+    lastPdfOpener.focus();
+    lastPdfOpener = null;
+  }
 }
 
 function downloadSampleSummary() {
@@ -172,6 +187,7 @@ function downloadSampleSummary() {
     `Proposal: ${cfg.sampleTitle}`,
     `Parts & Equipment (Taxable): ${fmtUSDCents(totals.partsCents)}`,
     `Installation Labor ($0 Tax): ${fmtUSDCents(totals.laborCents)}`,
+    `Subtotal (Parts + Labor): ${fmtUSDCents(totals.subtotalCents)}`,
     `LA District Parts Tax (${taxPct}%): ${fmtUSDCents(totals.taxCents)}`,
     `Total Customer Quote: ${fmtUSDCents(totals.totalCents)}`,
     '------------------------------------------------------------',
@@ -219,39 +235,51 @@ function isValidEmail(email) {
 
 function updateCheckoutSummary(showErrors = false) {
   const bundle = bagState.bundle || computeBuildBundleSummary(bagState.items);
-  const inBagAuditCredit = bundle.auditCreditCents || 0;
   const applyCreditEl = document.getElementById('applyCredit');
-  if (applyCreditEl) {
-    if (inBagAuditCredit > 0) {
-      applyCreditEl.checked = true;
-      applyCreditEl.disabled = true;
-    } else {
-      applyCreditEl.disabled = false;
-    }
-  }
-  const applyCredit = Boolean(applyCreditEl && applyCreditEl.checked && bundle.toolCount > 0 && inBagAuditCredit === 0);
-  const settlement = inBagAuditCredit > 0
-    ? {
-      quoteTotalCents: bundle.rawGrandTotalCents ?? (bundle.grandTotalCents + inBagAuditCredit),
-      auditCreditAppliedCents: inBagAuditCredit,
-      netInvoiceCents: bundle.grandTotalCents
-    }
-    : applyAuditCreditOutsideQuote(
-      bundle.grandTotalCents,
-      DEFAULT_AUDIT_PRICE_CENTS,
-      applyCredit
-    );
+  const applyCredit = Boolean(applyCreditEl ? applyCreditEl.checked : true);
+  const afterDiscountCents = bundle.afterDiscountTotalCents ?? (bundle.rawGrandTotalCents - (bundle.multiToolDiscountCents || 0));
+  const settlement = applyAuditCreditOutsideQuote(
+    afterDiscountCents,
+    DEFAULT_AUDIT_PRICE_CENTS,
+    applyCredit && afterDiscountCents > 0
+  );
 
   const label = bagState.items.length === 0
     ? 'No items in bag yet'
     : bundle.toolCount > 0
-      ? `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} · Founder Special (Free $49.00 Audit included)`
-      : `${bundle.auditCount} × Standalone Sheet & Quote Audit`;
+      ? `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'}${bundle.auditCount > 0 ? ` + ${bundle.auditCount} Audit` : ''}`
+      : `${bundle.auditCount} × Sheet & Quote Audit`;
 
   setNodeText('bagItemName', label);
-  setNodeText('bagSubtotal', fmtUSDCents(settlement.quoteTotalCents));
-  setNodeText('bagCredit', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSDCents(settlement.auditCreditAppliedCents)}` : '$0.00');
-  setNodeText('bagTotal', fmtUSDCents(settlement.netInvoiceCents));
+  setNodeText('bagSubtotal', fmtAccountingCents(bundle.rawGrandTotalCents));
+
+  const discRow = document.getElementById('bagMultiDiscountRow');
+  const discLabel = document.getElementById('bagMultiDiscountLabel');
+  const discVal = document.getElementById('bagMultiDiscount');
+  if (discRow && discVal) {
+    if (bundle.multiToolDiscountCents > 0) {
+      discRow.hidden = false;
+      if (discLabel) discLabel.textContent = `Multi-Tool Discount (${bundle.discountBps / 100}%)`;
+      discVal.textContent = `(${fmtAccountingCents(bundle.multiToolDiscountCents)})`;
+      discVal.className = 'yr-num-neg';
+    } else {
+      discRow.hidden = true;
+      discVal.textContent = '0.00';
+      discVal.className = 'yr-num-pos';
+    }
+  }
+
+  const bagCreditEl = document.getElementById('bagCredit');
+  if (bagCreditEl) {
+    if (settlement.auditCreditAppliedCents > 0) {
+      bagCreditEl.textContent = `(${fmtAccountingCents(settlement.auditCreditAppliedCents)})`;
+      bagCreditEl.className = 'yr-num-neg';
+    } else {
+      bagCreditEl.textContent = '0.00';
+      bagCreditEl.className = 'yr-num-pos';
+    }
+  }
+  setNodeText('bagTotal', fmtAccountingCents(settlement.netInvoiceCents));
 
   const submitBtn = document.getElementById('checkoutSubmitBtn');
   const statusEl = document.getElementById('checkoutStatus');
@@ -367,7 +395,8 @@ function bindListeners() {
       const name = checkoutName ? checkoutName.value.trim() : '';
       const email = checkoutEmail ? checkoutEmail.value.trim() : '';
       if (!bagState.items.length || !name || !isValidEmail(email)) return;
-      const totalText = document.getElementById('bagTotal')?.textContent || '$49.00';
+      const rawTotal = document.getElementById('bagTotal')?.textContent || '49.00';
+      const totalText = rawTotal.startsWith('$') ? rawTotal : `$${rawTotal}`;
       const statusEl = document.getElementById('checkoutStatus');
       if (statusEl) statusEl.classList.remove('is-error');
       setNodeText(
@@ -396,6 +425,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   renderFeaturedDirectoryLinks();
   bindListeners();
+  const applyCreditEl = document.getElementById('applyCredit');
+  if (applyCreditEl) {
+    applyCreditEl.checked = readPortalContext().auditCreditActive;
+  }
   renderBagDrawer();
   updateCheckoutSummary();
 

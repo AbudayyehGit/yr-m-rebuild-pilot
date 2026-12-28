@@ -2,6 +2,28 @@
 // AI_ENABLED = false | Strict Same-Origin CSP (zero innerHTML / zero inline styles)
 
 import { fmtUSDCents } from './dom-helpers.js';
+import { parseRawNumber, formatDisplayNumber } from './num-formatter.js';
+
+function getNumericAffixMeta(field) {
+  const lbl = String(field.label || '');
+  const stepStr = String(field.step || '');
+  const valStr = String(field.value || '');
+  const hasDollar = /\(\$|\$\//.test(lbl);
+  const hasPct = /\(%\)/.test(lbl);
+  let decimals = 0;
+  if (hasDollar) {
+    decimals = 2;
+  } else if (stepStr.includes('.')) {
+    decimals = stepStr.split('.')[1].length;
+  } else if (valStr.includes('.')) {
+    decimals = valStr.split('.')[1].length;
+  }
+  return {
+    prefix: hasDollar ? '$' : '',
+    suffix: !hasDollar && hasPct ? '%' : '',
+    decimals
+  };
+}
 
 function buildFieldControl(field, values, onChange) {
   const wrap = document.createElement('div');
@@ -28,20 +50,46 @@ function buildFieldControl(field, values, onChange) {
       values[field.key] = control.value;
       onChange();
     });
+    wrap.append(label, control);
   } else {
+    const meta = getNumericAffixMeta(field);
+    const rawNum = parseRawNumber(values[field.key]);
     control = document.createElement('input');
     control.id = id;
-    control.type = 'number';
-    if (field.step) control.step = field.step;
-    if (field.min !== undefined) control.min = String(field.min);
-    control.value = String(values[field.key]);
+    control.type = 'text';
+    control.inputMode = 'decimal';
+    control.className = 'yr-num-input';
+    control.dataset.decimals = String(meta.decimals);
+    control.dataset.cents = String(Math.round(rawNum * 100));
+    if (field.min !== undefined) control.dataset.min = String(field.min);
+    control.value = formatDisplayNumber(rawNum, meta.decimals);
     control.addEventListener('input', () => {
       values[field.key] = control.value;
       onChange();
     });
+
+    const affixWrap = document.createElement('div');
+    affixWrap.className = 'yr-input-affix';
+    if (meta.prefix) {
+      affixWrap.classList.add('yr-input-affix--prefix');
+      const pre = document.createElement('span');
+      pre.className = 'yr-input-affix__prefix';
+      pre.setAttribute('aria-hidden', 'true');
+      pre.textContent = meta.prefix;
+      affixWrap.appendChild(pre);
+    }
+    affixWrap.appendChild(control);
+    if (meta.suffix) {
+      affixWrap.classList.add('yr-input-affix--suffix');
+      const suf = document.createElement('span');
+      suf.className = 'yr-input-affix__suffix';
+      suf.setAttribute('aria-hidden', 'true');
+      suf.textContent = meta.suffix;
+      affixWrap.appendChild(suf);
+    }
+    wrap.append(label, affixWrap);
   }
 
-  wrap.append(label, control);
   return { wrap, control };
 }
 
@@ -62,7 +110,7 @@ function buildWorkOrderText(tool, engine, result) {
 
 /**
  * Creates a clean Pricing Menu card with Rank #, Tool Name, Tier badge,
- * Price ($199.00 / $149.00 / $129.00), "+ Free $49 Audit" callout,
+ * Price ($199.00 / $149.00 / $129.00), "$49 credit · +5% each add'l" callout,
  * single "Select Tool" action button, and optional expandable live preview.
  */
 export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggleBuild, initialExpanded = false }) {
@@ -85,7 +133,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   let lastResult = null;
   let firstControl = null;
 
-  // 1. Clean Pricing Menu Header: Rank #, Essential/Tier badges, Tool Name, Price, + Free $49 Audit, Select Tool
+  // 1. Clean Pricing Menu Header: Rank #, Essential/Tier badges, Tool Name, Price, +5% add'l tool callout, Select Tool
   const header = document.createElement('header');
   header.className = 'pkg-header';
 
@@ -126,7 +174,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
 
   const auditCallout = document.createElement('span');
   auditCallout.className = 'pkg-audit-callout';
-  auditCallout.textContent = '+ Free $49 Audit';
+  auditCallout.textContent = '+5% off each add’l tool';
 
   priceRow.append(priceEl, auditCallout);
 
