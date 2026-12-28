@@ -1,4 +1,4 @@
-import { createEmptyBag, addItemToBag } from '../core/core-engine.js';
+import { createEmptyBag, addItemToBag, computeBuildBundleSummary } from '../core/core-engine.js';
 import { fmtUSDCents } from './dom-helpers.js';
 
 export const BAG_STORAGE_KEY = 'yr_bag_v1';
@@ -21,7 +21,8 @@ export function loadBagState() {
           id: entry.id,
           name: entry.name,
           priceCents: entry.priceCents,
-          creditWindowDays: Number.isSafeInteger(entry.creditWindowDays) ? entry.creditWindowDays : 0
+          creditWindowDays: Number.isSafeInteger(entry.creditWindowDays) ? entry.creditWindowDays : 0,
+          kind: entry.kind === 'audit' ? 'audit' : 'tool'
         });
       }
     }
@@ -59,6 +60,8 @@ export function closeBagDrawer() {
 
 export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
   saveBagState(bagState);
+  const bundle = bagState.bundle || computeBuildBundleSummary(bagState.items);
+
   const trigger = document.getElementById('bagTriggerBtn');
   const badge = document.getElementById('bagCountBadge');
   if (badge) {
@@ -71,7 +74,46 @@ export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
 
   const subtotalEl = document.getElementById('yrBagDrawerSubtotal');
   if (subtotalEl) {
-    subtotalEl.textContent = formatBagUSD(bagState.subtotalCents);
+    subtotalEl.textContent = formatBagUSD(bundle.grandTotalCents);
+  }
+
+  const bundleHost = document.getElementById('yrBagBundleMeta');
+  if (bundleHost) {
+    if (bundle.toolCount === 0) {
+      bundleHost.hidden = true;
+      bundleHost.replaceChildren();
+    } else {
+      bundleHost.hidden = false;
+      const lines = [];
+      const rowTier = document.createElement('div');
+      rowTier.className = 'bag-row';
+      const kTier = document.createElement('span');
+      kTier.textContent = `Build Tier (${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'})`;
+      const vTier = document.createElement('span');
+      vTier.textContent = bundle.bundleLabel;
+      rowTier.append(kTier, vTier);
+      lines.push(rowTier);
+
+      if (bundle.savingsCents > 0) {
+        const rowSav = document.createElement('div');
+        rowSav.className = 'bag-row';
+        const kSav = document.createElement('span');
+        kSav.textContent = `Founding Sum (${formatBagUSD(bundle.rawToolsCents)})`;
+        const vSav = document.createElement('span');
+        vSav.textContent = `Save -${formatBagUSD(bundle.savingsCents)}`;
+        rowSav.append(kSav, vSav);
+        lines.push(rowSav);
+      }
+
+      if (bundle.nextTier) {
+        const hint = document.createElement('p');
+        hint.className = 'yr-bag-tier-hint';
+        hint.textContent = `Add ${bundle.nextTier.needed} more tool${bundle.nextTier.needed === 1 ? '' : 's'} for ${bundle.nextTier.label} (${formatBagUSD(bundle.nextTier.priceCents)}).`;
+        lines.push(hint);
+      }
+
+      bundleHost.replaceChildren(...lines);
+    }
   }
 
   const host = document.getElementById('yrBagItems');
@@ -80,7 +122,7 @@ export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
   if (bagState.items.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'yr-bag-empty';
-    empty.textContent = emptyMessage || 'Your bag is empty. Add the $39 72-hour Sheet & Quote Audit or a trade tool to get started.';
+    empty.textContent = emptyMessage || 'Your bag is empty. Check "Add to build" on any tool in the Catalog or add the $49 48-Hour Sheet & Quote Audit.';
     host.replaceChildren(empty);
     return;
   }
@@ -104,7 +146,8 @@ export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
 
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
-    removeBtn.className = 'btn btn-secondary yr-bag-remove';
+    removeBtn.setAttribute('data-btn', 'nav');
+    removeBtn.className = 'yr-bag-remove';
     removeBtn.textContent = 'Remove';
     removeBtn.addEventListener('click', () => {
       if (typeof onRemove === 'function') onRemove(item.id);

@@ -12,7 +12,9 @@ import {
 } from '../core/core-engine.js';
 import {
   TOOL_SINGLE_PRICE_CENTS,
-  TOOL_SHOP_PRICE_CENTS
+  TOOL_PACK_3_PRICE_CENTS,
+  TOOL_PACK_5_PRICE_CENTS,
+  TOOL_FULL_SUITE_PRICE_CENTS
 } from '../data/catalog-data.js';
 import {
   DEFAULT_TRADE_SCOPES,
@@ -41,8 +43,10 @@ const fmtUSD = fmtUSDCents;
 
 const PACKAGES = {
   audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false },
-  single: { id: 'pkg-single-tool', name: 'Single Trade Quote Tool', priceCents: TOOL_SINGLE_PRICE_CENTS, eligible: true },
-  shop: { id: 'cat-shop', name: 'Multi-Trade Shop Build', priceCents: TOOL_SHOP_PRICE_CENTS, eligible: true }
+  single: { id: 'pkg-single-tool', name: 'Single Founding Tool', priceCents: TOOL_SINGLE_PRICE_CENTS, eligible: true },
+  pack3: { id: 'pkg-3-tool', name: '3-Tool Pack', priceCents: TOOL_PACK_3_PRICE_CENTS, eligible: true },
+  pack5: { id: 'pkg-5-tool', name: '5-Tool Pack', priceCents: TOOL_PACK_5_PRICE_CENTS, eligible: true },
+  suite: { id: 'pkg-full-suite', name: 'Full 16-Tool Suite', priceCents: TOOL_FULL_SUITE_PRICE_CENTS, eligible: true }
 };
 
 const PORTAL_QUOTES = [
@@ -136,7 +140,7 @@ let activeFilter = portalContext.trade || 'all';
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Add the $39 72-hour Sheet & Quote Audit or an eligible package to get started.',
+    emptyMessage: 'Your bag is empty. Add the $49 48-Hour Sheet & Quote Audit or select tools inside the Catalog.',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
@@ -161,14 +165,15 @@ function closePdfModal() {
 
 function syncFilterButtons() {
   document.querySelectorAll('[data-portal-filter]').forEach((btn) => {
-    btn.classList.toggle('active', btn.getAttribute('data-portal-filter') === activeFilter);
+    const active = btn.getAttribute('data-portal-filter') === activeFilter;
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 }
 
 function renderContextStrip() {
   const tradeLabel = portalContext.trade === 'all' ? 'All Trades' : portalContext.trade;
   const scopeLabel = portalContext.quoteScope || DEFAULT_TRADE_SCOPES[portalContext.trade] || DEFAULT_TRADE_SCOPES.all;
-  const creditLabel = portalContext.auditCreditActive ? '$39.00 Eligible (30d Window)' : 'Not Applied';
+  const creditLabel = portalContext.auditCreditActive ? '$49.00 Eligible (30d Window)' : 'Not Applied';
   setNodeText('portalCtxTrade', tradeLabel);
   setNodeText('portalCtxScope', scopeLabel);
   setNodeText('portalCtxCredit', creditLabel);
@@ -217,7 +222,7 @@ function renderQuotes() {
     const actionTd = document.createElement('td');
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'btn btn-secondary btn-sm';
+    btn.setAttribute('data-btn', 'nav');
     btn.textContent = 'Preview PDF';
     btn.addEventListener('click', () => {
       if (totals) openPdfModal({ ...entry, scope: scopeText }, totals);
@@ -235,14 +240,14 @@ function renderQuotes() {
 function updateCreditChecker() {
   const select = document.getElementById('portalPackageSelect');
   const toggle = document.getElementById('portalWithin30Days');
-  const pkg = PACKAGES[select ? select.value : 'single'] || PACKAGES.single;
+  const pkg = PACKAGES[select ? select.value : 'pack3'] || PACKAGES.pack3;
   const applyCredit = Boolean(toggle && toggle.checked && pkg.eligible);
   const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, DEFAULT_AUDIT_PRICE_CENTS, applyCredit);
 
   setNodeText('portalQuoteTotal', fmtUSD(settlement.quoteTotalCents));
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
   setNodeText('portalNetInvoice', fmtUSD(settlement.netInvoiceCents));
-  setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Eligible · $39 Credit' : 'No Credit Applied');
+  setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Eligible · $49 Credit' : 'No Credit Applied');
 }
 
 function applyPortalContext(nextCtx, persist = false) {
@@ -283,12 +288,13 @@ function bindListeners() {
   if (portalAddPkgBtn) {
     portalAddPkgBtn.addEventListener('click', () => {
       const select = document.getElementById('portalPackageSelect');
-      const pkg = PACKAGES[select ? select.value : 'single'] || PACKAGES.single;
+      const pkg = PACKAGES[select ? select.value : 'pack3'] || PACKAGES.pack3;
       bagState = addItemToBag(bagState, {
         id: pkg.id,
         name: pkg.name,
         priceCents: pkg.priceCents,
-        creditWindowDays: pkg.id === AUDIT_ITEM.id ? AUDIT_ITEM.creditWindowDays : 0
+        creditWindowDays: pkg.id === AUDIT_ITEM.id ? AUDIT_ITEM.creditWindowDays : 0,
+        kind: pkg.id === AUDIT_ITEM.id ? 'audit' : 'tool'
       });
       renderBagDrawer();
       openBagDrawer();
@@ -358,7 +364,7 @@ function destroyPortalGateCard() {
 function setCanvasLockedState(locked) {
   const canvas = document.getElementById('yrPortalCanvas');
   if (!canvas) return;
-  canvas.hidden = false;
+  canvas.hidden = locked;
   canvas.classList.toggle('is-locked', locked);
   if (locked) {
     canvas.setAttribute('aria-hidden', 'true');

@@ -2,10 +2,6 @@ export function fmtUSDCents(cents) {
   return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
 
-export function fmtUSDDollars(dollars) {
-  return dollars.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-}
-
 export function setNodeText(id, text) {
   const el = document.getElementById(id);
   if (el) el.textContent = text;
@@ -15,18 +11,38 @@ export function closeMobileMenu() {
   const menu = document.getElementById('yrMobileMenu');
   const toggle = document.getElementById('navMenuToggle');
   if (menu) menu.hidden = true;
-  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-pressed', 'false');
+  }
 }
 
 export function bindMobileMenuToggle() {
   const navMenuToggle = document.getElementById('navMenuToggle');
-  if (!navMenuToggle) return;
-  navMenuToggle.addEventListener('click', () => {
-    const menu = document.getElementById('yrMobileMenu');
-    if (!menu) return;
+  const menu = document.getElementById('yrMobileMenu');
+  if (!navMenuToggle || !menu) return;
+
+  navMenuToggle.addEventListener('click', (event) => {
+    event.stopPropagation();
     const shouldOpen = menu.hidden;
     menu.hidden = !shouldOpen;
     navMenuToggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    navMenuToggle.setAttribute('aria-pressed', shouldOpen ? 'true' : 'false');
+  });
+
+  // Close mobile overlay drawer on outside click
+  document.addEventListener('click', (event) => {
+    if (menu.hidden) return;
+    if (menu.contains(event.target) || navMenuToggle.contains(event.target)) return;
+    closeMobileMenu();
+  });
+
+  // Close mobile overlay drawer on Escape
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !menu.hidden) {
+      closeMobileMenu();
+      navMenuToggle.focus({ preventScroll: true });
+    }
   });
 }
 

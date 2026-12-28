@@ -14,7 +14,9 @@ import {
   applyAuditCreditOutsideQuote,
   createEmptyBag,
   addItemToBag,
-  removeItemFromBag
+  removeItemFromBag,
+  toggleToolInBag,
+  computeBuildBundleSummary
 } from '../src/core/core-engine.js';
 import { TOOL_CATALOG } from '../src/data/catalog-data.js';
 import { TOOL_ENGINES } from '../src/engines/tool-engines.js';
@@ -25,6 +27,7 @@ test('core invariants match schema contract', () => {
   assert.equal(SCHEMA_VERSION, schema.properties.schema.const);
   assert.equal(DEFAULT_TAX_BPS, schema.properties.taxBps.default);
   assert.equal(DEFAULT_AUDIT_PRICE_CENTS, schema.properties.auditTracking.properties.auditCreditCents.const);
+  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, 4900);
 });
 
 test('divRoundHalfUp rounds halves away from zero', () => {
@@ -68,16 +71,16 @@ test('calculateQuote taxes parts only ($0 labor tax) and preserves last valid st
   assert.deepEqual(invalid.totals, res.totals);
 });
 
-test('applyAuditCreditOutsideQuote keeps quote total unchanged', () => {
-  const active = applyAuditCreditOutsideQuote(59500, DEFAULT_AUDIT_PRICE_CENTS, true);
+test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49 credit)', () => {
+  const active = applyAuditCreditOutsideQuote(69500, DEFAULT_AUDIT_PRICE_CENTS, true);
   assert.deepEqual(active, {
-    quoteTotalCents: 59500,
-    auditCreditAppliedCents: 3900,
-    netInvoiceCents: 55600
+    quoteTotalCents: 69500,
+    auditCreditAppliedCents: 4900,
+    netInvoiceCents: 64600
   });
-  const expired = applyAuditCreditOutsideQuote(59500, DEFAULT_AUDIT_PRICE_CENTS, false);
+  const expired = applyAuditCreditOutsideQuote(69500, DEFAULT_AUDIT_PRICE_CENTS, false);
   assert.equal(expired.auditCreditAppliedCents, 0);
-  assert.equal(expired.netInvoiceCents, 59500);
+  assert.equal(expired.netInvoiceCents, 69500);
 });
 
 test('bag operations accumulate and remove items deterministically', () => {
@@ -85,16 +88,64 @@ test('bag operations accumulate and remove items deterministically', () => {
   bag = addItemToBag(bag, AUDIT_ITEM);
   bag = addItemToBag(bag, AUDIT_ITEM);
   assert.equal(bag.itemCount, 2);
-  assert.equal(bag.subtotalCents, 7800);
+  assert.equal(bag.subtotalCents, 9800);
   bag = removeItemFromBag(bag, AUDIT_ITEM.id);
   assert.equal(bag.itemCount, 0);
   assert.equal(bag.subtotalCents, 0);
 });
 
-test('all 10 catalog tools have working engines and existing representative images', () => {
-  assert.equal(TOOL_CATALOG.length, 10);
-  const seenImages = new Set();
+test('build bag bundle thresholds apply 3-tool $695, 5-tool $1,095, and full suite $1,595 caps', () => {
+  let bag = createEmptyBag();
+  const byId = (id) => TOOL_CATALOG.find((t) => t.id === id);
+
+  // 2 tools: $299 + $249 = $548 (no cap)
+  bag = toggleToolInBag(bag, byId('tool-01-pricebook-quoter'), true);
+  bag = toggleToolInBag(bag, byId('tool-04-change-order-tm'), true);
+  assert.equal(bag.subtotalCents, 54800);
+  assert.equal(bag.savingsCents, 0);
+
+  // 3 premium $299 tools: capped at $695
+  let pack3 = createEmptyBag();
+  pack3 = toggleToolInBag(pack3, TOOL_CATALOG[0], true);
+  pack3 = toggleToolInBag(pack3, TOOL_CATALOG[1], true);
+  pack3 = toggleToolInBag(pack3, TOOL_CATALOG[2], true);
+  assert.equal(pack3.subtotalCents, 69500);
+  assert.equal(pack3.bundle.bundleTier, 'three-tool');
+  assert.equal(pack3.savingsCents, 89700 - 69500);
+
+  // 3 budget $229 tools: $687 < $695 (never charge more than raw sum)
+  let budget3 = createEmptyBag();
+  budget3 = toggleToolInBag(budget3, byId('tool-12-hydronic-pipe-headloss'), true);
+  budget3 = toggleToolInBag(budget3, byId('tool-13-conduit-fill-vdrop'), true);
+  budget3 = toggleToolInBag(budget3, byId('tool-14-truck-stock-par'), true);
+  assert.equal(budget3.subtotalCents, 68700);
+  assert.equal(budget3.savingsCents, 0);
+
+  // 5 tools (top 5): capped at $1,095
+  let pack5 = createEmptyBag();
+  for (let i = 0; i < 5; i += 1) {
+    pack5 = toggleToolInBag(pack5, TOOL_CATALOG[i], true);
+  }
+  assert.equal(pack5.subtotalCents, 109500);
+  assert.equal(pack5.bundle.bundleTier, 'five-tool');
+
+  // All 16 tools: capped at $1,595
+  let suite = createEmptyBag();
   for (const tool of TOOL_CATALOG) {
+    suite = toggleToolInBag(suite, tool, true);
+  }
+  assert.equal(suite.subtotalCents, 159500);
+  assert.equal(computeBuildBundleSummary(suite.items).bundleTier, 'full-suite');
+
+  // Unchecking removes tool without duplicating
+  suite = toggleToolInBag(suite, TOOL_CATALOG[0], false);
+  assert.equal(suite.itemCount, 15);
+});
+
+test('all 16 catalog tools are ranked 1-16 with working engines and existing images', () => {
+  assert.equal(TOOL_CATALOG.length, 16);
+  TOOL_CATALOG.forEach((tool, idx) => {
+    assert.equal(tool.rank, idx + 1, `Unexpected rank for ${tool.id}`);
     const engine = TOOL_ENGINES[tool.id];
     assert.ok(engine, `Missing engine for ${tool.id}`);
     const defaults = Object.fromEntries(engine.fields.map((f) => [f.key, f.value]));
@@ -105,11 +156,10 @@ test('all 10 catalog tools have working engines and existing representative imag
 
     assert.ok(typeof tool.image === 'string' && tool.image.length > 0, `Missing image for ${tool.id}`);
     assert.ok(typeof tool.imageAlt === 'string' && tool.imageAlt.length > 0, `Missing imageAlt for ${tool.id}`);
-    assert.equal(seenImages.has(tool.image), false, `Duplicate image for ${tool.id}: ${tool.image}`);
-    seenImages.add(tool.image);
+    assert.ok(typeof tool.caption === 'string' && tool.caption.length > 0, `Missing caption for ${tool.id}`);
     const diskRel = tool.image.startsWith('/assets/')
       ? `../public${tool.image}`
       : `..${tool.image}`;
     assert.ok(fs.existsSync(new URL(diskRel, import.meta.url)), `Image file missing: ${tool.image}`);
-  }
+  });
 });

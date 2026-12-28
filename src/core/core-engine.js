@@ -4,8 +4,16 @@
 export const AI_ENABLED = false;
 export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
-export const DEFAULT_AUDIT_PRICE_CENTS = 3900; // $39.00
+export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
 export const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
+export const BUNDLE_PRICING = Object.freeze({
+  threeToolCount: 3,
+  threeToolCents: 69500, // $695.00
+  fiveToolCount: 5,
+  fiveToolCents: 109500, // $1,095.00
+  fullSuiteCount: 16,
+  fullSuiteCents: 159500 // $1,595.00
+});
 
 export function assertSafeInt(value, label) {
   if (!Number.isSafeInteger(value)) {
@@ -109,7 +117,7 @@ export function calculateQuote(state, lastValidState = null) {
   return { ok: true, error: null, state: nextState, totals };
 }
 
-// $39 Audit Credit is strictly tracked outside quote/tax math
+// $49 Audit Credit is strictly tracked outside quote/tax math
 export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFAULT_AUDIT_PRICE_CENTS, isWithin30Days = false) {
   assertSafeInt(totalCents, "totalCents");
   assertSafeInt(auditCreditCents, "auditCreditCents");
@@ -122,26 +130,130 @@ export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFA
 }
 
 export const AUDIT_ITEM = Object.freeze({
-  id: "audit-sheet-quote-39",
-  name: "72h Sheet & Quote Audit",
+  id: "audit-sheet-quote-49",
+  name: "48-Hour Sheet & Quote Audit",
   priceCents: DEFAULT_AUDIT_PRICE_CENTS,
-  creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS
+  creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS,
+  kind: "audit"
 });
+
+export function isAuditBagItem(entry) {
+  return Boolean(entry && (entry.id === AUDIT_ITEM.id || entry.id === "audit-sheet-quote-39" || entry.kind === "audit"));
+}
+
+export function computeBuildBundleSummary(items = []) {
+  const safeItems = Array.isArray(items) ? items : [];
+  const toolPrices = [];
+  let auditCents = 0;
+  let auditCount = 0;
+
+  for (const entry of safeItems) {
+    if (!entry) continue;
+    assertSafeInt(entry.quantity, "item.quantity");
+    assertSafeInt(entry.priceCents, "item.priceCents");
+    if (isAuditBagItem(entry)) {
+      auditCount += entry.quantity;
+      auditCents += entry.priceCents * entry.quantity;
+    } else {
+      for (let i = 0; i < entry.quantity; i += 1) {
+        toolPrices.push(entry.priceCents);
+      }
+    }
+  }
+
+  toolPrices.sort((a, b) => b - a);
+  const toolCount = toolPrices.length;
+  const rawToolsCents = toolPrices.reduce((acc, p) => acc + p, 0);
+
+  let bundleTier = "none";
+  let bundleLabel = "Individual Founding Pricing";
+  let toolsFinalCents = rawToolsCents;
+
+  if (toolCount >= BUNDLE_PRICING.fullSuiteCount) {
+    bundleTier = "full-suite";
+    bundleLabel = "Full Suite (16 Tools)";
+    toolsFinalCents = Math.min(rawToolsCents, BUNDLE_PRICING.fullSuiteCents);
+  } else if (toolCount >= BUNDLE_PRICING.fiveToolCount) {
+    const remainingSum = toolPrices.slice(BUNDLE_PRICING.fiveToolCount).reduce((acc, p) => acc + p, 0);
+    const fivePlusCap = Math.min(BUNDLE_PRICING.fiveToolCents + remainingSum, BUNDLE_PRICING.fullSuiteCents);
+    if (fivePlusCap < rawToolsCents || toolCount === BUNDLE_PRICING.fiveToolCount) {
+      bundleTier = fivePlusCap === BUNDLE_PRICING.fullSuiteCents ? "full-suite" : "five-tool";
+      bundleLabel = bundleTier === "full-suite"
+        ? "Full Suite Cap ($1,595)"
+        : (toolCount === BUNDLE_PRICING.fiveToolCount ? "5-Tool Pack ($1,095)" : `5-Tool Pack + ${toolCount - 5}`);
+      toolsFinalCents = Math.min(rawToolsCents, fivePlusCap);
+    }
+  } else if (toolCount >= BUNDLE_PRICING.threeToolCount) {
+    const remainingSum = toolPrices.slice(BUNDLE_PRICING.threeToolCount).reduce((acc, p) => acc + p, 0);
+    const threePlusCap = BUNDLE_PRICING.threeToolCents + remainingSum;
+    bundleTier = "three-tool";
+    bundleLabel = toolCount === BUNDLE_PRICING.threeToolCount ? "3-Tool Pack ($695)" : `3-Tool Pack + ${toolCount - 3}`;
+    toolsFinalCents = Math.min(rawToolsCents, threePlusCap);
+  }
+
+  const savingsCents = Math.max(0, rawToolsCents - toolsFinalCents);
+  const grandTotalCents = toolsFinalCents + auditCents;
+
+  let nextTier = null;
+  if (toolCount < BUNDLE_PRICING.threeToolCount) {
+    nextTier = {
+      label: "3-Tool Pack",
+      targetCount: BUNDLE_PRICING.threeToolCount,
+      needed: BUNDLE_PRICING.threeToolCount - toolCount,
+      priceCents: BUNDLE_PRICING.threeToolCents
+    };
+  } else if (toolCount < BUNDLE_PRICING.fiveToolCount) {
+    nextTier = {
+      label: "5-Tool Pack",
+      targetCount: BUNDLE_PRICING.fiveToolCount,
+      needed: BUNDLE_PRICING.fiveToolCount - toolCount,
+      priceCents: BUNDLE_PRICING.fiveToolCents
+    };
+  } else if (toolCount < BUNDLE_PRICING.fullSuiteCount) {
+    nextTier = {
+      label: "Full Suite (16 Tools)",
+      targetCount: BUNDLE_PRICING.fullSuiteCount,
+      needed: BUNDLE_PRICING.fullSuiteCount - toolCount,
+      priceCents: BUNDLE_PRICING.fullSuiteCents
+    };
+  }
+
+  return {
+    toolCount,
+    auditCount,
+    auditCents,
+    rawToolsCents,
+    toolsFinalCents,
+    savingsCents,
+    grandTotalCents,
+    bundleTier,
+    bundleLabel,
+    nextTier
+  };
+}
 
 function summarizeBagItems(items) {
   let itemCount = 0;
-  let subtotalCents = 0;
+  let rawSubtotalCents = 0;
   for (const entry of items) {
     assertSafeInt(entry.quantity, "item.quantity");
     assertSafeInt(entry.priceCents, "item.priceCents");
     itemCount += entry.quantity;
-    subtotalCents += entry.priceCents * entry.quantity;
+    rawSubtotalCents += entry.priceCents * entry.quantity;
   }
-  return { items, itemCount, subtotalCents };
+  const bundle = computeBuildBundleSummary(items);
+  return {
+    items,
+    itemCount,
+    rawSubtotalCents,
+    subtotalCents: bundle.grandTotalCents,
+    savingsCents: bundle.savingsCents,
+    bundle
+  };
 }
 
 export function createEmptyBag() {
-  return { items: [], itemCount: 0, subtotalCents: 0 };
+  return summarizeBagItems([]);
 }
 
 export function addItemToBag(bag, item) {
@@ -170,10 +282,39 @@ export function addItemToBag(bag, item) {
         name: item.name,
         priceCents: item.priceCents,
         creditWindowDays: Number.isSafeInteger(item.creditWindowDays) ? item.creditWindowDays : 0,
+        kind: item.kind === "audit" ? "audit" : "tool",
         quantity: 1
       }
     ];
   return summarizeBagItems(nextItems);
+}
+
+export function toggleToolInBag(bag, tool, shouldInclude) {
+  const baseItems = bag && Array.isArray(bag.items) ? bag.items : [];
+  if (!tool || typeof tool.id !== "string" || tool.id.length === 0) {
+    throw new Error("Tool must include a valid id.");
+  }
+  if (!shouldInclude) {
+    return removeItemFromBag(bag, tool.id);
+  }
+  const existing = baseItems.find((entry) => entry.id === tool.id);
+  if (existing) {
+    const nextItems = baseItems.map((entry) => (
+      entry.id === tool.id ? { ...entry, quantity: 1 } : { ...entry }
+    ));
+    return summarizeBagItems(nextItems);
+  }
+  const priceCents = Number.isSafeInteger(tool.foundingPriceCents)
+    ? tool.foundingPriceCents
+    : tool.priceCents;
+  const name = tool.name || tool.title;
+  return addItemToBag(bag, {
+    id: tool.id,
+    name,
+    priceCents,
+    creditWindowDays: 0,
+    kind: "tool"
+  });
 }
 
 export function removeItemFromBag(bag, itemId) {

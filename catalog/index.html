@@ -3,98 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>10-Tool Trade Catalog — YouRadius.com</title>
-  <meta name="description" content="Compact shop-office catalog of 10 calculation, logistics, and operations browser tools divided by trade: HVAC, Electrical, Plumbing, and Logistics &amp; Ops." />
-  <meta property="og:title" content="10-Tool Trade Catalog — YouRadius.com" />
-  <meta property="og:description" content="10 deterministic trade calculation, logistics, and operations tools divided by HVAC, Electrical, Plumbing, and Shop Ops." />
+  <title>16-Tool Trade Catalog — YouRadius.com</title>
+  <meta name="description" content="All 16 YouRadius.com deterministic browser tools in one catalog: Core 10 utilities ($229–$299), 6 Custom &amp; LA modules, and 3/5/16-tool packs." />
+  <meta property="og:title" content="16-Tool Trade Catalog — YouRadius.com" />
+  <meta property="og:description" content="Try all 16 deterministic trade tools inside the catalog. Build packs: 3-Tool $695, 5-Tool $1,095, Full Suite $1,595. $49 48-Hour Sheet &amp; Quote Audit." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://youradius.com/catalog" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="color-scheme" content="light only" />
-  <meta name="theme-color" content="#E4E1D6" />
+  <meta name="theme-color" content="#F5F2EB" />
   <link rel="canonical" href="https://youradius.com/catalog" />
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/primitives.css" />
 </head>
 <body>
-  <nav id="yrActionBar" class="yr-nav" aria-label="Primary">
-    <ul class="yr-nav-list">
-      <li><a href="/" class="yr-home-link" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M9.5 20v-5.5h5V20" /></svg></a></li>
-      <li class="yr-nav-secondary"><a href="/catalog" aria-current="page">Catalog</a></li>
-      <li class="yr-nav-secondary"><a href="/la">LA</a></li>
-      <li class="yr-nav-secondary"><a href="/hvac">HVAC</a></li>
-      <li class="yr-nav-secondary"><a href="/electrical">Electrical</a></li>
-      <li class="yr-nav-secondary"><a href="/plumbing">Plumbing</a></li>
-    </ul>
-    <a href="/" class="yr-nav-logo" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_b81a6b0c.png" alt="YouRadius.com" width="144" height="48" class="yr-nav-logo-img" /></a>
-    <div class="yr-nav-controls">
-      <a href="/portal" class="yr-account-link" aria-label="My Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg></a>
-      <button type="button" id="navMenuToggle" class="yr-nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="yrMobileMenu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
-      </button>
-      <button type="button" id="bagTriggerBtn" class="yr-bag-trigger" aria-label="Bag (0)" aria-expanded="false" aria-controls="yrBagDrawer">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
-        <span id="bagCountBadge" class="yr-bag-badge" hidden>0</span>
-      </button>
+  <header class="yr-site-header">
+    <nav id="yrActionBar" class="yr-nav" aria-label="Primary">
+      <ul class="yr-nav-list">
+        <li><a href="/" class="yr-home-link" data-btn="tab" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M9.5 20v-5.5h5V20" /></svg></a></li>
+        <li class="yr-nav-secondary"><a href="/catalog" data-btn="tab" aria-current="page">Catalog</a></li>
+        <li class="yr-nav-secondary"><a href="/la" data-btn="tab">LA</a></li>
+        <li class="yr-nav-secondary"><a href="/hvac" data-btn="tab">HVAC</a></li>
+        <li class="yr-nav-secondary"><a href="/electrical" data-btn="tab">Electrical</a></li>
+        <li class="yr-nav-secondary"><a href="/plumbing" data-btn="tab">Plumbing</a></li>
+      </ul>
+      <a href="/" class="yr-nav-logo" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_b81a6b0c.png" alt="YouRadius.com" width="144" height="48" class="yr-nav-logo-img" /></a>
+      <div class="yr-nav-controls">
+        <a href="/portal" class="yr-account-link" data-btn="nav" aria-label="My Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg></a>
+        <button type="button" id="navMenuToggle" class="yr-nav-toggle" data-btn="nav" aria-label="Menu" aria-expanded="false" aria-pressed="false" aria-controls="yrMobileMenu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+        </button>
+        <button type="button" id="bagTriggerBtn" class="yr-bag-trigger" data-btn="cta" aria-label="Bag (0)" aria-expanded="false" aria-controls="yrBagDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+          <span id="bagCountBadge" class="yr-bag-badge" hidden>0</span>
+        </button>
+      </div>
+    </nav>
+    <div id="yrMobileMenu" class="yr-mobile-menu" role="navigation" aria-label="More routes" hidden>
+      <a href="/" data-btn="tab">Home</a>
+      <a href="/catalog" data-btn="tab" aria-current="page">Catalog</a>
+      <a href="/la" data-btn="tab">LA</a>
+      <a href="/hvac" data-btn="tab">HVAC</a>
+      <a href="/electrical" data-btn="tab">Electrical</a>
+      <a href="/plumbing" data-btn="tab">Plumbing</a>
+      <a href="/portal" data-btn="nav">Account</a>
     </div>
-  </nav>
-  <div id="yrMobileMenu" class="yr-mobile-menu" role="navigation" aria-label="More routes" hidden>
-    <a href="/catalog" aria-current="page">Catalog</a>
-    <a href="/la">LA</a>
-    <a href="/hvac">HVAC</a>
-    <a href="/electrical">Electrical</a>
-    <a href="/plumbing">Plumbing</a>
-  </div>
+  </header>
+
   <div class="stage-wrapper">
     <main id="yrCatalogCanvas" class="yr-canvas">
-
       <section class="panel catalog-hero-strip">
         <div class="catalog-hero-copy">
-          <div class="sec-tag">Shop Tool Rack · 10 Live Deterministic Browser Tools</div>
-          <h1>Trade-divided calculation, logistics &amp; operations workbench.</h1>
-          <p>All 10 tools are live and runnable in-browser across HVAC, Electrical, Plumbing, and Shop Ops — flat fee once, printable work-order sheets, zero per-seat SaaS rent.</p>
-          <div class="cta-row"><button type="button" class="btn btn-primary" data-add-audit="1">Start $39 Sheet Audit</button></div>
-        </div>
-        <div class="catalog-hero-media">
-          <img src="/assets/aistudio/materials-tools_826a8d1b.jpg" alt="Graph-paper clipboard, brass ball valve, copper elbows, clamp meter, and tape measure on a wooden shop desk" class="catalog-hero-media-img" decoding="async" />
-        </div>
-      </section>
-
-      <section class="field-photo-strip" aria-label="Trade reference gallery">
-        <figure class="field-plate">
-          <div class="field-plate-frame"><img src="/assets/aistudio/hvac-unit_b3d0996a.jpg" alt="Technician servicing a rooftop HVAC unit with manifold gauges overlooking Los Angeles" class="field-plate-img" loading="lazy" decoding="async" /></div>
-          <figcaption class="field-plate-cap"><span>Manual J, Heat Pump &amp; Static</span><span class="field-plate-tag">HVAC · 3</span></figcaption>
-        </figure>
-        <figure class="field-plate">
-          <div class="field-plate-frame"><img src="/assets/aistudio/electrical-panel_be12eb7e.jpg" alt="Open 200A main electrical breaker panel with digital clamp meter in a shop" class="field-plate-img" loading="lazy" decoding="async" /></div>
-          <figcaption class="field-plate-cap"><span>200A Load, EV &amp; Conduit Fill</span><span class="field-plate-tag">ELEC · 3</span></figcaption>
-        </figure>
-        <figure class="field-plate">
-          <div class="field-plate-frame"><img src="/assets/aistudio/plumbing-copper_38da8156.jpg" alt="Tankless water heater with copper manifold piping and pipe wrench on wood workbench" class="field-plate-img" loading="lazy" decoding="async" /></div>
-          <figcaption class="field-plate-cap"><span>PEX Repipe &amp; Tankless Gas</span><span class="field-plate-tag">PLUMB · 2</span></figcaption>
-        </figure>
-      </section>
-
-      <section class="panel filter-section clipboard-panel" aria-label="Tool catalog filter">
-        <div class="filter-bar">
-          <span class="sec-tag" id="catalogCountOut">10 live</span>
-          <div class="filter-pills" role="tablist" aria-label="Filter tools by trade">
-            <button type="button" class="filter-pill active" data-cat-filter="all" role="tab" aria-selected="true">All (10)</button>
-            <button type="button" class="filter-pill" data-cat-filter="HVAC" role="tab" aria-selected="false">HVAC (3)</button>
-            <button type="button" class="filter-pill" data-cat-filter="Electrical" role="tab" aria-selected="false">Electrical (3)</button>
-            <button type="button" class="filter-pill" data-cat-filter="Plumbing" role="tab" aria-selected="false">Plumbing (2)</button>
-            <button type="button" class="filter-pill" data-cat-filter="Ops" role="tab" aria-selected="false">Logistics &amp; Ops (2)</button>
+          <div class="sec-tag">Single Live Tool Catalog · All 16 Deterministic Tools</div>
+          <h1>Unwrap and test any of our 16 trade tools right here.</h1>
+          <p>Every standalone utility and Custom/LA module lives inside this catalog. Founding prices run $229–$299 individually, with automatic bundle caps: <strong>3-Tool $695</strong>, <strong>5-Tool $1,095</strong>, or <strong>Full Suite $1,595</strong>.</p>
+          <p class="hero-audit-callout">$49 48-Hour Sheet &amp; Quote Audit (100% credited toward any tool or pack within 30 days).</p>
+          <div class="cta-row">
+            <button type="button" data-btn="cta" data-add-audit="1">Start $49 Audit</button>
+            <a href="/portal" data-btn="nav">Open Portal</a>
           </div>
         </div>
-        <div class="catalog-view-row">
-          <span class="catalog-sort-note">Order:</span>
-          <button type="button" class="filter-pill active" data-cat-sort="demand" aria-pressed="true">Demand: High → Low</button>
-          <button type="button" class="filter-pill" data-cat-sort="trade" aria-pressed="false">Group by Trade</button>
-        </div>
-        <div id="tradeShelvesHost" class="trade-shelves"></div>
+        <figure class="catalog-hero-figure">
+          <img src="/assets/aistudio/materials-tools_826a8d1b.jpg" alt="Graph-paper clipboard, brass ball valve, copper elbows, clamp meter, and tape measure on a wooden shop desk" class="catalog-hero-media-img" decoding="async" />
+          <figcaption class="catalog-hero-cap">Shop desk takeoff &amp; rate sheet audit</figcaption>
+        </figure>
       </section>
 
-      <p class="yr-footnote">Sample PDF includes itemized parts, installation labor, 9.50% LA tax, and Good/Better/Best scope (72-hour audit turnaround). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+      <section id="buildSummaryBar" class="panel build-summary-bar" aria-label="Build pack summary" aria-live="polite">
+        <div class="build-summary-info">
+          <strong id="buildCountLabel">0 tools in build</strong>
+          <span id="buildTierLabel">Individual founding prices $229–$299 · Auto packs: 3-Tool $695 · 5-Tool $1,095 · Full Suite $1,595</span>
+        </div>
+        <div class="build-summary-right">
+          <div class="build-summary-totals">
+            <span id="buildFoundingSum" class="build-sum-raw"></span>
+            <strong id="buildTotalPrice" class="build-sum-final">$0.00</strong>
+          </div>
+          <button type="button" id="openBuildBagBtn" data-btn="cta">View Build Bag</button>
+        </div>
+      </section>
+
+      <section class="panel filter-section" aria-label="All 16 tools catalog">
+        <div class="filter-bar">
+          <span class="sec-tag" id="catalogCountOut">Showing 16 of 16 Tools · Ranked 1–16</span>
+          <div class="filter-pills" id="catalogFilterBar" role="group" aria-label="Filter catalog tools"></div>
+        </div>
+        <div id="tradeShelvesHost" class="pkg-grid"></div>
+      </section>
+
+      <p class="yr-footnote">$49 48-Hour Sheet &amp; Quote Audit (100% credited toward any tool or pack within 30 days). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
 
       <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
@@ -106,16 +103,16 @@
           <div>
             <h4>Build Packages</h4>
             <ul>
-              <li class="footer-pkg-row"><span>72h Sheet Audit</span><span class="footer-pkg-price">$39</span></li>
-              <li class="footer-pkg-row"><span>Single Tool</span><span class="footer-pkg-price">$595</span></li>
-              <li class="footer-pkg-row"><span>Shop Build</span><span class="footer-pkg-price">$1,195</span></li>
+              <li class="footer-pkg-row"><span>48h Sheet Audit</span><span class="footer-pkg-price">$49</span></li>
+              <li class="footer-pkg-row"><span>Single Tool</span><span class="footer-pkg-price">$229–$299</span></li>
+              <li class="footer-pkg-row"><span>3-Tool / 5-Tool Pack</span><span class="footer-pkg-price">$695 / $1,095</span></li>
+              <li class="footer-pkg-row"><span>Full Suite (16)</span><span class="footer-pkg-price">$1,595</span></li>
             </ul>
           </div>
           <div>
             <h4>Platform</h4>
             <ul>
-              <li><a href="/catalog" class="footer-link">Featured + 10-Tool Catalog</a></li>
-              <li><a href="/#sec-calc" class="footer-link">Live Calculator</a></li>
+              <li><a href="/catalog" class="footer-link">16-Tool Catalog</a></li>
               <li><a href="/portal" class="footer-link">Client Portal</a></li>
             </ul>
           </div>
@@ -146,66 +143,20 @@
     </main>
   </div>
 
-  <div id="toolSpecModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="specModalTitle">
-    <div class="modal-card shop-bench-modal invoice-sheet">
-      <div class="invoice-letterhead">
-        <div>
-          <div id="specModalEyebrow" class="sec-tag">Shop Workbench</div>
-          <h3 id="specModalTitle">Tool Title</h3>
-        </div>
-        <span id="benchStamp" class="shop-stamp is-verified">LIVE TOOL</span>
-      </div>
-      <p id="specModalSummary" class="spec-summary"></p>
-
-      <div class="calc-box bench-chassis" aria-label="Interactive tool calculator">
-        <div class="calc-header">
-          <span id="benchDocNo">DOC · YR-TOOL</span>
-          <span id="benchModeTag" class="margin-badge">Exact Math · Local</span>
-        </div>
-        <div class="lcd-readout" aria-live="polite">
-          <div id="benchRowsHost" class="bench-lcd-rows"></div>
-          <div class="lcd-row lcd-total">
-            <span id="benchTotalLabel">Output</span>
-            <span id="benchTotalValue">$0.00</span>
-          </div>
-        </div>
-        <div id="benchInputsHost" class="calc-inputs"></div>
-        <p id="benchFormulaNote" class="calc-formula-note"></p>
-      </div>
-
-      <div class="report-paper-box">
-        <div class="report-paper-head">
-          <span>Work-Order Summary</span>
-          <span id="benchReportMeta">YouRadius.com</span>
-        </div>
-        <div class="bag-row"><span>Package Rate</span><span id="specModalPrice">$595.00</span></div>
-        <div class="bag-row"><span>Turnaround</span><span id="specModalTurnaround">5 bus. days</span></div>
-      </div>
-
-      <div id="benchActionNote" class="yr-inline-note" aria-live="polite"></div>
-      <div class="cta-row">
-        <button type="button" id="specAddToolBtn" class="btn btn-primary">Add Tool to Bag</button>
-        <button type="button" id="benchCopyBtn" class="btn btn-secondary">Copy Sheet</button>
-        <button type="button" id="benchPrintBtn" class="btn btn-secondary">Print Sheet</button>
-        <button type="button" id="specAddAuditBtn" class="btn btn-secondary">$39 Audit First</button>
-        <button type="button" id="specCloseBtn" class="btn btn-secondary">Close</button>
-      </div>
-    </div>
-  </div>
-
   <div id="yrBagBackdrop" class="yr-bag-backdrop" hidden></div>
   <aside id="yrBagDrawer" class="yr-bag-drawer" role="dialog" aria-modal="true" aria-labelledby="yrBagTitle" hidden>
     <div class="yr-bag-header">
-      <h2 id="yrBagTitle">Your Bag</h2>
-      <button type="button" id="bagCloseBtn" class="btn btn-secondary btn-sm">Close</button>
+      <h2 id="yrBagTitle">Build Bag</h2>
+      <button type="button" id="bagCloseBtn" data-btn="nav">Close</button>
     </div>
     <div id="yrBagItems" class="yr-bag-items"></div>
     <div class="yr-bag-footer">
-      <div class="bag-row total"><span>Subtotal</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
-      <div class="yr-bag-note">100% 30-day $39 audit credit applies only to eligible standalone Calc/LogOps tools or toolboxes (evaluated outside quote/tax math).</div>
+      <div id="yrBagBundleMeta" class="yr-bag-bundle-meta" hidden></div>
+      <div class="bag-row total"><span>Build Total</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
+      <div class="yr-bag-note">$49 48-Hour Sheet &amp; Quote Audit (100% credited toward any tool or pack within 30 days). Credit evaluated outside quote/tax math.</div>
       <div class="cta-row">
-        <button type="button" id="bagResetBtn" class="btn btn-secondary">Reset Bag</button>
-        <a href="/#sec-bag" id="bagCheckoutLink" class="btn btn-primary">Go to Checkout</a>
+        <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
+        <a href="/#sec-bag" id="bagCheckoutLink" data-btn="cta">Go to Checkout</a>
       </div>
     </div>
   </aside>

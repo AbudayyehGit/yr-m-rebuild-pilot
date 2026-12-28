@@ -191,7 +191,7 @@ export function buildAuthGateCard({
 
   const demoBanner = document.createElement('div');
   demoBanner.className = 'demo-preview-banner';
-  demoBanner.textContent = 'DEMO PREVIEW · Live SSOT Portal Behind Scrim';
+  demoBanner.textContent = 'DEMO PREVIEW · Client Portal Sign-In';
 
   const card = document.createElement('div');
   card.className = 'modal-card auth-gate-card';
@@ -284,7 +284,7 @@ export function buildAuthGateCard({
   creditCheck.id = 'authCreditCheck';
   creditCheck.checked = Boolean(seedCtx.auditCreditActive);
   const creditText = document.createElement('span');
-  creditText.textContent = 'Apply 30-day $39 audit credit in portal preview.';
+  creditText.textContent = 'Apply 30-day $49 audit credit in portal preview.';
   creditLabel.append(creditCheck, creditText);
 
   const tabRow = document.createElement('div');
@@ -294,16 +294,18 @@ export function buildAuthGateCard({
 
   const totpTab = document.createElement('button');
   totpTab.type = 'button';
-  totpTab.className = 'seg-btn active';
+  totpTab.setAttribute('data-btn', 'toggle');
   totpTab.setAttribute('role', 'tab');
   totpTab.setAttribute('aria-selected', 'true');
+  totpTab.setAttribute('aria-pressed', 'true');
   totpTab.textContent = 'Authenticator Code';
 
   const passkeyTab = document.createElement('button');
   passkeyTab.type = 'button';
-  passkeyTab.className = 'seg-btn';
+  passkeyTab.setAttribute('data-btn', 'toggle');
   passkeyTab.setAttribute('role', 'tab');
   passkeyTab.setAttribute('aria-selected', 'false');
+  passkeyTab.setAttribute('aria-pressed', 'false');
   passkeyTab.textContent = 'Passkey Mock';
 
   tabRow.append(totpTab, passkeyTab);
@@ -328,7 +330,7 @@ export function buildAuthGateCard({
 
   const fillBtn = document.createElement('button');
   fillBtn.type = 'button';
-  fillBtn.className = 'btn btn-secondary btn-sm';
+  fillBtn.setAttribute('data-btn', 'nav');
   fillBtn.textContent = 'Use Demo Code';
 
   demoTop.append(demoMeta, fillBtn);
@@ -386,12 +388,12 @@ export function buildAuthGateCard({
 
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';
-  cancelBtn.className = 'btn btn-secondary';
+  cancelBtn.setAttribute('data-btn', 'nav');
   cancelBtn.textContent = cancelLabel;
 
   const submitBtn = document.createElement('button');
   submitBtn.type = 'submit';
-  submitBtn.className = 'btn btn-primary';
+  submitBtn.setAttribute('data-btn', 'cta');
   submitBtn.textContent = 'Verify & Open /portal';
 
   actions.append(cancelBtn, submitBtn);
@@ -434,10 +436,10 @@ export function buildAuthGateCard({
     activeMethod = method;
     showError('');
     const isTotp = method === 'totp';
-    totpTab.classList.toggle('active', isTotp);
     totpTab.setAttribute('aria-selected', isTotp ? 'true' : 'false');
-    passkeyTab.classList.toggle('active', !isTotp);
+    totpTab.setAttribute('aria-pressed', isTotp ? 'true' : 'false');
     passkeyTab.setAttribute('aria-selected', !isTotp ? 'true' : 'false');
+    passkeyTab.setAttribute('aria-pressed', !isTotp ? 'true' : 'false');
     totpPanel.hidden = !isTotp;
     passkeyPanel.hidden = isTotp;
     submitBtn.textContent = isTotp ? 'Verify & Open /portal' : 'Approve Passkey (Preview)';
