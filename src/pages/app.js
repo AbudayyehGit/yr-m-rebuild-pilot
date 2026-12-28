@@ -12,10 +12,7 @@ import {
   removeItemFromBag,
   computeBuildBundleSummary
 } from '../core/core-engine.js';
-import {
-  TOOL_CATALOG,
-  PACK_ITEMS
-} from '../data/catalog-data.js';
+import { TOOL_CATALOG } from '../data/catalog-data.js';
 import {
   loadBagState,
   openBagDrawer,
@@ -195,7 +192,7 @@ function downloadSampleSummary() {
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your Build Bag is empty. Add the $49 48-Hour Sheet & Quote Audit or select tools inside the Catalog.',
+    emptyMessage: 'Your Build Bag is empty. Add the $49 72-Hour Sheet & Quote Audit or select tools inside the Catalog.',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
@@ -222,19 +219,34 @@ function isValidEmail(email) {
 
 function updateCheckoutSummary(showErrors = false) {
   const bundle = bagState.bundle || computeBuildBundleSummary(bagState.items);
+  const inBagAuditCredit = bundle.auditCreditCents || 0;
   const applyCreditEl = document.getElementById('applyCredit');
-  const applyCredit = Boolean(applyCreditEl && applyCreditEl.checked && bundle.toolCount > 0);
-  const settlement = applyAuditCreditOutsideQuote(
-    bundle.grandTotalCents,
-    DEFAULT_AUDIT_PRICE_CENTS,
-    applyCredit
-  );
+  if (applyCreditEl) {
+    if (inBagAuditCredit > 0) {
+      applyCreditEl.checked = true;
+      applyCreditEl.disabled = true;
+    } else {
+      applyCreditEl.disabled = false;
+    }
+  }
+  const applyCredit = Boolean(applyCreditEl && applyCreditEl.checked && bundle.toolCount > 0 && inBagAuditCredit === 0);
+  const settlement = inBagAuditCredit > 0
+    ? {
+      quoteTotalCents: bundle.rawGrandTotalCents ?? (bundle.grandTotalCents + inBagAuditCredit),
+      auditCreditAppliedCents: inBagAuditCredit,
+      netInvoiceCents: bundle.grandTotalCents
+    }
+    : applyAuditCreditOutsideQuote(
+      bundle.grandTotalCents,
+      DEFAULT_AUDIT_PRICE_CENTS,
+      applyCredit
+    );
 
   const label = bagState.items.length === 0
     ? 'No items in bag yet'
     : bundle.toolCount > 0
-      ? `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} · ${bundle.bundleLabel}${bundle.auditCount > 0 ? ' + Audit' : ''}`
-      : `${bundle.auditCount} × 48-Hour Sheet & Quote Audit`;
+      ? `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} · ${bundle.bundleLabel}${bundle.auditCount > 0 ? ' + 72h Audit (Credited)' : ''}`
+      : `${bundle.auditCount} × 72-Hour Sheet & Quote Audit`;
 
   setNodeText('bagItemName', label);
   setNodeText('bagSubtotal', fmtUSDCents(settlement.quoteTotalCents));
@@ -299,22 +311,6 @@ function bindListeners() {
   document.querySelectorAll('[data-add-audit]').forEach((btn) => {
     btn.addEventListener('click', () => {
       bagState = addItemToBag(bagState, AUDIT_ITEM);
-      renderBagDrawer();
-      updateCheckoutSummary();
-      openCheckoutPanel(true);
-    });
-  });
-
-  document.querySelectorAll('[data-add-pack]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const pack = btn.getAttribute('data-add-pack');
-      if (pack === '3') {
-        bagState = addItemToBag(bagState, PACK_ITEMS.pack3);
-      } else if (pack === '5') {
-        bagState = addItemToBag(bagState, PACK_ITEMS.pack5);
-      } else if (pack === '16') {
-        bagState = addItemToBag(bagState, PACK_ITEMS.suite);
-      }
       renderBagDrawer();
       updateCheckoutSummary();
       openCheckoutPanel(true);

@@ -67,7 +67,7 @@
             <button type="button" data-btn="nav" data-add-audit="1">Start $49 Audit</button>
             <button type="button" id="lockPortalBtn" data-btn="nav"><svg class="btn-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Lock Portal</button>
           </div>
-          <p class="hero-spec-line">$49 48-Hour Sheet &amp; Quote Audit (100% credited toward any tool or pack within 30 days).</p>
+          <p class="hero-spec-line">$49 72-Hour Sheet &amp; Quote Audit (100% credited toward any build within 30 days—subtracted automatically when added with any tool).</p>
         </div>
 
         <div class="panel portal-credit-card">
@@ -76,25 +76,25 @@
             <span id="portalCreditStatus" class="margin-badge">Outside Quote Math</span>
           </div>
           <div class="lcd-readout" aria-live="polite">
-            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$646.00</span></div>
-            <div class="lcd-row"><span>Package Total (Unchanged Quote Math)</span><span id="portalQuoteTotal">$695.00</span></div>
+            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$519.10</span></div>
+            <div class="lcd-row"><span>Build Total (Unchanged Quote Math)</span><span id="portalQuoteTotal">$568.10</span></div>
             <div class="lcd-row"><span>Audit Credit Applied</span><span id="portalCreditApplied">-$49.00</span></div>
           </div>
           <div class="field-group">
-            <label for="portalPackageSelect">Eligible Tool or Pack</label>
+            <label for="portalPackageSelect">Example Tool Build (at $299 base)</label>
             <select id="portalPackageSelect" class="portal-select">
-              <option value="audit">48-Hour Sheet &amp; Quote Audit — $49.00</option>
-              <option value="single">Single Founding Tool — $299.00</option>
-              <option value="pack3" selected>3-Tool Pack — $695.00</option>
-              <option value="pack5">5-Tool Pack — $1,095.00</option>
-              <option value="suite">Full 16-Tool Suite — $1,595.00</option>
+              <option value="audit">72-Hour Sheet &amp; Quote Audit — $49.00</option>
+              <option value="tools1">1 Tool (Full Price) — $299.00</option>
+              <option value="tools2" selected>2 Tools (5% Off Total) — $568.10</option>
+              <option value="tools3">3 Tools (10% Off Total) — $807.30</option>
+              <option value="tools5">5 Tools (20% Off Total) — $1,196.00</option>
             </select>
           </div>
           <label class="checkbox-line">
             <input type="checkbox" id="portalWithin30Days" checked />
-            <span>Audit completed within 30 days (eligible tools or packs).</span>
+            <span>Audit completed within 30 days (eligible tool orders).</span>
           </label>
-          <button type="button" id="portalAddPkgBtn" data-btn="cta">Add Selected Pack to Bag</button>
+          <button type="button" id="portalAddPkgBtn" data-btn="cta">Pick Tools in Catalog</button>
         </div>
       </section>
 
@@ -116,7 +116,7 @@
         </div>
       </section>
 
-      <p class="yr-footnote">$49 48-Hour Sheet &amp; Quote Audit (100% credited toward any tool or pack within 30 days). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+      <p class="yr-footnote">$49 72-Hour Sheet &amp; Quote Audit (100% credited toward any build within 30 days). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
 
       <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
@@ -126,12 +126,12 @@
             <span class="footer-doc-meta">Los Angeles, CA · Reg 1521 · Flat Fee</span>
           </div>
           <div>
-            <h4>Build Packages</h4>
+            <h4>Pricing Plan</h4>
             <ul>
-              <li class="footer-pkg-row"><span>48h Sheet Audit</span><span class="footer-pkg-price">$49</span></li>
-              <li class="footer-pkg-row"><span>Single Tool</span><span class="footer-pkg-price">$229–$299</span></li>
-              <li class="footer-pkg-row"><span>3-Tool / 5-Tool Pack</span><span class="footer-pkg-price">$695 / $1,095</span></li>
-              <li class="footer-pkg-row"><span>Full Suite (16)</span><span class="footer-pkg-price">$1,595</span></li>
+              <li class="footer-pkg-row"><span>72h Sheet Audit</span><span class="footer-pkg-price">$49</span></li>
+              <li class="footer-pkg-row"><span>1st Tool in Bag</span><span class="footer-pkg-price">Full ($229–$299)</span></li>
+              <li class="footer-pkg-row"><span>Each Extra Tool</span><span class="footer-pkg-price">5% Off Total</span></li>
+              <li class="footer-pkg-row"><span>30-Day Audit Credit</span><span class="footer-pkg-price">$49</span></li>
             </ul>
           </div>
           <div>
@@ -206,7 +206,7 @@
     <div class="yr-bag-footer">
       <div id="yrBagBundleMeta" class="yr-bag-bundle-meta" hidden></div>
       <div class="bag-row total"><span>Build Total</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
-      <div class="yr-bag-note">$49 48-Hour Sheet &amp; Quote Audit (100% credited toward any tool or pack within 30 days). Credit evaluated outside quote/tax math.</div>
+      <div class="yr-bag-note">$49 72-Hour Sheet &amp; Quote Audit (100% credited toward any build within 30 days). Added with any tool, the $49 audit is subtracted from the total.</div>
       <div class="cta-row">
         <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
         <a href="/#sec-bag" id="bagCheckoutLink" data-btn="cta">Go to Checkout</a>

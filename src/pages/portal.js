@@ -6,11 +6,12 @@ import {
   AUDIT_ITEM,
   calculateQuote,
   applyAuditCreditOutsideQuote,
+  computeBuildBundleSummary,
   createEmptyBag,
   addItemToBag,
   removeItemFromBag
 } from '../core/core-engine.js';
-import { PACK_ITEMS } from '../data/catalog-data.js';
+import { TOOL_SINGLE_PRICE_CENTS } from '../data/catalog-data.js';
 import {
   DEFAULT_TRADE_SCOPES,
   getPortalSession,
@@ -36,9 +37,22 @@ import {
 
 const fmtUSD = fmtUSDCents;
 
-const PACKAGES = {
-  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false },
-  ...PACK_ITEMS
+function estimateToolsCents(count) {
+  const items = Array.from({ length: count }, (_, idx) => ({
+    id: `est-${idx + 1}`,
+    priceCents: TOOL_SINGLE_PRICE_CENTS,
+    quantity: 1,
+    kind: 'tool'
+  }));
+  return computeBuildBundleSummary(items);
+}
+
+const CREDIT_ESTIMATES = {
+  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false, label: '$49 Audit' },
+  tools1: { id: 'est-1', name: '1 Tool (Full Price)', priceCents: estimateToolsCents(1).toolsFinalCents, eligible: true, label: '1 Tool · Full Price' },
+  tools2: { id: 'est-2', name: '2 Tools (5% Off Total)', priceCents: estimateToolsCents(2).toolsFinalCents, eligible: true, label: '2 Tools · 5% Off' },
+  tools3: { id: 'est-3', name: '3 Tools (10% Off Total)', priceCents: estimateToolsCents(3).toolsFinalCents, eligible: true, label: '3 Tools · 10% Off' },
+  tools5: { id: 'est-5', name: '5 Tools (20% Off Total)', priceCents: estimateToolsCents(5).toolsFinalCents, eligible: true, label: '5 Tools · 20% Off' }
 };
 
 const PORTAL_QUOTES = [
@@ -132,7 +146,7 @@ let activeFilter = portalContext.trade || 'all';
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Add the $49 48-Hour Sheet & Quote Audit or select tools inside the Catalog.',
+    emptyMessage: 'Your bag is empty. Add the $49 72-Hour Sheet & Quote Audit or select tools inside the Catalog.',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
@@ -232,7 +246,8 @@ function renderQuotes() {
 function updateCreditChecker() {
   const select = document.getElementById('portalPackageSelect');
   const toggle = document.getElementById('portalWithin30Days');
-  const pkg = PACKAGES[select ? select.value : 'pack3'] || PACKAGES.pack3;
+  const addBtn = document.getElementById('portalAddPkgBtn');
+  const pkg = CREDIT_ESTIMATES[select ? select.value : 'tools2'] || CREDIT_ESTIMATES.tools2;
   const applyCredit = Boolean(toggle && toggle.checked && pkg.eligible);
   const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, DEFAULT_AUDIT_PRICE_CENTS, applyCredit);
 
@@ -240,6 +255,9 @@ function updateCreditChecker() {
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
   setNodeText('portalNetInvoice', fmtUSD(settlement.netInvoiceCents));
   setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Eligible · $49 Credit' : 'No Credit Applied');
+  if (addBtn) {
+    addBtn.textContent = pkg.id === AUDIT_ITEM.id ? 'Add $49 Audit to Bag' : 'Pick Tools in Catalog';
+  }
 }
 
 function applyPortalContext(nextCtx, persist = false) {
@@ -280,16 +298,14 @@ function bindListeners() {
   if (portalAddPkgBtn) {
     portalAddPkgBtn.addEventListener('click', () => {
       const select = document.getElementById('portalPackageSelect');
-      const pkg = PACKAGES[select ? select.value : 'pack3'] || PACKAGES.pack3;
-      bagState = addItemToBag(bagState, {
-        id: pkg.id,
-        name: pkg.name,
-        priceCents: pkg.priceCents,
-        creditWindowDays: pkg.id === AUDIT_ITEM.id ? AUDIT_ITEM.creditWindowDays : 0,
-        kind: pkg.id === AUDIT_ITEM.id ? 'audit' : 'tool'
-      });
-      renderBagDrawer();
-      openBagDrawer();
+      const pkg = CREDIT_ESTIMATES[select ? select.value : 'tools2'] || CREDIT_ESTIMATES.tools2;
+      if (pkg.id === AUDIT_ITEM.id) {
+        bagState = addItemToBag(bagState, AUDIT_ITEM);
+        renderBagDrawer();
+        openBagDrawer();
+      } else {
+        window.location.assign('/catalog');
+      }
     });
   }
 

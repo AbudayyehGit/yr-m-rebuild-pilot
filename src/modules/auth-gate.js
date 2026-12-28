@@ -222,7 +222,7 @@ export function buildAuthGateCard({
 
   const desc = document.createElement('p');
   desc.className = 'auth-gate-desc';
-  desc.textContent = 'Simulated 2-factor check over the dimmed client portal preview. No password, email, or SMS is sent.';
+  desc.textContent = 'Simulated 2-factor check for the client portal preview. No password, email, or SMS is sent.';
 
   const emailGroup = document.createElement('div');
   emailGroup.className = 'field-group';

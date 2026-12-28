@@ -156,7 +156,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
 
   const buildPriceHint = document.createElement('span');
   buildPriceHint.className = 'pkg-build-price';
-  buildPriceHint.textContent = `${fmtUSDCents(tool.foundingPriceCents)} · Included in 3/5/16 packs`;
+  buildPriceHint.textContent = `${fmtUSDCents(tool.foundingPriceCents)} · 1st full price, +5% off total each extra`;
 
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';

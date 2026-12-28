@@ -98,17 +98,28 @@ export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
         const rowSav = document.createElement('div');
         rowSav.className = 'bag-row';
         const kSav = document.createElement('span');
-        kSav.textContent = `Founding Sum (${formatBagUSD(bundle.rawToolsCents)})`;
+        kSav.textContent = `Tool Subtotal (${formatBagUSD(bundle.rawToolsCents)})`;
         const vSav = document.createElement('span');
-        vSav.textContent = `Save -${formatBagUSD(bundle.savingsCents)}`;
+        vSav.textContent = `${bundle.discountPct}% Off (-${formatBagUSD(bundle.savingsCents)})`;
         rowSav.append(kSav, vSav);
         lines.push(rowSav);
+      }
+
+      if (bundle.auditCreditCents > 0) {
+        const rowAudit = document.createElement('div');
+        rowAudit.className = 'bag-row';
+        const kAudit = document.createElement('span');
+        kAudit.textContent = '72h Audit Credit (in bag)';
+        const vAudit = document.createElement('span');
+        vAudit.textContent = `-${formatBagUSD(bundle.auditCreditCents)}`;
+        rowAudit.append(kAudit, vAudit);
+        lines.push(rowAudit);
       }
 
       if (bundle.nextTier) {
         const hint = document.createElement('p');
         hint.className = 'yr-bag-tier-hint';
-        hint.textContent = `Add ${bundle.nextTier.needed} more tool${bundle.nextTier.needed === 1 ? '' : 's'} for ${bundle.nextTier.label} (${formatBagUSD(bundle.nextTier.priceCents)}).`;
+        hint.textContent = `Add 1 more tool for ${bundle.nextTier.discountPct}% off the total amount.`;
         lines.push(hint);
       }
 
@@ -122,7 +133,7 @@ export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
   if (bagState.items.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'yr-bag-empty';
-    empty.textContent = emptyMessage || 'Your bag is empty. Check "Add to build" on any tool in the Catalog or add the $49 48-Hour Sheet & Quote Audit.';
+    empty.textContent = emptyMessage || 'Your bag is empty. Check "Add to build" on any tool in the Catalog or add the $49 72-Hour Sheet & Quote Audit.';
     host.replaceChildren(empty);
     return;
   }

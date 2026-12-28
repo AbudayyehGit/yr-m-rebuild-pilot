@@ -6,14 +6,7 @@ export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
 export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
 export const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
-export const BUNDLE_PRICING = Object.freeze({
-  threeToolCount: 3,
-  threeToolCents: 69500, // $695.00
-  fiveToolCount: 5,
-  fiveToolCents: 109500, // $1,095.00
-  fullSuiteCount: 16,
-  fullSuiteCents: 159500 // $1,595.00
-});
+export const ADDITIONAL_TOOL_DISCOUNT_BPS = 500; // 5% off total per tool added after the first
 
 export function assertSafeInt(value, label) {
   if (!Number.isSafeInteger(value)) {
@@ -131,7 +124,7 @@ export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFA
 
 export const AUDIT_ITEM = Object.freeze({
   id: "audit-sheet-quote-49",
-  name: "48-Hour Sheet & Quote Audit",
+  name: "72-Hour Sheet & Quote Audit",
   priceCents: DEFAULT_AUDIT_PRICE_CENTS,
   creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS,
   kind: "audit"
@@ -161,70 +154,55 @@ export function computeBuildBundleSummary(items = []) {
     }
   }
 
-  toolPrices.sort((a, b) => b - a);
   const toolCount = toolPrices.length;
   const rawToolsCents = toolPrices.reduce((acc, p) => acc + p, 0);
+  const extraTools = Math.max(0, toolCount - 1);
+  const discountBps = extraTools > 0
+    ? Math.min(10000, extraTools * ADDITIONAL_TOOL_DISCOUNT_BPS)
+    : 0;
+  const discountPct = discountBps / 100;
+  const savingsCents = discountBps > 0
+    ? divRoundHalfUp(rawToolsCents * discountBps, 10000)
+    : 0;
+  const toolsFinalCents = rawToolsCents - savingsCents;
+  const rawGrandTotalCents = toolsFinalCents + auditCents;
+  const auditCreditCents = toolCount > 0 && auditCount > 0
+    ? Math.min(auditCents, DEFAULT_AUDIT_PRICE_CENTS)
+    : 0;
+  const grandTotalCents = rawGrandTotalCents - auditCreditCents;
 
   let bundleTier = "none";
-  let bundleLabel = "Individual Founding Pricing";
-  let toolsFinalCents = rawToolsCents;
-
-  if (toolCount >= BUNDLE_PRICING.fullSuiteCount) {
-    bundleTier = "full-suite";
-    bundleLabel = "Full Suite (16 Tools)";
-    toolsFinalCents = Math.min(rawToolsCents, BUNDLE_PRICING.fullSuiteCents);
-  } else if (toolCount >= BUNDLE_PRICING.fiveToolCount) {
-    const remainingSum = toolPrices.slice(BUNDLE_PRICING.fiveToolCount).reduce((acc, p) => acc + p, 0);
-    const fivePlusCap = Math.min(BUNDLE_PRICING.fiveToolCents + remainingSum, BUNDLE_PRICING.fullSuiteCents);
-    if (fivePlusCap < rawToolsCents || toolCount === BUNDLE_PRICING.fiveToolCount) {
-      bundleTier = fivePlusCap === BUNDLE_PRICING.fullSuiteCents ? "full-suite" : "five-tool";
-      bundleLabel = bundleTier === "full-suite"
-        ? "Full Suite Cap ($1,595)"
-        : (toolCount === BUNDLE_PRICING.fiveToolCount ? "5-Tool Pack ($1,095)" : `5-Tool Pack + ${toolCount - 5}`);
-      toolsFinalCents = Math.min(rawToolsCents, fivePlusCap);
-    }
-  } else if (toolCount >= BUNDLE_PRICING.threeToolCount) {
-    const remainingSum = toolPrices.slice(BUNDLE_PRICING.threeToolCount).reduce((acc, p) => acc + p, 0);
-    const threePlusCap = BUNDLE_PRICING.threeToolCents + remainingSum;
-    bundleTier = "three-tool";
-    bundleLabel = toolCount === BUNDLE_PRICING.threeToolCount ? "3-Tool Pack ($695)" : `3-Tool Pack + ${toolCount - 3}`;
-    toolsFinalCents = Math.min(rawToolsCents, threePlusCap);
+  let bundleLabel = "No tools selected";
+  if (toolCount === 1) {
+    bundleTier = "single";
+    bundleLabel = "Full Price (1st tool)";
+  } else if (toolCount > 1) {
+    bundleTier = "multi-tool";
+    bundleLabel = `${discountPct}% Off Total (+${extraTools} extra tool${extraTools === 1 ? "" : "s"})`;
   }
 
-  const savingsCents = Math.max(0, rawToolsCents - toolsFinalCents);
-  const grandTotalCents = toolsFinalCents + auditCents;
-
   let nextTier = null;
-  if (toolCount < BUNDLE_PRICING.threeToolCount) {
+  if (toolCount >= 1 && toolCount < 16 && discountBps < 10000) {
+    const nextPct = (discountBps + ADDITIONAL_TOOL_DISCOUNT_BPS) / 100;
     nextTier = {
-      label: "3-Tool Pack",
-      targetCount: BUNDLE_PRICING.threeToolCount,
-      needed: BUNDLE_PRICING.threeToolCount - toolCount,
-      priceCents: BUNDLE_PRICING.threeToolCents
-    };
-  } else if (toolCount < BUNDLE_PRICING.fiveToolCount) {
-    nextTier = {
-      label: "5-Tool Pack",
-      targetCount: BUNDLE_PRICING.fiveToolCount,
-      needed: BUNDLE_PRICING.fiveToolCount - toolCount,
-      priceCents: BUNDLE_PRICING.fiveToolCents
-    };
-  } else if (toolCount < BUNDLE_PRICING.fullSuiteCount) {
-    nextTier = {
-      label: "Full Suite (16 Tools)",
-      targetCount: BUNDLE_PRICING.fullSuiteCount,
-      needed: BUNDLE_PRICING.fullSuiteCount - toolCount,
-      priceCents: BUNDLE_PRICING.fullSuiteCents
+      label: `${nextPct}% Off Total`,
+      needed: 1,
+      discountPct: nextPct
     };
   }
 
   return {
     toolCount,
+    extraTools,
+    discountBps,
+    discountPct,
     auditCount,
     auditCents,
+    auditCreditCents,
     rawToolsCents,
     toolsFinalCents,
     savingsCents,
+    rawGrandTotalCents,
     grandTotalCents,
     bundleTier,
     bundleLabel,

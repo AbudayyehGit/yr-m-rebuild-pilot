@@ -52,15 +52,18 @@ function renderBuildSummaryBar() {
   setNodeText('buildCountLabel', countLabel);
 
   if (bundle.toolCount === 0) {
-    setNodeText('buildTierLabel', 'Founding $229–$299 each · Auto packs: 3-Tool $695 · 5-Tool $1,095 · Full Suite $1,595');
+    setNodeText('buildTierLabel', 'First tool full price · Every additional tool takes 5% off the total');
     setNodeText('buildFoundingSum', '');
   } else {
     const parts = [bundle.bundleLabel];
     if (bundle.savingsCents > 0) {
-      parts.push(`Saving ${fmtUSDCents(bundle.savingsCents)} off founding sum`);
+      parts.push(`Saving ${fmtUSDCents(bundle.savingsCents)} off ${fmtUSDCents(bundle.rawToolsCents)}`);
+    }
+    if (bundle.auditCreditCents > 0) {
+      parts.push(`${fmtUSDCents(bundle.auditCreditCents)} audit credited`);
     }
     if (bundle.nextTier) {
-      parts.push(`Add ${bundle.nextTier.needed} for ${bundle.nextTier.label} (${fmtUSDCents(bundle.nextTier.priceCents)})`);
+      parts.push(`Add 1 more tool for ${bundle.nextTier.discountPct}% off total`);
     }
     setNodeText('buildTierLabel', parts.join(' · '));
     setNodeText('buildFoundingSum', bundle.savingsCents > 0 ? `Was ${fmtUSDCents(bundle.rawToolsCents)}` : '');
@@ -71,7 +74,7 @@ function renderBuildSummaryBar() {
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your Build Bag is empty. Expand any tool and check "Add to build", or add the $49 48-Hour Sheet & Quote Audit.',
+    emptyMessage: 'Your Build Bag is empty. Expand any tool and check "Add to build", or add the $49 72-Hour Sheet & Quote Audit.',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
