@@ -39,7 +39,7 @@ import '../modules/num-formatter.js';
 const fmtUSD = fmtUSDCents;
 
 const CREDIT_ESTIMATES = {
-  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: true, label: '$49.00 Sheet & Quote Audit' },
+  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false, label: '$49.00 Sheet & Quote Audit' },
   field: { id: 'tier-field', name: 'Field & Calc Tool', priceCents: PRICING_TIERS.field.priceCents, eligible: true, label: 'Field & Calc — $129.00' },
   trade: { id: 'tier-trade', name: 'Trade & Compliance Tool', priceCents: PRICING_TIERS.trade.priceCents, eligible: true, label: 'Trade & Compliance — $149.00' },
   flagship: { id: 'tier-flagship', name: 'Flagship Tool', priceCents: PRICING_TIERS.flagship.priceCents, eligible: true, label: 'Flagship — $199.00' }
@@ -137,6 +137,15 @@ let activeFilter = portalContext.trade || 'all';
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
     emptyMessage: 'Your bag is empty. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).',
+    applyFounderCredit: Boolean(portalContext.auditCreditActive),
+    onToggleCredit: (nextChecked) => {
+      portalContext = savePortalContext({ auditCreditActive: nextChecked });
+      const toggle = document.getElementById('portalWithin30Days');
+      if (toggle) toggle.checked = nextChecked;
+      renderContextStrip();
+      updateCreditChecker();
+      renderBagDrawer();
+    },
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
@@ -262,7 +271,14 @@ function updateCreditChecker() {
   setNodeText('portalQuoteTotal', fmtUSD(settlement.quoteTotalCents));
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
   setNodeText('portalNetInvoice', fmtUSD(settlement.netInvoiceCents));
-  setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Founder Special · $49.00 Credit' : 'No Credit Applied');
+  setNodeText(
+    'portalCreditStatus',
+    !pkg.eligible
+      ? 'Tools Only · No Credit'
+      : settlement.auditCreditAppliedCents > 0
+        ? 'Founder Credit · -$49.00'
+        : 'No Credit Applied'
+  );
   if (addBtn) {
     addBtn.textContent = pkg.id === AUDIT_ITEM.id ? 'Add $49.00 Audit to Bag' : 'Select Tool in Catalog';
   }
@@ -325,6 +341,7 @@ function bindListeners() {
       portalContext = savePortalContext({ auditCreditActive: within30.checked });
       renderContextStrip();
       updateCreditChecker();
+      renderBagDrawer();
     });
   }
 

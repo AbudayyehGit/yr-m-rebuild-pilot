@@ -3,7 +3,6 @@
 
 import {
   DEFAULT_TAX_BPS,
-  DEFAULT_AUDIT_PRICE_CENTS,
   AUDIT_ITEM,
   computeTaxCents,
   applyAuditCreditOutsideQuote,
@@ -207,8 +206,16 @@ function downloadSampleSummary() {
 }
 
 function renderBagDrawer() {
+  const applyCreditEl = document.getElementById('applyCredit');
+  const applyCredit = applyCreditEl ? Boolean(applyCreditEl.checked) : readPortalContext().auditCreditActive;
   renderBagDrawerUI(bagState, {
     emptyMessage: 'Your bag is empty. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).',
+    applyFounderCredit: applyCredit,
+    onToggleCredit: (nextChecked) => {
+      if (applyCreditEl) applyCreditEl.checked = nextChecked;
+      renderBagDrawer();
+      updateCheckoutSummary();
+    },
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
@@ -234,14 +241,14 @@ function isValidEmail(email) {
 }
 
 function updateCheckoutSummary(showErrors = false) {
-  const bundle = bagState.bundle || computeBuildBundleSummary(bagState.items);
   const applyCreditEl = document.getElementById('applyCredit');
-  const applyCredit = Boolean(applyCreditEl ? applyCreditEl.checked : true);
-  const afterDiscountCents = bundle.afterDiscountTotalCents ?? (bundle.rawGrandTotalCents - (bundle.multiToolDiscountCents || 0));
+  const applyCredit = Boolean(applyCreditEl ? applyCreditEl.checked : readPortalContext().auditCreditActive);
+  const bundle = computeBuildBundleSummary(bagState.items, { applyFounderCredit: applyCredit });
+  const eligibleCredit = bundle.toolCount > 0 && applyCredit;
   const settlement = applyAuditCreditOutsideQuote(
-    afterDiscountCents,
-    DEFAULT_AUDIT_PRICE_CENTS,
-    applyCredit && afterDiscountCents > 0
+    bundle.afterDiscountTotalCents,
+    eligibleCredit ? bundle.auditCreditCents : 0,
+    eligibleCredit
   );
 
   const label = bagState.items.length === 0
@@ -372,6 +379,7 @@ function bindListeners() {
   if (applyCredit) {
     applyCredit.addEventListener('change', () => {
       savePortalContext({ auditCreditActive: applyCredit.checked });
+      renderBagDrawer();
       updateCheckoutSummary();
     });
   }

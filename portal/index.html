@@ -67,7 +67,7 @@
             <button type="button" data-btn="nav" data-add-audit="1">Start $49.00 Audit</button>
             <button type="button" id="lockPortalBtn" data-btn="nav"><svg class="btn-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Lock Portal</button>
           </div>
-          <p class="hero-spec-line">Founder Special: $49.00 credit toward any purchase · +5% off each tool after the first.</p>
+          <p class="hero-spec-line">Founder Special: $49.00 credit toward tool purchases · +5% off entire purchase per extra tool.</p>
         </div>
 
         <div class="panel portal-credit-card">
@@ -91,7 +91,7 @@
           </div>
           <label class="checkbox-line">
             <input type="checkbox" id="portalWithin30Days" checked />
-            <span>Apply $49.00 Founder Special credit toward this purchase.</span>
+            <span>Apply $49.00 Founder Credit (tool purchases only).</span>
           </label>
           <button type="button" id="portalAddPkgBtn" data-btn="cta">Select Tool in Catalog</button>
         </div>
@@ -115,7 +115,7 @@
         </div>
       </section>
 
-      <p class="yr-footnote">Founder Special: $49.00 credit toward any purchase. Multi-tool discount takes an additional 5% off the entire purchase for each tool after the first (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, etc.). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+      <p class="yr-footnote">Founder Special: $49.00 credit applies to tool purchases only (not audit-only). Multi-tool discount takes an additional 5% off the entire purchase for each tool after the first (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, etc.). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
 
       <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
@@ -221,15 +221,22 @@
   <aside id="yrBagDrawer" class="yr-bag-drawer" role="dialog" aria-modal="true" aria-labelledby="yrBagTitle" hidden>
     <div class="yr-bag-header">
       <h2 id="yrBagTitle">Build Bag</h2>
-      <button type="button" id="bagCloseBtn" data-btn="nav">Close</button>
+      <div class="yr-bag-header-actions">
+        <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
+        <button type="button" id="bagCloseBtn" data-btn="nav">Close</button>
+      </div>
     </div>
     <div id="yrBagItems" class="yr-bag-items"></div>
     <div class="yr-bag-footer">
       <div id="yrBagBundleMeta" class="yr-bag-bundle-meta" hidden></div>
+      <label class="checkbox-line yr-bag-credit-line">
+        <input type="checkbox" id="bagApplyCredit" checked />
+        <span>Apply $49.00 Founder Credit (tools only)</span>
+      </label>
       <div class="bag-row total"><span>Build Total</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
-      <div class="yr-bag-note">Founder Special applies a $49.00 credit toward any purchase. Each tool after the first takes an extra 5% off the entire purchase.</div>
+      <div class="yr-bag-note">$49.00 Founder Credit applies to tool purchases only (not audit-only). Each tool after the first takes an extra 5% off the entire purchase.</div>
       <div class="cta-row">
-        <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
+        <button type="button" id="bagContinueBtn" data-btn="nav">Continue Shopping</button>
         <a href="/#sec-bag" id="bagCheckoutLink" data-btn="cta">Go to Checkout</a>
       </div>
     </div>

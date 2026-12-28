@@ -53,7 +53,7 @@ export function bindMobileMenuToggle() {
   });
 }
 
-export function bindBagDrawerShell({ onOpen, onClose, onReset, onCheckout }) {
+export function bindBagDrawerShell({ onOpen, onClose, onReset, onCheckout, onContinue }) {
   const bagTriggerBtn = document.getElementById('bagTriggerBtn');
   if (bagTriggerBtn) {
     bagTriggerBtn.addEventListener('click', () => {
@@ -67,6 +67,10 @@ export function bindBagDrawerShell({ onOpen, onClose, onReset, onCheckout }) {
   }
   const bagCloseBtn = document.getElementById('bagCloseBtn');
   if (bagCloseBtn) bagCloseBtn.addEventListener('click', onClose);
+  const bagContinueBtn = document.getElementById('bagContinueBtn');
+  if (bagContinueBtn) {
+    bagContinueBtn.addEventListener('click', typeof onContinue === 'function' ? onContinue : onClose);
+  }
   const bagBackdrop = document.getElementById('yrBagBackdrop');
   if (bagBackdrop) bagBackdrop.addEventListener('click', onClose);
   const bagResetBtn = document.getElementById('bagResetBtn');

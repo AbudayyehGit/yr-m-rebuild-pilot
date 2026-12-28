@@ -115,16 +115,16 @@ test('bag operations accumulate and remove items accurately', () => {
   bag = addItemToBag(bag, AUDIT_ITEM);
   assert.equal(bag.itemCount, 1);
   assert.equal(bag.rawSubtotalCents, 4900);
-  assert.equal(bag.bundle.auditCreditCents, 4900);
-  assert.equal(bag.subtotalCents, 0);
-  assert.equal(bag.bundle.bundleTier, 'founder-special');
+  assert.equal(bag.bundle.auditCreditCents, 0);
+  assert.equal(bag.subtotalCents, 4900);
+  assert.equal(bag.bundle.bundleTier, 'audit-only');
 
   bag = addItemToBag(bag, AUDIT_ITEM);
   assert.equal(bag.itemCount, 2);
   assert.equal(bag.rawSubtotalCents, 9800);
-  assert.equal(bag.bundle.auditCreditCents, 4900);
-  assert.equal(bag.subtotalCents, 4900);
-  assert.equal(bag.bundle.bundleTier, 'founder-special');
+  assert.equal(bag.bundle.auditCreditCents, 0);
+  assert.equal(bag.subtotalCents, 9800);
+  assert.equal(bag.bundle.bundleTier, 'audit-only');
 
   bag = removeItemFromBag(bag, AUDIT_ITEM.id);
   assert.equal(bag.itemCount, 0);
@@ -133,23 +133,32 @@ test('bag operations accumulate and remove items accurately', () => {
   assert.equal(bag.bundle.bundleTier, 'none');
 });
 
-test('Founder Special applies $49.00 credit toward any purchase and +5% per tool after the first', () => {
+test('Founder Credit applies $49.00 to tool purchases only (not audit) and +5% off entire purchase per extra tool', () => {
   assert.equal(ADDITIONAL_TOOL_DISCOUNT_BPS_STEP, 500);
   const flagship = TOOL_CATALOG.find((t) => t.rank === 1); // $199.00
   const flagship2 = TOOL_CATALOG.find((t) => t.rank === 2); // $199.00
   const trade = TOOL_CATALOG.find((t) => t.rank === 4); // $149.00
   const field = TOOL_CATALOG.find((t) => t.rank === 7); // $129.00
 
-  // Standalone Audit (0 tools): $49.00 credit toward any purchase -> $0.00 due
+  // Empty bag (checkbox ON or OFF): $0.00, zero credit
+  const emptyOn = computeBuildBundleSummary([], { applyFounderCredit: true });
+  const emptyOff = computeBuildBundleSummary([], { applyFounderCredit: false });
+  assert.equal(emptyOn.auditCreditCents, 0);
+  assert.equal(emptyOn.grandTotalCents, 0);
+  assert.equal(emptyOn.bundleTier, 'none');
+  assert.equal(emptyOff.auditCreditCents, 0);
+  assert.equal(emptyOff.grandTotalCents, 0);
+
+  // Standalone Audit (0 tools): NOT eligible for $49.00 credit -> $49.00 due
   const auditOnly = addItemToBag(createEmptyBag(), AUDIT_ITEM);
   assert.equal(auditOnly.bundle.rawGrandTotalCents, 4900);
   assert.equal(auditOnly.bundle.discountBps, 0);
   assert.equal(auditOnly.bundle.multiToolDiscountCents, 0);
-  assert.equal(auditOnly.bundle.auditCreditCents, 4900);
-  assert.equal(auditOnly.subtotalCents, 0);
-  assert.equal(auditOnly.bundle.bundleTier, 'founder-special');
+  assert.equal(auditOnly.bundle.auditCreditCents, 0);
+  assert.equal(auditOnly.subtotalCents, 4900);
+  assert.equal(auditOnly.bundle.bundleTier, 'audit-only');
 
-  // 1 Flagship tool ($199.00): 0% multi-tool discount, $49.00 Founder Special credit -> $150.00
+  // 1 Flagship tool ($199.00): credit ON -> $150.00, credit OFF -> $199.00
   let one = createEmptyBag();
   one = toggleToolInBag(one, flagship, true);
   assert.equal(one.bundle.rawToolsCents, 19900);
@@ -160,7 +169,11 @@ test('Founder Special applies $49.00 credit toward any purchase and +5% per tool
   assert.equal(one.subtotalCents, 15000);
   assert.equal(one.bundle.bundleTier, 'founder-special');
 
-  // 2 tools ($199.00 + $129.00 = $328.00): 5% off tools ($16.40) + $49.00 credit -> $262.60
+  const oneNoCredit = computeBuildBundleSummary(one.items, { applyFounderCredit: false });
+  assert.equal(oneNoCredit.auditCreditCents, 0);
+  assert.equal(oneNoCredit.grandTotalCents, 19900);
+
+  // 2 tools ($199.00 + $129.00 = $328.00): 5% off entire purchase ($16.40) + $49.00 credit -> $262.60
   const two = toggleToolInBag(one, field, true);
   assert.equal(two.bundle.rawToolsCents, 32800);
   assert.equal(two.bundle.discountBps, 500);
@@ -171,7 +184,7 @@ test('Founder Special applies $49.00 credit toward any purchase and +5% per tool
   assert.equal(two.subtotalCents, 26260);
 
   // 2 tools ($199.00 + $149.00 = $348.00) + 1 Audit ($49.00) = $397.00 total:
-  // 5% off entire purchase ($19.85) + $49.00 credit -> $328.15
+  // 5% off entire purchase ($19.85) + $49.00 credit (tools only) -> $328.15; without credit -> $377.15
   let twoPlusAudit = toggleToolInBag(one, trade, true);
   twoPlusAudit = addItemToBag(twoPlusAudit, AUDIT_ITEM);
   assert.equal(twoPlusAudit.bundle.toolCount, 2);
@@ -182,6 +195,10 @@ test('Founder Special applies $49.00 credit toward any purchase and +5% per tool
   assert.equal(twoPlusAudit.bundle.afterDiscountTotalCents, 37715);
   assert.equal(twoPlusAudit.bundle.auditCreditCents, 4900);
   assert.equal(twoPlusAudit.subtotalCents, 32815);
+
+  const twoPlusAuditNoCredit = computeBuildBundleSummary(twoPlusAudit.items, { applyFounderCredit: false });
+  assert.equal(twoPlusAuditNoCredit.auditCreditCents, 0);
+  assert.equal(twoPlusAuditNoCredit.grandTotalCents, 37715);
 
   // 3 tools ($199.00 + $149.00 + $129.00 = $477.00): 10% off entire purchase ($47.70) + $49.00 credit -> $380.30
   const three = toggleToolInBag(toggleToolInBag(one, trade, true), field, true);
@@ -330,8 +347,20 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants 
       assert.ok(html.includes('aria-label="Close invoice preview"'), `Missing close aria-label in ${f}`);
       assert.equal(html.includes('VERIFIED · REG 1521'), false, `Stale verified stamp in ${f}`);
     }
+    const bagHeaderStart = html.indexOf('class="yr-bag-header"');
+    const bagBodyStart = html.indexOf('class="yr-bag-body"');
+    const bagFooterStart = html.indexOf('class="yr-bag-footer"');
+    assert.ok(bagHeaderStart !== -1 && bagFooterStart !== -1, `Missing Build Bag header/footer in ${f}`);
+    const bagHeader = html.slice(bagHeaderStart, bagBodyStart);
+    const bagFooter = html.slice(bagFooterStart);
+    const resetIdx = bagHeader.indexOf('id="bagResetBtn"');
+    const closeIdx = bagHeader.indexOf('id="bagCloseBtn"');
+    assert.ok(resetIdx !== -1 && closeIdx !== -1 && resetIdx < closeIdx, `bagResetBtn must appear before bagCloseBtn inside .yr-bag-header in ${f}`);
+    assert.ok(bagFooter.includes('id="bagApplyCredit"'), `Missing bagApplyCredit inside .yr-bag-footer in ${f}`);
+    assert.ok(bagFooter.includes('id="bagContinueBtn"') && bagFooter.includes('Continue Shopping'), `Missing Continue Shopping button inside .yr-bag-footer in ${f}`);
   }
   assert.equal(allCode.includes('Verified Reg 1521'), false, 'Stale Verified Reg 1521 label found');
+  assert.equal(codeAndDocs.includes('toward any purchase'), false, 'Stale "toward any purchase" copy found');
 
   // Verify Q-882, Q-889, Q-893 sample quote totals & subtotals
   const sampleChecks = [

@@ -2178,6 +2178,19 @@ summary:focus-visible {
   color: #FFFFFF;
 }
 
+.yr-bag-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.yr-bag-credit-line {
+  font-size: 13px;
+  min-height: 44px;
+  padding: 6px 10px;
+}
+
 .yr-bag-items {
   flex: 1;
   overflow-y: auto;

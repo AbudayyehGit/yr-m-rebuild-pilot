@@ -139,7 +139,7 @@ export function isAuditBagItem(entry) {
   return Boolean(entry && (entry.id === AUDIT_ITEM.id || entry.kind === "audit"));
 }
 
-export function computeBuildBundleSummary(items = []) {
+export function computeBuildBundleSummary(items = [], { applyFounderCredit = true } = {}) {
   const safeItems = Array.isArray(items) ? items : [];
   const toolPrices = [];
   let auditCents = 0;
@@ -174,20 +174,29 @@ export function computeBuildBundleSummary(items = []) {
     : 0;
   const toolsFinalCents = rawToolsCents - toolsDiscountCents;
   const afterDiscountTotalCents = rawGrandTotalCents - multiToolDiscountCents;
-  // Founder Special: flat $49.00 credit toward any non-empty purchase
-  const auditCreditCents = afterDiscountTotalCents > 0
-    ? Math.min(afterDiscountTotalCents, DEFAULT_AUDIT_PRICE_CENTS)
+  // Founder Special: $49.00 credit applies ONLY against tool purchases (never audit-only)
+  const auditCreditCents = toolCount > 0 && applyFounderCredit
+    ? Math.min(toolsFinalCents, DEFAULT_AUDIT_PRICE_CENTS)
     : 0;
   const savingsCents = multiToolDiscountCents + auditCreditCents;
   const grandTotalCents = afterDiscountTotalCents - auditCreditCents;
 
   let bundleTier = "none";
   let bundleLabel = "No items selected";
-  if (rawGrandTotalCents > 0) {
+  if (toolCount === 0 && auditCount > 0) {
+    bundleTier = "audit-only";
+    bundleLabel = "Audit only ($49.00 credit applies to tools)";
+  } else if (toolCount > 0) {
     bundleTier = "founder-special";
-    bundleLabel = discountBps > 0
-      ? `Founder Special · $49.00 credit + ${discountBps / 100}% multi-tool discount`
-      : "Founder Special · $49.00 credit applied";
+    if (discountBps > 0 && auditCreditCents > 0) {
+      bundleLabel = `Founder Special · $49.00 credit + ${discountBps / 100}% off entire purchase`;
+    } else if (discountBps > 0) {
+      bundleLabel = `${discountBps / 100}% off entire purchase`;
+    } else if (auditCreditCents > 0) {
+      bundleLabel = "Founder Special · $49.00 credit applied";
+    } else {
+      bundleLabel = `${toolCount} tool selected`;
+    }
   }
 
   return {

@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>YouRadius.com — Trade Quote &amp; Shop-Ops Tools</title>
-  <meta name="description" content="16 browser trade tools for 3–10 truck LA HVAC, electrical, and plumbing shops. Flagship $199.00, Trade &amp; Compliance $149.00, Field &amp; Calc $129.00. Founder Special: $49.00 credit toward any purchase + 5% off each additional tool." />
+  <meta name="description" content="16 browser trade tools for 3–10 truck LA HVAC, electrical, and plumbing shops. Flagship $199.00, Trade &amp; Compliance $149.00, Field &amp; Calc $129.00. Founder Special: $49.00 credit toward tool purchases + 5% off entire purchase per extra tool." />
   <meta property="og:title" content="YouRadius.com — Trade Quote &amp; Shop-Ops Tools" />
-  <meta property="og:description" content="16 browser tools with CDTFA Reg 1521 parts-only tax and unlimited tech seats. Founder Special: $49.00 credit toward any purchase, plus 5% off each additional tool after the first." />
+  <meta property="og:description" content="16 browser tools with CDTFA Reg 1521 parts-only tax and unlimited tech seats. Founder Special: $49.00 credit toward tool purchases, plus 5% off the entire purchase for each additional tool." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://youradius.com/" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -63,7 +63,7 @@
             <button type="button" data-btn="cta" data-add-audit="1">Start $49.00 Audit</button>
             <button type="button" data-btn="nav" id="previewPdfBtn">Preview Sample PDF</button>
           </div>
-          <p class="hero-spec-line">Founder Special: $49.00 credit toward any purchase · +5% off each tool after the first.</p>
+          <p class="hero-spec-line">Founder Special: $49.00 credit toward tool purchases · +5% off entire purchase per extra tool.</p>
         </div>
 
         <aside class="panel hub-catalog-card" aria-label="Open interactive tool catalog">
@@ -97,7 +97,7 @@
         <div class="hub-proof-copy">
           <div class="sec-tag">Flat Fee · Zero Per-Seat Rent</div>
           <h2>Build only the tools your trucks actually run.</h2>
-          <p>Individual tools are <strong>$129.00</strong> (Field &amp; Calc), <strong>$149.00</strong> (Trade &amp; Compliance), or <strong>$199.00</strong> (Flagship), or start with the <strong>$49.00 Sheet &amp; Quote Audit</strong>. <strong>Founder Special:</strong> $49.00 credit toward any purchase, plus an additional <strong>5% discount</strong> for each tool after the first in your bag.</p>
+          <p>Individual tools are <strong>$129.00</strong> (Field &amp; Calc), <strong>$149.00</strong> (Trade &amp; Compliance), or <strong>$199.00</strong> (Flagship), or start with the <strong>$49.00 Sheet &amp; Quote Audit</strong>. <strong>Founder Special:</strong> $49.00 credit toward tool purchases (not audit-only), plus an additional <strong>5% off the entire purchase</strong> for each tool after the first.</p>
           <div class="cta-row">
             <a href="/catalog" data-btn="cta">Browse All 16 Tools</a>
             <button type="button" data-btn="nav" data-add-audit="1">Start $49.00 Audit</button>
@@ -139,7 +139,7 @@
                 </tbody>
               </table>
             </div>
-            <div class="bag-note">Founder Special applies a $49.00 credit toward any purchase. Add more than one tool for an additional 5% off the entire purchase for each tool after the first.</div>
+            <div class="bag-note">Founder Credit ($49.00) applies only to tool purchases (not audit-only orders). Each tool after the first takes an additional 5% off the entire purchase.</div>
           </div>
           <div class="commerce-card">
             <div class="sec-tag">Checkout · Single-Page</div>
@@ -150,7 +150,7 @@
               </div>
               <label class="checkbox-line">
                 <input type="checkbox" id="applyCredit" checked />
-                <span>Apply $49.00 Founder Special credit toward this purchase.</span>
+                <span>Apply $49.00 Founder Credit (tool purchases only).</span>
               </label>
               <button type="submit" id="checkoutSubmitBtn" data-btn="cta" disabled>Continue to $49.00 Audit</button>
               <p class="checkout-helper">Staging preview — no live charge. Stripe checkout activates once keys are connected.</p>
@@ -160,7 +160,7 @@
         </div>
       </section>
 
-      <p class="yr-footnote">Founder Special: $49.00 credit toward any purchase. Multi-tool discount takes an additional 5% off the entire purchase for each tool after the first (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, etc.). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+      <p class="yr-footnote">Founder Special: $49.00 credit applies to tool purchases only (not audit-only). Multi-tool discount takes an additional 5% off the entire purchase for each tool after the first (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, etc.). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
 
       <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
@@ -267,15 +267,22 @@
   <aside id="yrBagDrawer" class="yr-bag-drawer" role="dialog" aria-modal="true" aria-labelledby="yrBagTitle" hidden>
     <div class="yr-bag-header">
       <h2 id="yrBagTitle">Build Bag</h2>
-      <button type="button" id="bagCloseBtn" data-btn="nav">Close</button>
+      <div class="yr-bag-header-actions">
+        <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
+        <button type="button" id="bagCloseBtn" data-btn="nav">Close</button>
+      </div>
     </div>
     <div id="yrBagItems" class="yr-bag-items"></div>
     <div class="yr-bag-footer">
       <div id="yrBagBundleMeta" class="yr-bag-bundle-meta" hidden></div>
+      <label class="checkbox-line yr-bag-credit-line">
+        <input type="checkbox" id="bagApplyCredit" checked />
+        <span>Apply $49.00 Founder Credit (tools only)</span>
+      </label>
       <div class="bag-row total"><span>Build Total</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
-      <div class="yr-bag-note">Founder Special applies a $49.00 credit toward any purchase. Each tool after the first takes an extra 5% off the entire purchase.</div>
+      <div class="yr-bag-note">$49.00 Founder Credit applies to tool purchases only (not audit-only). Each tool after the first takes an extra 5% off the entire purchase.</div>
       <div class="cta-row">
-        <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
+        <button type="button" id="bagContinueBtn" data-btn="nav">Continue Shopping</button>
         <button type="button" id="bagCheckoutBtn" data-btn="cta">Go to Checkout</button>
       </div>
     </div>

@@ -22,6 +22,7 @@ import {
   closeBagDrawer,
   renderBagDrawer as renderBagDrawerUI
 } from '../modules/bag-ui.js';
+import { readPortalContext } from '../modules/auth-gate.js';
 import {
   fmtUSDCents,
   setNodeText,
@@ -45,17 +46,22 @@ function syncCardCheckboxes() {
   }
 }
 
+function getApplyFounderCredit() {
+  return readPortalContext().auditCreditActive;
+}
+
 function renderBuildSummaryBar() {
-  const bundle = bagState.bundle || computeBuildBundleSummary(bagState.items);
+  const applyCredit = getApplyFounderCredit();
+  const bundle = computeBuildBundleSummary(bagState.items, { applyFounderCredit: applyCredit });
 
   if (bundle.toolCount === 0 && bundle.auditCount === 0) {
     setNodeText('buildCountLabel', '0 tools selected');
-    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit toward any purchase · +5% off each tool after the first');
+    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit toward tool purchases · +5% off entire purchase per extra tool');
     setNodeText('buildFoundingSum', '');
   } else if (bundle.toolCount === 0 && bundle.auditCount > 0) {
     setNodeText('buildCountLabel', `${bundle.auditCount} × Sheet & Quote Audit`);
-    setNodeText('buildTierLabel', `Founder Special: ${fmtUSDCents(bundle.auditCreditCents)} credit applied`);
-    setNodeText('buildFoundingSum', bundle.rawGrandTotalCents > bundle.grandTotalCents ? fmtUSDCents(bundle.rawGrandTotalCents) : '');
+    setNodeText('buildTierLabel', 'Founder credit applies to tool purchases only (not audit)');
+    setNodeText('buildFoundingSum', '');
   } else {
     setNodeText('buildCountLabel', `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} selected`);
     const parts = [];
@@ -65,7 +71,7 @@ function renderBuildSummaryBar() {
       parts.push('Add another tool for 5% off entire purchase');
     }
     if (bundle.auditCreditCents > 0) {
-      parts.push(`Founder Special -${fmtUSDCents(bundle.auditCreditCents)}`);
+      parts.push(`Founder Credit -${fmtUSDCents(bundle.auditCreditCents)}`);
     }
     setNodeText('buildTierLabel', parts.join(' · '));
     setNodeText('buildFoundingSum', bundle.rawGrandTotalCents > bundle.grandTotalCents ? fmtUSDCents(bundle.rawGrandTotalCents) : '');
@@ -77,6 +83,11 @@ function renderBuildSummaryBar() {
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
     emptyMessage: 'Your bag is empty. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit.',
+    applyFounderCredit: getApplyFounderCredit(),
+    onToggleCredit: () => {
+      renderBagDrawer();
+      renderBuildSummaryBar();
+    },
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();

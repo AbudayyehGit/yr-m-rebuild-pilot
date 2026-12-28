@@ -1,4 +1,5 @@
 import { createEmptyBag, addItemToBag, computeBuildBundleSummary } from '../core/core-engine.js';
+import { readPortalContext, savePortalContext } from './auth-gate.js';
 import { fmtUSDCents } from './dom-helpers.js';
 
 export const BAG_STORAGE_KEY = 'yr_bag_v1';
@@ -58,9 +59,30 @@ export function closeBagDrawer() {
   if (trigger) trigger.setAttribute('aria-expanded', 'false');
 }
 
-export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
+let creditChangeHandler = null;
+
+export function renderBagDrawer(bagState, { emptyMessage, onRemove, applyFounderCredit, onToggleCredit } = {}) {
   saveBagState(bagState);
-  const bundle = bagState.bundle || computeBuildBundleSummary(bagState.items);
+  const creditChecked = typeof applyFounderCredit === 'boolean'
+    ? applyFounderCredit
+    : readPortalContext().auditCreditActive;
+  const bundle = computeBuildBundleSummary(bagState.items, { applyFounderCredit: creditChecked });
+
+  creditChangeHandler = typeof onToggleCredit === 'function' ? onToggleCredit : null;
+  const creditCheckbox = document.getElementById('bagApplyCredit');
+  if (creditCheckbox) {
+    creditCheckbox.checked = creditChecked;
+    if (creditCheckbox.dataset.bound !== '1') {
+      creditCheckbox.dataset.bound = '1';
+      creditCheckbox.addEventListener('change', () => {
+        const nextChecked = Boolean(creditCheckbox.checked);
+        savePortalContext({ auditCreditActive: nextChecked });
+        if (typeof creditChangeHandler === 'function') {
+          creditChangeHandler(nextChecked);
+        }
+      });
+    }
+  }
 
   const trigger = document.getElementById('bagTriggerBtn');
   const badge = document.getElementById('bagCountBadge');
@@ -112,11 +134,11 @@ export function renderBagDrawer(bagState, { emptyMessage, onRemove } = {}) {
         lines.push(rowDisc);
       }
 
-      if (bundle.auditCreditCents > 0) {
+      if (bundle.toolCount > 0 && bundle.auditCreditCents > 0) {
         const rowFounder = document.createElement('div');
         rowFounder.className = 'bag-row';
         const kFounder = document.createElement('span');
-        kFounder.textContent = 'Founder Special Credit';
+        kFounder.textContent = 'Founder Credit (tools only)';
         const vFounder = document.createElement('span');
         vFounder.textContent = `-${formatBagUSD(bundle.auditCreditCents)}`;
         rowFounder.append(kFounder, vFounder);

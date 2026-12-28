@@ -284,7 +284,7 @@ export function buildAuthGateCard({
   creditCheck.id = 'authCreditCheck';
   creditCheck.checked = Boolean(seedCtx.auditCreditActive);
   const creditText = document.createElement('span');
-  creditText.textContent = 'Apply $49 Founder Special credit in portal preview.';
+  creditText.textContent = 'Apply $49 Founder Credit (tool purchases only) in portal preview.';
   creditLabel.append(creditCheck, creditText);
 
   const tabRow = document.createElement('div');
