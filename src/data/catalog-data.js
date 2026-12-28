@@ -31,9 +31,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 49500,
     hourlyRateDollars: 150,
     summary: 'Builds 3-tier customer quotes with locked labor burden, parts markup, and instant PDF/CSV export.',
-    image: '/assets/aistudio/foreman-tablet_cbe6d0f4.jpg',
-    imageAlt: 'Trade foreman preparing a Good-Better-Best flat-rate quote on a rugged tablet beside a service van',
-    caption: '3-tier flat-rate customer proposal workflow'
+    image: '/assets/tool-previews/tool-01-pricebook-quoter.png',
+    imageAlt: 'Cropped interface preview of the Flat-Rate Pricebook and Good-Better-Best Quoter showing LCD quote total and inputs',
+    caption: 'Live interface: quote total, tax split & tier inputs'
   },
   {
     id: 'tool-02-job-costing-margin',
@@ -49,9 +49,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 49500,
     hourlyRateDollars: 150,
     summary: 'Calculates true net job profit after burdened labor, overhead allocation, materials, and merchant fees.',
-    image: '/assets/aistudio/materials-tools_826a8d1b.jpg',
-    imageAlt: 'Graph-paper takeoff clipboard, brass valve, clamp meter, and tape measure on a shop desk',
-    caption: 'True net margin after burdened labor and overhead'
+    image: '/assets/tool-previews/tool-02-job-costing-margin.png',
+    imageAlt: 'Cropped interface preview of the Job Costing and True Margin Calculator showing net profit LCD readout and inputs',
+    caption: 'Live interface: net profit, margin % & cost inputs'
   },
   {
     id: 'tool-03-dispatch-capacity',
@@ -67,9 +67,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 49500,
     hourlyRateDollars: 150,
     summary: 'Offline-ready daily schedule and truck utilization board for 3–10 tech fleets without per-seat fees.',
-    image: '/assets/aistudio/fleet-hero_3a6dc279.jpg',
-    imageAlt: 'Eight white trade service vans lined up outside a Los Angeles contractor shop',
-    caption: 'Daily truck capacity board for 3–10 van fleets'
+    image: '/assets/tool-previews/tool-03-dispatch-capacity.png',
+    imageAlt: 'Cropped interface preview of the Service Dispatch and Tech Capacity Board showing utilization LCD readout and inputs',
+    caption: 'Live interface: truck hours & tech capacity'
   },
   {
     id: 'tool-04-change-order-tm',
@@ -85,9 +85,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 39500,
     hourlyRateDollars: 125,
     summary: 'Field-ready Time & Materials and out-of-scope change order calculator with digital customer sign-off.',
-    image: '/assets/aistudio/foreman-tablet_cbe6d0f4.jpg',
-    imageAlt: 'Technician reviewing a field Time and Materials change order on a tablet curbside',
-    caption: 'Curbside T&M ticket and scope change sign-off'
+    image: '/assets/tool-previews/tool-04-change-order-tm.png',
+    imageAlt: 'Cropped interface preview of the Change Order and T&M Ticket Builder showing ticket total LCD readout and inputs',
+    caption: 'Live interface: T&M ticket total, parts & labor markup'
   },
   {
     id: 'tool-05-manual-j-load',
@@ -103,9 +103,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 49500,
     hourlyRateDollars: 150,
     summary: 'Room-by-room heating/cooling BTU load and tonnage estimator for equipment replacement quotes.',
-    image: '/src/assets/images/manual_j_load_1798414556099.jpg',
-    imageAlt: 'Residential HVAC floorplan blueprint with digital laser distance measure and scale ruler',
-    caption: 'Room-by-room BTU load and tonnage worksheet'
+    image: '/assets/tool-previews/tool-05-manual-j-load.png',
+    imageAlt: 'Cropped interface preview of the Manual J-Style HVAC Load and Sizing Estimator showing recommended tonnage LCD readout',
+    caption: 'Live interface: BTU load, recommended tonnage & sq ft'
   },
   {
     id: 'tool-06-panel-load-upgrade',
@@ -121,9 +121,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 39500,
     hourlyRateDollars: 125,
     summary: 'NEC-aligned residential/light-commercial load calculation for 200A/400A upgrades, EV chargers, and heat pumps.',
-    image: '/assets/aistudio/electrical-panel_be12eb7e.jpg',
-    imageAlt: 'Open 200A main electrical breaker panel with digital clamp meter',
-    caption: '200A and 400A dwelling service load calculation'
+    image: '/assets/tool-previews/tool-06-panel-load-upgrade.png',
+    imageAlt: 'Cropped interface preview of the Electrical Panel Load and Service Upgrade Calc showing ampacity LCD readout and inputs',
+    caption: 'Live interface: service amps & panel check'
   },
   {
     id: 'tool-07-cdtfa-1521-split',
@@ -139,9 +139,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 49500,
     hourlyRateDollars: 150,
     summary: 'California construction contractor tax calculator separating fixtures, materials, and labor for lump-sum vs. T&M bids.',
-    image: '/assets/aistudio/materials-tools_826a8d1b.jpg',
-    imageAlt: 'Shop desk with contractor rate sheet, brass fittings, and electrical test gear for tax split auditing',
-    caption: 'CDTFA Reg 1521 fixtures, materials, and labor split'
+    image: '/assets/tool-previews/tool-07-cdtfa-1521-split.png',
+    imageAlt: 'Cropped interface preview of the CDTFA Reg 1521 Tax and Lump-Sum Split Calc showing tax split LCD readout',
+    caption: 'Live interface: Reg 1521 fixtures, materials & labor tax'
   },
   {
     id: 'tool-08-pm-agreement-builder',
@@ -157,9 +157,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 39500,
     hourlyRateDollars: 125,
     summary: 'Prices recurring annual/semi-annual service memberships with visit frequency, filter/parts allowance, and target margin.',
-    image: '/assets/aistudio/hvac-unit_b3d0996a.jpg',
-    imageAlt: 'Technician checking a rooftop HVAC unit during a scheduled preventive maintenance visit',
-    caption: 'Annual service membership pricing and visit margin'
+    image: '/assets/tool-previews/tool-08-pm-agreement-builder.png',
+    imageAlt: 'Cropped interface preview of the Preventive Maintenance Agreement Builder showing annual membership LCD readout',
+    caption: 'Live interface: annual plan price, visit margin & visits'
   },
   {
     id: 'tool-09-water-heater-gas-btu',
@@ -175,9 +175,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 39500,
     hourlyRateDollars: 125,
     summary: 'Sizes tankless/storage water heaters (GPM + temp rise) and verifies gas pipe length/diameter capacity.',
-    image: '/assets/aistudio/plumbing-copper_38da8156.jpg',
-    imageAlt: 'Tankless water heater with copper manifold piping and pipe wrench on wood workbench',
-    caption: 'Tankless GPM demand and Schedule 40 gas pipe sizing'
+    image: '/assets/tool-previews/tool-09-water-heater-gas-btu.png',
+    imageAlt: 'Cropped interface preview of the Water Heater and Gas Line BTU Sizing Tool showing BTU capacity LCD readout',
+    caption: 'Live interface: GPM rise, BTU demand & gas pipe sizing'
   },
   {
     id: 'tool-10-duct-static-cfm',
@@ -193,9 +193,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 39500,
     hourlyRateDollars: 125,
     summary: 'Computes required CFM per ton, friction rate, and supply/return duct sizing to prevent static pressure callbacks.',
-    image: '/src/assets/images/duct_static_pressure_1798414557472.jpg',
-    imageAlt: 'Handheld digital manometer measuring static pressure on a galvanized air duct plenum',
-    caption: 'TESP, CFM per ton, and main trunk friction check'
+    image: '/assets/tool-previews/tool-10-duct-static-cfm.png',
+    imageAlt: 'Cropped interface preview of the Duct Static Pressure and CFM Airflow Calculator showing airflow LCD readout',
+    caption: 'Live interface: CFM target, friction rate & trunk check'
   },
   {
     id: 'tool-11-permit-title24-hers',
@@ -211,9 +211,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 39500,
     hourlyRateDollars: 125,
     summary: 'Tracks municipal permit stages, HERS rater verification, and Title 24 compliance packets before final billing.',
-    image: '/src/assets/images/ev_charger_circuit_1798414557310.jpg',
-    imageAlt: 'Level 2 EV wall charger fed by EMT conduit inspected inside a residential garage',
-    caption: 'LADBS permit, HERS, and Title 24 closeout stages'
+    image: '/assets/tool-previews/tool-11-permit-title24-hers.png',
+    imageAlt: 'Cropped interface preview of the Permit, Title 24 / HERS and Inspection Tracker showing compliance fees LCD readout',
+    caption: 'Live interface: permit, HERS & Title 24 closeout total'
   },
   {
     id: 'tool-12-hydronic-pipe-headloss',
@@ -229,9 +229,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 34900,
     hourlyRateDollars: 115,
     summary: 'Calculates water velocity (FPS), friction head loss, and circulator/booster pump sizing for repipes and loops.',
-    image: '/src/assets/images/pex_manifold_1798414556341.jpg',
-    imageAlt: 'Red and blue PEX-A plumbing repipe manifold with brass ball valves on framing',
-    caption: 'Pipe velocity (FPS), head loss, and pump sizing'
+    image: '/assets/tool-previews/tool-12-hydronic-pipe-headloss.png',
+    imageAlt: 'Cropped interface preview of the Hydronic / Pipe Sizing and Head Loss Calculator showing head loss LCD readout',
+    caption: 'Live interface: head loss, velocity (FPS) & pipe size'
   },
   {
     id: 'tool-13-conduit-fill-vdrop',
@@ -247,9 +247,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 34900,
     hourlyRateDollars: 115,
     summary: 'Verifies NEC conduit fill percentages and wire gauge sizing over distance to stay within 3%–5% voltage drop limits.',
-    image: '/src/assets/images/conduit_fill_wires_1798414557478.jpg',
-    imageAlt: 'Cut steel EMT conduit cross-section with THHN copper wires and digital caliper',
-    caption: 'NEC Ch. 9 conduit fill and 3%–5% voltage drop check'
+    image: '/assets/tool-previews/tool-13-conduit-fill-vdrop.png',
+    imageAlt: 'Cropped interface preview of the Conduit Fill and Voltage Drop Calculator showing fill percent and drop LCD readout',
+    caption: 'Live interface: conduit fill %, voltage drop & AWG'
   },
   {
     id: 'tool-14-truck-stock-par',
@@ -265,9 +265,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 34900,
     hourlyRateDollars: 115,
     summary: 'Van inventory min/max par sheet and supply-house restock order generator for 3–10 truck fleets.',
-    image: '/src/assets/images/parts_bin_restock_1798414558217.jpg',
-    imageAlt: 'Service van shelving stocked with labeled brass valve, elbow, and breaker bins',
-    caption: 'Van par-level inventory and restock PO sheet'
+    image: '/assets/tool-previews/tool-14-truck-stock-par.png',
+    imageAlt: 'Cropped interface preview of the Truck Stock and Restock Par-Level Sheet showing reorder cost LCD readout',
+    caption: 'Live interface: restock units, PO total & van par levels'
   },
   {
     id: 'tool-15-field-sizing-takeoff',
@@ -283,9 +283,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 34900,
     hourlyRateDollars: 115,
     summary: 'Linear/count material takeoff sheet with waste-factor multipliers and supplier bid export.',
-    image: '/src/assets/images/manual_j_load_1798414556099.jpg',
-    imageAlt: 'Contractor floorplan blueprint and laser measure prepared for linear material takeoff',
-    caption: 'Linear and fixture takeoff with waste multiplier'
+    image: '/assets/tool-previews/tool-15-field-sizing-takeoff.png',
+    imageAlt: 'Cropped interface preview of the Field Sizing and Takeoff Pack showing order quantity LCD readout and inputs',
+    caption: 'Live interface: takeoff qty, waste factor & order cost'
   },
   {
     id: 'tool-16-sub-bid-matrix',
@@ -301,9 +301,9 @@ export const TOOL_CATALOG = Object.freeze([
     regPriceCents: 34900,
     hourlyRateDollars: 115,
     summary: 'Normalizes competing sub bids across scope inclusions, exclusions, and markup tiers for prime/GC proposals.',
-    image: '/assets/aistudio/fleet-hero_3a6dc279.jpg',
-    imageAlt: 'Multi-trade contractor fleet preparing coordinated subcontractor job proposals',
-    caption: 'Normalized sub bid comparison with markup tiers'
+    image: '/assets/tool-previews/tool-16-sub-bid-matrix.png',
+    imageAlt: 'Cropped interface preview of the Subcontractor and Bid Comparison Matrix showing normalized spread LCD readout',
+    caption: 'Live interface: normalized sub bids, spread & markup'
   }
 ]);
 

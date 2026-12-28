@@ -142,8 +142,9 @@ test('build bag bundle thresholds apply 3-tool $695, 5-tool $1,095, and full sui
   assert.equal(suite.itemCount, 15);
 });
 
-test('all 16 catalog tools are ranked 1-16 with working engines and existing images', () => {
+test('all 16 catalog tools are ranked 1-16 with working engines and unique interface previews', () => {
   assert.equal(TOOL_CATALOG.length, 16);
+  const seenImages = new Set();
   TOOL_CATALOG.forEach((tool, idx) => {
     assert.equal(tool.rank, idx + 1, `Unexpected rank for ${tool.id}`);
     const engine = TOOL_ENGINES[tool.id];
@@ -155,6 +156,8 @@ test('all 16 catalog tools are ranked 1-16 with working engines and existing ima
     assert.ok(typeof out.badgeText === 'string' && out.badgeText.length > 0);
 
     assert.ok(typeof tool.image === 'string' && tool.image.length > 0, `Missing image for ${tool.id}`);
+    assert.equal(seenImages.has(tool.image), false, `Duplicate image for ${tool.id}: ${tool.image}`);
+    seenImages.add(tool.image);
     assert.ok(typeof tool.imageAlt === 'string' && tool.imageAlt.length > 0, `Missing imageAlt for ${tool.id}`);
     assert.ok(typeof tool.caption === 'string' && tool.caption.length > 0, `Missing caption for ${tool.id}`);
     const diskRel = tool.image.startsWith('/assets/')

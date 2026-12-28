@@ -16,15 +16,18 @@ Steady-state baseline for the strict same-origin CSP (`default-src 'self'; scrip
 ```text
 ├── index.html, la/, hvac/, electrical/, plumbing/, catalog/, portal/   # Static HTML routes
 ├── src/
-│   ├── assets/images/               # 6 trade-tool photography assets
 │   ├── core/core-engine.js          # Integer-cent quote, tax, audit credit & bag bundle math
-│   ├── data/catalog-data.js         # 16-tool catalog metadata (ranks 1–16) & filters
+│   ├── data/catalog-data.js         # 16-tool catalog metadata (ranks 1–16) & interface previews
 │   ├── engines/tool-engines.js      # 16 deterministic trade calculation engines
 │   ├── modules/                     # catalog-tool-card, bag-ui, auth-gate, dom-helpers
 │   ├── pages/                       # Route controllers (app.js, catalog.js, portal.js)
 │   └── styles/                      # tokens.css & primitives.css
 ├── schemas/quote.schema.json        # JSON Schema Draft 2020-12 contract (4900c audit)
-├── public/                          # robots.txt, sitemap.xml & brand/trade static assets
+├── public/
+│   ├── assets/aistudio/             # Logo & hub proof photos
+│   ├── assets/tool-previews/        # 16 unique cropped live tool interface previews (PNG)
+│   ├── robots.txt
+│   └── sitemap.xml
 └── tests/core-engine.test.mjs       # Node unit tests (8 tests: math, schema, bundles, 16 tools)
 ```
 
