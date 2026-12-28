@@ -4,7 +4,8 @@
 export const AI_ENABLED = false;
 export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
-export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
+export const DEFAULT_AUDIT_PRICE_CENTS = 9900; // $99.00
+export const FOUNDER_CREDIT_CENTS = 4900; // $49.00
 const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
 export const ADDITIONAL_TOOL_DISCOUNT_BPS_STEP = 500; // +5% for each tool after the first
 export const PRICING_TIERS = Object.freeze({
@@ -116,7 +117,7 @@ export function calculateQuote(state, lastValidState = null) {
 }
 
 // $49 Founder Special Credit is strictly tracked outside quote/tax math
-export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFAULT_AUDIT_PRICE_CENTS, isWithin30Days = false) {
+export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = FOUNDER_CREDIT_CENTS, isWithin30Days = false) {
   assertSafeInt(totalCents, "totalCents");
   assertSafeInt(auditCreditCents, "auditCreditCents");
   const applied = isWithin30Days ? Math.min(totalCents, Math.max(0, auditCreditCents)) : 0;
@@ -138,10 +139,10 @@ export const AUDIT_ITEM = Object.freeze({
   sku: "YR-AUD-049",
   name: "Sheet & Quote Audit",
   priceCents: DEFAULT_AUDIT_PRICE_CENTS,
-  amountCents: 4900,
+  amountCents: 9900,
   regularCents: 9900,
   billing: "one_time",
-  depositCents: 4900,
+  depositCents: 9900,
   balanceCents: 0,
   creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS,
   kind: "audit"
@@ -272,10 +273,12 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
     : 0;
   const toolsFinalCents = rawToolsCents - toolsDiscountCents;
   const afterDiscountTotalCents = rawGrandTotalCents - multiToolDiscountCents;
-  // Founder Special: $49.00 credit applies ONLY against tool/build purchases (never audit-only)
-  const eligibleCreditCap = buildCount > 0 ? Math.max(buildDepositCents, toolsFinalCents) : toolsFinalCents;
-  const auditCreditCents = (toolCount > 0 || buildCount > 0) && applyFounderCredit
-    ? Math.min(eligibleCreditCap, DEFAULT_AUDIT_PRICE_CENTS)
+  // Founder Special: $49.00 credit applies to tool, build, and audit purchases
+  const eligibleCreditCap = buildCount > 0
+    ? Math.max(buildDepositCents, toolsFinalCents + auditCents)
+    : toolsFinalCents + auditCents;
+  const auditCreditCents = (toolCount > 0 || buildCount > 0 || auditCount > 0) && applyFounderCredit
+    ? Math.min(eligibleCreditCap, FOUNDER_CREDIT_CENTS)
     : 0;
   const savingsCents = multiToolDiscountCents + auditCreditCents;
   const grandTotalCents = afterDiscountTotalCents - auditCreditCents;
@@ -288,7 +291,9 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
   let bundleLabel = "No items selected";
   if (toolCount === 0 && buildCount === 0 && auditCount > 0) {
     bundleTier = "audit-only";
-    bundleLabel = "Audit only ($49.00 credit applies to tools)";
+    bundleLabel = auditCreditCents > 0
+      ? "Founder Special · $49.00 credit applied (limit 1 audit)"
+      : "1 × Sheet & Quote Audit ($99.00)";
   } else if (toolCount > 0 || buildCount > 0) {
     bundleTier = "founder-special";
     if (discountBps > 0 && auditCreditCents > 0) {
@@ -435,6 +440,10 @@ export function addItemToCart(cart, item) {
   const depositCents = Number.isSafeInteger(item.depositCents) ? item.depositCents : unitCents;
   const balanceCents = Number.isSafeInteger(item.balanceCents) ? item.balanceCents : 0;
   const existing = baseItems.find((entry) => entry.id === item.id || (sku && entry.sku === sku));
+  if (existing && isAuditCartItem(existing)) {
+    // Sheet & Quote Audit may only be purchased once per cart
+    return summarizeCartItems(baseItems);
+  }
   const nextItems = existing
     ? baseItems.map((entry) => (
       entry.id === existing.id

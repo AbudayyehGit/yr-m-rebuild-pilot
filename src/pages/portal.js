@@ -3,6 +3,7 @@ import {
   SCHEMA_VERSION,
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
+  FOUNDER_CREDIT_CENTS,
   PRICING_TIERS,
   CART_UI_STRINGS,
   AUDIT_ITEM,
@@ -64,7 +65,7 @@ const CREDIT_ESTIMATES = {
     sku: AUDIT_ITEM.sku,
     name: AUDIT_ITEM.name,
     priceCents: DEFAULT_AUDIT_PRICE_CENTS,
-    eligible: false,
+    eligible: true,
     label: `${fmtUSD(DEFAULT_AUDIT_PRICE_CENTS)} ${AUDIT_ITEM.name}`
   },
   field: buildTierEstimate('field', 'tier-field', 'Field & Calc Tool'),
@@ -163,7 +164,7 @@ let activeFilter = portalContext.trade || 'all';
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $99.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: Boolean(portalContext.auditCreditActive),
     onToggleCredit: (nextChecked) => {
       portalContext = savePortalContext({ auditCreditActive: nextChecked });
@@ -396,22 +397,20 @@ function updateCreditChecker() {
   const addBtn = document.getElementById('portalAddPkgBtn');
   const pkg = CREDIT_ESTIMATES[select ? select.value : 'flagship'] || CREDIT_ESTIMATES.flagship;
   const applyCredit = Boolean(toggle && toggle.checked && pkg.eligible);
-  const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, DEFAULT_AUDIT_PRICE_CENTS, applyCredit);
+  const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, FOUNDER_CREDIT_CENTS, applyCredit);
 
   setNodeText('portalQuoteTotal', fmtUSD(settlement.quoteTotalCents));
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
   setNodeText('portalNetInvoice', fmtUSD(settlement.netInvoiceCents));
   setNodeText(
     'portalCreditStatus',
-    !pkg.eligible
-      ? 'Tools Only · No Credit'
-      : settlement.auditCreditAppliedCents > 0
-        ? 'Founder Credit · -$49.00'
-        : 'No Credit Applied'
+    settlement.auditCreditAppliedCents > 0
+      ? 'Founder Credit · -$49.00'
+      : 'No Credit Applied'
   );
   if (addBtn) {
     addBtn.setAttribute('data-sku', pkg.sku);
-    addBtn.textContent = pkg.id === AUDIT_ITEM.id ? `${CART_UI_STRINGS.addToCartCta} — $49.00 Audit` : 'Select Tool in Catalog';
+    addBtn.textContent = pkg.id === AUDIT_ITEM.id ? `${CART_UI_STRINGS.addToCartCta} — ${fmtUSD(DEFAULT_AUDIT_PRICE_CENTS)} Audit` : 'Select Tool in Catalog';
   }
 }
 
@@ -589,12 +588,23 @@ function showPortalGate() {
 
   const cardHandle = buildAuthGateCard({
     headingText: 'Verify access to /portal',
-    cancelLabel: 'Back to Home',
+    cancelLabel: 'Back',
     initialContext: portalContext,
     onContextChange: (previewCtx) => {
       applyPortalContext(previewCtx, false);
     },
     onCancel: () => {
+      try {
+        if (document.referrer) {
+          const refUrl = new URL(document.referrer);
+          if (refUrl.origin === window.location.origin && refUrl.pathname.replace(/\/+$/, '') !== '/portal') {
+            window.location.assign(refUrl.href);
+            return;
+          }
+        }
+      } catch (_err) {
+        // Fall through to home
+      }
       window.location.assign('/');
     },
     onAuthenticated: (session) => {

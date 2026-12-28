@@ -161,9 +161,22 @@ function showAdminGate() {
   if (!gateHost) return;
   const card = buildAuthGateCard({
     headingText: 'Verify access to /admin',
-    cancelLabel: 'Back to Home',
+    cancelLabel: 'Back',
     initialContext: readPortalContext(),
-    onCancel: () => window.location.assign('/'),
+    onCancel: () => {
+      try {
+        if (document.referrer) {
+          const refUrl = new URL(document.referrer);
+          if (refUrl.origin === window.location.origin && refUrl.pathname.replace(/\/+$/, '') !== '/admin') {
+            window.location.assign(refUrl.href);
+            return;
+          }
+        }
+      } catch (_err) {
+        // Fall through to home
+      }
+      window.location.assign('/');
+    },
     onAuthenticated: () => showAdminContent()
   });
   activeGate = card;

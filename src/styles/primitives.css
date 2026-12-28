@@ -1820,6 +1820,20 @@ summary:focus-visible {
   gap: 12px;
 }
 
+.portal-gate-overlay {
+  z-index: 120;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 20px 16px;
+}
+
+.portal-gate-overlay .portal-gate-scrim-inner {
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+}
+
 .demo-preview-banner {
   background: linear-gradient(180deg, var(--teal-muted) 0%, var(--navy-hero) 100%);
   color: var(--ink-on-dark-warm);

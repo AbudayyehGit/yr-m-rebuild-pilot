@@ -223,7 +223,7 @@ function renderCartDrawer() {
   const applyCreditEl = document.getElementById('applyCredit');
   const applyCredit = applyCreditEl ? Boolean(applyCreditEl.checked) : readPortalContext().auditCreditActive;
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $99.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: applyCredit,
     onToggleCredit: (nextChecked) => {
       if (applyCreditEl) applyCreditEl.checked = nextChecked;
@@ -319,7 +319,7 @@ function updateCheckoutSummary(showErrors = false) {
   if (showErrors || checkoutTouched) {
     if (!hasItems) {
       if (statusEl) statusEl.classList.add('is-error');
-      setNodeText('checkoutStatus', 'Add the $49.00 Sheet & Quote Audit or select tools in /catalog before continuing.');
+      setNodeText('checkoutStatus', 'Add the $99.00 Sheet & Quote Audit or select tools in /catalog before continuing.');
     } else if (!nameOk) {
       if (statusEl) statusEl.classList.add('is-error');
       setNodeText('checkoutStatus', 'Enter your name to continue.');

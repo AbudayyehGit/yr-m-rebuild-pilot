@@ -6,6 +6,7 @@ import {
   SCHEMA_VERSION,
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
+  FOUNDER_CREDIT_CENTS,
   ADDITIONAL_TOOL_DISCOUNT_BPS_STEP,
   PRICING_TIERS,
   CART_UI_STRINGS,
@@ -61,8 +62,9 @@ test('core invariants match schema contract', () => {
   assert.equal(AI_ENABLED, false);
   assert.equal(SCHEMA_VERSION, schema.properties.schema.const);
   assert.equal(DEFAULT_TAX_BPS, schema.properties.taxBps.default);
-  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, schema.properties.auditTracking.properties.auditCreditCents.const);
-  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, 4900);
+  assert.equal(FOUNDER_CREDIT_CENTS, schema.properties.auditTracking.properties.auditCreditCents.const);
+  assert.equal(FOUNDER_CREDIT_CENTS, 4900);
+  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, 9900);
   assert.equal(PRICING_TIERS.flagship.priceCents, 19900);
   assert.equal(PRICING_TIERS.trade.priceCents, 14900);
   assert.equal(PRICING_TIERS.field.priceCents, 12900);
@@ -75,10 +77,10 @@ test('core invariants match schema contract', () => {
 
 test('SSOT SKUs and billing specs are unique and resolve cleanly', () => {
   assert.equal(AUDIT_ITEM.sku, 'YR-AUD-049');
-  assert.equal(AUDIT_ITEM.amountCents, 4900);
+  assert.equal(AUDIT_ITEM.amountCents, 9900);
   assert.equal(AUDIT_ITEM.regularCents, 9900);
   assert.equal(AUDIT_ITEM.billing, 'one_time');
-  assert.equal(AUDIT_ITEM.depositCents, 4900);
+  assert.equal(AUDIT_ITEM.depositCents, 9900);
   assert.equal(AUDIT_ITEM.balanceCents, 0);
 
   assert.deepEqual(
@@ -176,13 +178,13 @@ test('calculateQuote taxes parts only ($0 labor tax) and preserves last valid st
 });
 
 test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49.00 credit)', () => {
-  const active = applyAuditCreditOutsideQuote(19900, DEFAULT_AUDIT_PRICE_CENTS, true);
+  const active = applyAuditCreditOutsideQuote(19900, FOUNDER_CREDIT_CENTS, true);
   assert.deepEqual(active, {
     quoteTotalCents: 19900,
     auditCreditAppliedCents: 4900,
     netInvoiceCents: 15000
   });
-  const expired = applyAuditCreditOutsideQuote(19900, DEFAULT_AUDIT_PRICE_CENTS, false);
+  const expired = applyAuditCreditOutsideQuote(19900, FOUNDER_CREDIT_CENTS, false);
   assert.equal(expired.auditCreditAppliedCents, 0);
   assert.equal(expired.netInvoiceCents, 19900);
 });
@@ -194,16 +196,17 @@ test('cart operations accumulate and remove items accurately', () => {
 
   cart = addItemToCart(cart, AUDIT_ITEM);
   assert.equal(cart.itemCount, 1);
-  assert.equal(cart.rawSubtotalCents, 4900);
-  assert.equal(cart.bundle.auditCreditCents, 0);
-  assert.equal(cart.subtotalCents, 4900);
+  assert.equal(cart.rawSubtotalCents, 9900);
+  assert.equal(cart.bundle.auditCreditCents, 4900);
+  assert.equal(cart.subtotalCents, 5000);
   assert.equal(cart.bundle.bundleTier, 'audit-only');
 
+  // Audit may only be purchased once per cart
   cart = addItemToCart(cart, AUDIT_ITEM);
-  assert.equal(cart.itemCount, 2);
-  assert.equal(cart.rawSubtotalCents, 9800);
-  assert.equal(cart.bundle.auditCreditCents, 0);
-  assert.equal(cart.subtotalCents, 9800);
+  assert.equal(cart.itemCount, 1);
+  assert.equal(cart.rawSubtotalCents, 9900);
+  assert.equal(cart.bundle.auditCreditCents, 4900);
+  assert.equal(cart.subtotalCents, 5000);
   assert.equal(cart.bundle.bundleTier, 'audit-only');
 
   cart = removeItemFromCart(cart, AUDIT_ITEM.id);
@@ -213,7 +216,7 @@ test('cart operations accumulate and remove items accurately', () => {
   assert.equal(cart.bundle.bundleTier, 'none');
 });
 
-test('Founder Credit applies $49.00 to tool purchases only (not audit) and +5% off entire purchase per extra tool', () => {
+test('Founder Credit applies $49.00 toward any purchase (including $99.00 audit, limit 1) and +5% off entire purchase per extra tool', () => {
   assert.equal(ADDITIONAL_TOOL_DISCOUNT_BPS_STEP, 500);
   const flagship = TOOL_CATALOG.find((t) => t.rank === 1); // $199.00
   const flagship2 = TOOL_CATALOG.find((t) => t.rank === 2); // $199.00
@@ -229,10 +232,14 @@ test('Founder Credit applies $49.00 to tool purchases only (not audit) and +5% o
   assert.equal(emptyOff.grandTotalCents, 0);
 
   const auditOnly = addItemToCart(createEmptyCart(), AUDIT_ITEM);
-  assert.equal(auditOnly.bundle.rawGrandTotalCents, 4900);
-  assert.equal(auditOnly.bundle.auditCreditCents, 0);
-  assert.equal(auditOnly.subtotalCents, 4900);
+  assert.equal(auditOnly.bundle.rawGrandTotalCents, 9900);
+  assert.equal(auditOnly.bundle.auditCreditCents, 4900);
+  assert.equal(auditOnly.subtotalCents, 5000);
   assert.equal(auditOnly.bundle.bundleTier, 'audit-only');
+
+  const auditOnlyNoCredit = computeBuildBundleSummary(auditOnly.items, { applyFounderCredit: false });
+  assert.equal(auditOnlyNoCredit.auditCreditCents, 0);
+  assert.equal(auditOnlyNoCredit.grandTotalCents, 9900);
 
   let one = createEmptyCart();
   one = toggleToolInCart(one, flagship, true);
@@ -251,21 +258,21 @@ test('Founder Credit applies $49.00 to tool purchases only (not audit) and +5% o
 
   let twoPlusAudit = toggleToolInCart(one, trade, true);
   twoPlusAudit = addItemToCart(twoPlusAudit, AUDIT_ITEM);
-  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 39700);
-  assert.equal(twoPlusAudit.bundle.multiToolDiscountCents, 1985);
-  assert.equal(twoPlusAudit.subtotalCents, 32815);
+  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 44700);
+  assert.equal(twoPlusAudit.bundle.multiToolDiscountCents, 2235);
+  assert.equal(twoPlusAudit.subtotalCents, 37565);
 
   const twoPlusAuditNoCredit = computeBuildBundleSummary(twoPlusAudit.items, { applyFounderCredit: false });
   assert.equal(twoPlusAuditNoCredit.auditCreditCents, 0);
-  assert.equal(twoPlusAuditNoCredit.grandTotalCents, 37715);
+  assert.equal(twoPlusAuditNoCredit.grandTotalCents, 42465);
 
   const three = toggleToolInCart(toggleToolInCart(one, trade, true), field, true);
   assert.equal(three.bundle.discountBps, 1000);
   assert.equal(three.subtotalCents, 38030);
 
   const threePlusAudit = addItemToCart(three, AUDIT_ITEM);
-  assert.equal(threePlusAudit.bundle.rawGrandTotalCents, 52600);
-  assert.equal(threePlusAudit.subtotalCents, 42440);
+  assert.equal(threePlusAudit.bundle.rawGrandTotalCents, 57600);
+  assert.equal(threePlusAudit.subtotalCents, 46940);
 
   const four = toggleToolInCart(three, flagship2, true);
   assert.equal(four.bundle.discountBps, 1500);
@@ -345,7 +352,6 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP/cart invari
     '$349',
     '$395',
     '$495',
-    '$99',
     '$169',
     '20% Off',
     'Core 10',
@@ -393,7 +399,8 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP/cart invari
     }
   }
   assert.equal(allCode.includes('Verified Reg 1521'), false, 'Stale Verified Reg 1521 label found');
-  assert.equal(codeAndDocs.includes('toward any purchase'), false, 'Stale "toward any purchase" copy found');
+  assert.equal(codeAndDocs.includes('not audit-only'), false, 'Stale "not audit-only" copy found');
+  assert.equal(codeAndDocs.includes('Back to Home'), false, 'Stale "Back to Home" button label found');
 });
 
 test('catalog filters and sorts accurately by trade and price without tier pills or purpose sort', () => {

@@ -178,7 +178,7 @@ export function buildAuthGateCard({
   onCancel,
   onContextChange,
   initialContext,
-  cancelLabel = 'Back to Home',
+  cancelLabel = 'Back',
   headingText = 'Verify access to /portal'
 }) {
   const seedCtx = initialContext || readPortalContext();
@@ -537,4 +537,97 @@ export function buildAuthGateCard({
     },
     destroy: cleanup
   };
+}
+
+let activeOverlayCleanup = null;
+
+export function closePortalGateOverlay() {
+  if (typeof activeOverlayCleanup === 'function') {
+    const fn = activeOverlayCleanup;
+    activeOverlayCleanup = null;
+    fn();
+  }
+}
+
+export function openPortalGateOverlay({
+  targetHref = '/portal',
+  headingText = 'Verify access to /portal',
+  onAuthenticated
+} = {}) {
+  closePortalGateOverlay();
+  const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'portalGateOverlay';
+  backdrop.className = 'modal-backdrop open portal-gate-overlay';
+
+  const cleanupOverlay = () => {
+    document.removeEventListener('keydown', onKeyDown, true);
+    cardHandle.destroy();
+    backdrop.remove();
+    if (returnFocus && document.contains(returnFocus)) {
+      returnFocus.focus({ preventScroll: true });
+    }
+  };
+
+  const dismiss = () => {
+    activeOverlayCleanup = null;
+    cleanupOverlay();
+  };
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    }
+  };
+
+  const cardHandle = buildAuthGateCard({
+    headingText,
+    cancelLabel: 'Back',
+    initialContext: readPortalContext(),
+    onCancel: dismiss,
+    onAuthenticated: (session) => {
+      activeOverlayCleanup = null;
+      cleanupOverlay();
+      if (typeof onAuthenticated === 'function') {
+        onAuthenticated(session);
+      } else {
+        window.location.assign(targetHref);
+      }
+    }
+  });
+
+  backdrop.appendChild(cardHandle.element);
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop) dismiss();
+  });
+
+  document.body.appendChild(backdrop);
+  document.addEventListener('keydown', onKeyDown, true);
+  activeOverlayCleanup = cleanupOverlay;
+  cardHandle.focusInitial();
+}
+
+export function bindPortalGateLinks() {
+  if (typeof document === 'undefined' || document.body.dataset.portalGateLinksBound === '1') return;
+  document.body.dataset.portalGateLinksBound = '1';
+  document.addEventListener('click', (event) => {
+    const anchor = event.target && event.target.closest ? event.target.closest('a[href="/portal"]') : null;
+    if (!anchor) return;
+    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (currentPath === '/portal' || isPortalUnlocked()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openPortalGateOverlay({ targetHref: '/portal' });
+  }, true);
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindPortalGateLinks);
+  } else {
+    bindPortalGateLinks();
+  }
 }

@@ -3,7 +3,7 @@
 
 import { PRICING_TIERS, AUDIT_ITEM, BUILD_OFFERS } from '../core/core-engine.js';
 
-const FOUNDER_SPECIAL_TEXT = '$49 credit toward tool purchases';
+const FOUNDER_SPECIAL_TEXT = '$49 credit toward any purchase';
 
 export const CATALOG_TRADE_FILTERS = Object.freeze([
   { key: 'Multi-Trade', label: 'Multi-Trade' },

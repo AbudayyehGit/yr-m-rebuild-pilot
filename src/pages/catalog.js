@@ -66,12 +66,12 @@ function renderBuildSummaryBar() {
 
   if (bundle.toolCount === 0 && bundle.auditCount === 0 && bundle.buildCount === 0) {
     setNodeText('buildCountLabel', '0 tools selected');
-    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit toward tool purchases · +5% off entire purchase per extra tool');
+    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit toward any purchase · +5% off entire purchase per extra tool');
     setNodeText('buildFoundingSum', '');
   } else if (bundle.toolCount === 0 && bundle.buildCount === 0 && bundle.auditCount > 0) {
-    setNodeText('buildCountLabel', `${bundle.auditCount} × Sheet & Quote Audit`);
-    setNodeText('buildTierLabel', 'Founder credit applies to tool purchases only (not audit)');
-    setNodeText('buildFoundingSum', '');
+    setNodeText('buildCountLabel', '1 × Sheet & Quote Audit');
+    setNodeText('buildTierLabel', bundle.auditCreditCents > 0 ? `Founder Credit -${fmtUSDCents(bundle.auditCreditCents)} (limit 1 audit per cart)` : 'Limit 1 audit per cart');
+    setNodeText('buildFoundingSum', bundle.rawGrandTotalCents > bundle.grandTotalCents ? fmtUSDCents(bundle.rawGrandTotalCents) : '');
   } else {
     const selectedCount = bundle.toolCount + bundle.buildCount;
     setNodeText('buildCountLabel', `${selectedCount} item${selectedCount === 1 ? '' : 's'} selected`);
@@ -93,7 +93,7 @@ function renderBuildSummaryBar() {
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit.`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $99.00 Sheet & Quote Audit (limit 1).`,
     applyFounderCredit: getApplyFounderCredit(),
     onToggleCredit: () => {
       renderCartDrawer();

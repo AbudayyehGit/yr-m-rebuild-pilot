@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import Stripe from 'stripe';
-import { AUDIT_ITEM } from '../src/core/core-engine.js';
+import { AUDIT_ITEM, FOUNDER_CREDIT_CENTS } from '../src/core/core-engine.js';
 import { getCatalogItemBySku } from '../src/data/catalog-data.js';
 import { isEligibleAuditOrder, saveServerOrder } from './_order-store.js';
 
@@ -93,10 +93,12 @@ export default async function handler(req, res) {
   }
 
   const isBuildSku = item.sku.startsWith('YR-BLD-');
+  const isAuditSku = item.sku === AUDIT_ITEM.sku;
   const baseChargeCents = item.depositCents;
-  const eligibleCredit = isBuildSku && applyAuditCredit && isEligibleAuditOrder(auditOrderId);
-  const creditAppliedCents = eligibleCredit ? AUDIT_ITEM.amountCents : 0;
-  const dueTodayCents = baseChargeCents - creditAppliedCents;
+  const eligibleBuildCredit = isBuildSku && applyAuditCredit && isEligibleAuditOrder(auditOrderId);
+  const eligibleAuditCredit = isAuditSku && applyAuditCredit;
+  const creditAppliedCents = (eligibleBuildCredit || eligibleAuditCredit) ? FOUNDER_CREDIT_CENTS : 0;
+  const dueTodayCents = Math.max(0, baseChargeCents - creditAppliedCents);
   const balanceDueCents = item.balanceCents;
   const orderId = `YR-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
 
@@ -146,7 +148,7 @@ export default async function handler(req, res) {
         creditAppliedCents: String(creditAppliedCents),
         dueTodayCents: String(dueTodayCents),
         balanceDueCents: String(balanceDueCents),
-        auditOrderId: eligibleCredit ? auditOrderId : '',
+        auditOrderId: eligibleBuildCredit ? auditOrderId : '',
         hasUploadedFile: String(hasUploadedFile)
       },
       success_url: `${origin}/portal?session_id={CHECKOUT_SESSION_ID}&sku=${encodeURIComponent(item.sku)}`,
