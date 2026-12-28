@@ -10,12 +10,7 @@ import {
   addItemToBag,
   removeItemFromBag
 } from '../core/core-engine.js';
-import {
-  TOOL_SINGLE_PRICE_CENTS,
-  TOOL_PACK_3_PRICE_CENTS,
-  TOOL_PACK_5_PRICE_CENTS,
-  TOOL_FULL_SUITE_PRICE_CENTS
-} from '../data/catalog-data.js';
+import { PACK_ITEMS } from '../data/catalog-data.js';
 import {
   DEFAULT_TRADE_SCOPES,
   getPortalSession,
@@ -43,10 +38,7 @@ const fmtUSD = fmtUSDCents;
 
 const PACKAGES = {
   audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false },
-  single: { id: 'pkg-single-tool', name: 'Single Founding Tool', priceCents: TOOL_SINGLE_PRICE_CENTS, eligible: true },
-  pack3: { id: 'pkg-3-tool', name: '3-Tool Pack', priceCents: TOOL_PACK_3_PRICE_CENTS, eligible: true },
-  pack5: { id: 'pkg-5-tool', name: '5-Tool Pack', priceCents: TOOL_PACK_5_PRICE_CENTS, eligible: true },
-  suite: { id: 'pkg-full-suite', name: 'Full 16-Tool Suite', priceCents: TOOL_FULL_SUITE_PRICE_CENTS, eligible: true }
+  ...PACK_ITEMS
 };
 
 const PORTAL_QUOTES = [
@@ -205,7 +197,7 @@ function renderQuotes() {
       summary.textContent = 'Breakdown';
       const line = document.createElement('div');
       line.className = 'quote-breakdown-line';
-      line.textContent = `Parts: ${fmtUSD(totals.materialsCents)} · Labor: ${fmtUSD(totals.laborCents)} · Tax (9.50%): ${fmtUSD(totals.taxCents)}`;
+      line.textContent = `Parts: ${fmtUSD(totals.materialsCents)} · Labor: ${fmtUSD(totals.laborCents)} · Tax (${(DEFAULT_TAX_BPS / 100).toFixed(2)}%): ${fmtUSD(totals.taxCents)}`;
       details.append(summary, line);
       scopeTd.appendChild(details);
     }

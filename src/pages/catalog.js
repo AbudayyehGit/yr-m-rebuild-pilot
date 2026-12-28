@@ -151,6 +151,21 @@ function bindListeners() {
     });
   }
 
+  const heroJumpLink = document.getElementById('catalogHeroJumpLink');
+  if (heroJumpLink) {
+    heroJumpLink.addEventListener('click', (event) => {
+      const target = document.querySelector('#tradeShelvesHost .pkg-card') || document.getElementById('tradeShelvesHost');
+      if (!target) return;
+      event.preventDefault();
+      const headerBar = document.querySelector('.yr-site-header');
+      const headerHeight = headerBar ? headerBar.getBoundingClientRect().height : 0;
+      const stickyBar = document.getElementById('buildSummaryBar');
+      const stickyHeight = stickyBar ? stickyBar.getBoundingClientRect().height : 0;
+      const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - headerHeight - stickyHeight - 16);
+      window.scrollTo({ top, behavior: 'smooth' });
+    });
+  }
+
   bindBagDrawerShell({
     onOpen: () => {
       renderBagDrawer();

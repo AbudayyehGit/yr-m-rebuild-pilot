@@ -1,10 +1,19 @@
 // YouRadius.com — Single Source of Truth 16-Tool Catalog (Demand Ranks 1–16)
 // AI_ENABLED = false | Integer-cent founding & regular prices
 
+import { BUNDLE_PRICING } from '../core/core-engine.js';
+
 export const TOOL_SINGLE_PRICE_CENTS = 29900; // $299 founding standalone flagship utility
-export const TOOL_PACK_3_PRICE_CENTS = 69500; // $695 3-Tool Pack
-export const TOOL_PACK_5_PRICE_CENTS = 109500; // $1,095 5-Tool Pack
-export const TOOL_FULL_SUITE_PRICE_CENTS = 159500; // $1,595 Full 16-Tool Suite
+export const TOOL_PACK_3_PRICE_CENTS = BUNDLE_PRICING.threeToolCents; // $695 3-Tool Pack
+export const TOOL_PACK_5_PRICE_CENTS = BUNDLE_PRICING.fiveToolCents; // $1,095 5-Tool Pack
+export const TOOL_FULL_SUITE_PRICE_CENTS = BUNDLE_PRICING.fullSuiteCents; // $1,595 Full 16-Tool Suite
+
+export const PACK_ITEMS = Object.freeze({
+  single: Object.freeze({ id: 'pkg-single-tool', name: 'Single Founding Tool', priceCents: TOOL_SINGLE_PRICE_CENTS, eligible: true }),
+  pack3: Object.freeze({ id: 'pkg-3-tool', name: '3-Tool Pack', priceCents: TOOL_PACK_3_PRICE_CENTS, eligible: true }),
+  pack5: Object.freeze({ id: 'pkg-5-tool', name: '5-Tool Pack', priceCents: TOOL_PACK_5_PRICE_CENTS, eligible: true }),
+  suite: Object.freeze({ id: 'pkg-full-suite', name: 'Full 16-Tool Suite', priceCents: TOOL_FULL_SUITE_PRICE_CENTS, eligible: true })
+});
 
 export const CATALOG_FILTERS = Object.freeze([
   { key: 'all', label: 'All (16)' },

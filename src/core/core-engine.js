@@ -138,7 +138,7 @@ export const AUDIT_ITEM = Object.freeze({
 });
 
 export function isAuditBagItem(entry) {
-  return Boolean(entry && (entry.id === AUDIT_ITEM.id || entry.id === "audit-sheet-quote-39" || entry.kind === "audit"));
+  return Boolean(entry && (entry.id === AUDIT_ITEM.id || entry.kind === "audit"));
 }
 
 export function computeBuildBundleSummary(items = []) {

@@ -3,7 +3,7 @@ import { fmtUSDCents } from './dom-helpers.js';
 
 export const BAG_STORAGE_KEY = 'yr_bag_v1';
 
-export const formatBagUSD = fmtUSDCents;
+const formatBagUSD = fmtUSDCents;
 
 export function loadBagState() {
   try {

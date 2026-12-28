@@ -7,6 +7,7 @@ import {
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
   AUDIT_ITEM,
+  BUNDLE_PRICING,
   divRoundHalfUp,
   computeLaborCents,
   computeTaxCents,
@@ -18,7 +19,13 @@ import {
   toggleToolInBag,
   computeBuildBundleSummary
 } from '../src/core/core-engine.js';
-import { TOOL_CATALOG } from '../src/data/catalog-data.js';
+import {
+  TOOL_CATALOG,
+  TOOL_PACK_3_PRICE_CENTS,
+  TOOL_PACK_5_PRICE_CENTS,
+  TOOL_FULL_SUITE_PRICE_CENTS,
+  PACK_ITEMS
+} from '../src/data/catalog-data.js';
 import { TOOL_ENGINES } from '../src/engines/tool-engines.js';
 
 test('core invariants match schema contract', () => {
@@ -165,4 +172,51 @@ test('all 16 catalog tools are ranked 1-16 with working engines and unique inter
       : `..${tool.image}`;
     assert.ok(fs.existsSync(new URL(diskRel, import.meta.url)), `Image file missing: ${tool.image}`);
   });
+});
+
+test('SSOT pricing, catalog split, assets, and CSP invariants stay aligned', () => {
+  // Pack constants derive from core-engine BUNDLE_PRICING
+  assert.equal(TOOL_PACK_3_PRICE_CENTS, BUNDLE_PRICING.threeToolCents);
+  assert.equal(TOOL_PACK_5_PRICE_CENTS, BUNDLE_PRICING.fiveToolCents);
+  assert.equal(TOOL_FULL_SUITE_PRICE_CENTS, BUNDLE_PRICING.fullSuiteCents);
+  assert.equal(PACK_ITEMS.pack3.priceCents, BUNDLE_PRICING.threeToolCents);
+  assert.equal(PACK_ITEMS.pack5.priceCents, BUNDLE_PRICING.fiveToolCents);
+  assert.equal(PACK_ITEMS.suite.priceCents, BUNDLE_PRICING.fullSuiteCents);
+
+  // Catalog split: exactly Core 10 + Custom & LA 6 = 16
+  assert.equal(TOOL_CATALOG.filter((t) => t.isCore10).length, 10);
+  assert.equal(TOOL_CATALOG.filter((t) => t.isCustomLa).length, 6);
+
+  // Every asset under public/assets is referenced by HTML or src/
+  const walk = (urlDir) => {
+    const out = [];
+    for (const entry of fs.readdirSync(urlDir, { withFileTypes: true })) {
+      const next = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, urlDir);
+      if (entry.isDirectory()) out.push(...walk(next));
+      else out.push(next);
+    }
+    return out;
+  };
+  const htmlFiles = ['../index.html', '../la/index.html', '../hvac/index.html', '../electrical/index.html', '../plumbing/index.html', '../catalog/index.html', '../portal/index.html'];
+  const srcFiles = walk(new URL('../src/', import.meta.url)).filter((u) => u.pathname.endsWith('.js') || u.pathname.endsWith('.css'));
+  const allCode = [
+    ...htmlFiles.map((f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
+    ...srcFiles.map((u) => fs.readFileSync(u, 'utf8'))
+  ].join('\n');
+
+  const publicAssetsDir = new URL('../public/assets/', import.meta.url);
+  for (const assetUrl of walk(publicAssetsDir)) {
+    const rel = assetUrl.pathname.slice(assetUrl.pathname.indexOf('/assets/'));
+    assert.ok(allCode.includes(rel), `Orphaned asset not referenced: ${rel}`);
+  }
+
+  // Zero legacy $39 audit IDs and zero inline style/handler/script violations
+  assert.equal(allCode.includes('audit-sheet-quote-39'), false);
+  for (const f of htmlFiles) {
+    const html = fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.equal(/\sstyle=/i.test(html), false, `Inline style attr in ${f}`);
+    assert.equal(/\bon[a-z]+=/i.test(html), false, `Inline event attr in ${f}`);
+    assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), false, `Inline script tag in ${f}`);
+    assert.equal(/<style\b/i.test(html), false, `Inline style tag in ${f}`);
+  }
 });

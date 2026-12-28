@@ -2,8 +2,10 @@
 // AI_ENABLED = false | Live interactive tools live exclusively on /catalog
 
 import {
+  DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
   AUDIT_ITEM,
+  computeTaxCents,
   applyAuditCreditOutsideQuote,
   createEmptyBag,
   addItemToBag,
@@ -12,9 +14,7 @@ import {
 } from '../core/core-engine.js';
 import {
   TOOL_CATALOG,
-  TOOL_PACK_3_PRICE_CENTS,
-  TOOL_PACK_5_PRICE_CENTS,
-  TOOL_FULL_SUITE_PRICE_CENTS
+  PACK_ITEMS
 } from '../data/catalog-data.js';
 import {
   loadBagState,
@@ -33,116 +33,46 @@ import {
 
 const routeConfigs = {
   '/': {
-    title: 'YouRadius.com — Deterministic Trade Quote Tools',
-    routeTag: 'Los Angeles Trade Tool Catalog',
-    headline: 'Turn shop spreadsheets into field quote tools.',
-    subhead: 'All 16 deterministic browser tools live in one catalog for 3–10 truck LA HVAC, electrical, and plumbing shops—CDTFA Reg 1521 parts-only tax, $0 labor tax, and unlimited tech seats.',
-    catalogHref: '/catalog',
-    catalogCta: 'Browse All 16 Live Tools',
-    hubCardTag: 'Single Interactive Catalog',
-    hubCardTitle: 'Try all 16 tools in one place.',
-    hubCardBody: 'Every calculator is sealed inside its own retail preview card in the Tool Catalog—click "Try this tool." to run it live, check "Add to build", and unlock pack pricing automatically.',
     defaultTrade: 'HVAC',
     sampleTitle: 'LA HVAC Sample Proposal — Good',
     samplePartsCents: 148000,
-    sampleLaborCents: 108621,
-    sampleTaxCents: 14060,
-    sampleTotalCents: 270681,
-    plate: {
-      src: '/assets/aistudio/fleet-hero_3a6dc279.jpg',
-      alt: 'Eight white service vans parked outside a Los Angeles contractor shop',
-      caption: '3–10 truck shops using YouRadius.com browser tools without per-seat fees'
-    }
+    sampleLaborCents: 108621
   },
   '/la': {
-    title: 'Los Angeles Trade Quote Tools — YouRadius.com',
-    routeTag: 'Greater LA Hub · CDTFA Reg 1521 · 9.50% District Tax',
-    headline: 'Los Angeles trade tools built from your exact sheet.',
-    subhead: 'Locks in LA County 9.50% parts-only tax, $0 installation labor tax, and Custom/LA permit modules across every truck tablet.',
-    catalogHref: '/catalog?tier=custom',
-    catalogCta: 'Open Custom & LA Modules',
-    hubCardTag: 'CA / LA MEP Modules',
-    hubCardTitle: 'Test the 6 Custom & LA modules in the catalog.',
-    hubCardBody: 'Includes CDTFA Reg 1521 Lump-Sum Split, Permit/Title 24/HERS Tracker, Change Order & T&M Builder, Truck Stock Par-Level Sheet, Field Takeoff Pack, and Sub Bid Matrix.',
     defaultTrade: 'HVAC',
     sampleTitle: 'LA County Reg 1521 Proposal — Good',
     samplePartsCents: 148000,
-    sampleLaborCents: 108621,
-    sampleTaxCents: 14060,
-    sampleTotalCents: 270681,
-    plate: {
-      src: '/assets/aistudio/materials-tools_826a8d1b.jpg',
-      alt: 'Graph-paper clipboard, brass ball valve, copper elbows, clamp meter, and tape measure on a wooden shop bench',
-      caption: 'LA County parts vs. labor takeoff desk aligned to Reg 1521'
-    }
+    sampleLaborCents: 108621
   },
   '/hvac': {
-    title: 'LA HVAC Quote Tools — YouRadius.com',
-    routeTag: 'LA HVAC Hub · Heat Pump, Manual J & Static Pressure',
-    headline: 'Turn HVAC pricing sheets into fast field tools.',
-    subhead: 'Run Manual J load sizing, Duct Static Pressure & CFM checks, Title 24 / HERS tracking, and Good-Better-Best quotes inside the unified Tool Catalog.',
-    catalogHref: '/catalog?trade=HVAC',
-    catalogCta: 'Open HVAC Tools in Catalog',
-    hubCardTag: 'HVAC Trade Shelf',
-    hubCardTitle: 'Try every HVAC calculator in the catalog.',
-    hubCardBody: 'Standalone HVAC tools run $249–$299 founding each, or bundle any 3 for $695, 5 for $1,095, or all 16 tools for $1,595.',
     defaultTrade: 'HVAC',
     sampleTitle: 'LA HVAC Proposal — Good',
     samplePartsCents: 148000,
-    sampleLaborCents: 108621,
-    sampleTaxCents: 14060,
-    sampleTotalCents: 270681,
-    plate: {
-      src: '/assets/aistudio/hvac-unit_b3d0996a.jpg',
-      alt: 'Technician servicing a rooftop HVAC unit with manifold gauges overlooking Los Angeles',
-      caption: 'Rooftop heat pump changeout & Manual J sizing workflow'
-    }
+    sampleLaborCents: 108621
   },
   '/electrical': {
-    title: 'LA Electrical Quote Tools — YouRadius.com',
-    routeTag: 'LA Electrical Hub · Panel Loads & Conduit Fill',
-    headline: 'Turn electrical bid sheets into exact field tools.',
-    subhead: 'Run NEC-aligned 200A/400A panel load calculations, conduit fill & voltage drop checks, and Title 24 permit tracking inside the unified Tool Catalog.',
-    catalogHref: '/catalog?trade=Electrical',
-    catalogCta: 'Open Electrical Tools in Catalog',
-    hubCardTag: 'Electrical Trade Shelf',
-    hubCardTitle: 'Try every Electrical calculator in the catalog.',
-    hubCardBody: 'Standalone Electrical tools run $229–$249 founding each, or bundle any 3 for $695, 5 for $1,095, or all 16 tools for $1,595.',
     defaultTrade: 'Electrical',
     sampleTitle: 'LA Electrical Proposal — Good',
     samplePartsCents: 192000,
-    sampleLaborCents: 169000,
-    sampleTaxCents: 18240,
-    sampleTotalCents: 379240,
-    plate: {
-      src: '/assets/aistudio/electrical-panel_be12eb7e.jpg',
-      alt: 'Open 200A main electrical breaker panel with digital clamp meter in a shop',
-      caption: '200A main panel upgrade & NEC Chapter 9 conduit fill workflow'
-    }
+    sampleLaborCents: 169000
   },
   '/plumbing': {
-    title: 'LA Plumbing Quote Tools — YouRadius.com',
-    routeTag: 'LA Plumbing Hub · Water Heater, Gas BTU & Repipe',
-    headline: 'Turn plumbing rate sheets into exact field tools.',
-    subhead: 'Size tankless water heaters, Schedule 40 gas lines, and hydronic pipe velocity/head loss inside the unified Tool Catalog.',
-    catalogHref: '/catalog?trade=Plumbing',
-    catalogCta: 'Open Plumbing Tools in Catalog',
-    hubCardTag: 'Plumbing Trade Shelf',
-    hubCardTitle: 'Try every Plumbing calculator in the catalog.',
-    hubCardBody: 'Standalone Plumbing tools run $229–$249 founding each, or bundle any 3 for $695, 5 for $1,095, or all 16 tools for $1,595.',
     defaultTrade: 'Plumbing',
     sampleTitle: 'LA Plumbing Proposal — Good',
     samplePartsCents: 164000,
-    sampleLaborCents: 210151,
-    sampleTaxCents: 15580,
-    sampleTotalCents: 389731,
-    plate: {
-      src: '/assets/aistudio/plumbing-copper_38da8156.jpg',
-      alt: 'Tankless water heater with copper manifold piping and pipe wrench on wood workbench',
-      caption: 'Tankless gas line BTU sizing & PEX repipe head loss workflow'
-    }
+    sampleLaborCents: 210151
   }
 };
+
+function computeSampleTotals(cfg) {
+  const taxCents = computeTaxCents(cfg.samplePartsCents, DEFAULT_TAX_BPS);
+  return {
+    partsCents: cfg.samplePartsCents,
+    laborCents: cfg.sampleLaborCents,
+    taxCents,
+    totalCents: cfg.samplePartsCents + cfg.sampleLaborCents + taxCents
+  };
+}
 
 const FEATURED_TOOL_IDS = [
   'tool-01-pricebook-quoter',
@@ -219,11 +149,12 @@ function renderFeaturedDirectoryLinks() {
 
 function openSamplePdfModal() {
   const cfg = getActiveConfig();
+  const totals = computeSampleTotals(cfg);
   setNodeText('pdfTitle', cfg.sampleTitle);
-  setNodeText('pdfParts', fmtUSDCents(cfg.samplePartsCents));
-  setNodeText('pdfLabor', fmtUSDCents(cfg.sampleLaborCents));
-  setNodeText('pdfTax', fmtUSDCents(cfg.sampleTaxCents));
-  setNodeText('pdfTotal', fmtUSDCents(cfg.sampleTotalCents));
+  setNodeText('pdfParts', fmtUSDCents(totals.partsCents));
+  setNodeText('pdfLabor', fmtUSDCents(totals.laborCents));
+  setNodeText('pdfTax', fmtUSDCents(totals.taxCents));
+  setNodeText('pdfTotal', fmtUSDCents(totals.totalCents));
   const modal = document.getElementById('pdfModal');
   if (modal) modal.classList.add('open');
 }
@@ -235,15 +166,17 @@ function closePdfModal() {
 
 function downloadSampleSummary() {
   const cfg = getActiveConfig();
+  const totals = computeSampleTotals(cfg);
+  const taxPct = (DEFAULT_TAX_BPS / 100).toFixed(2);
   const lines = [
     'YouRadius.com — Sample Estimate & Tax Worksheet',
-    'FORM: YR-INV-1521 | RATE: 9.50% LA PARTS | LABOR TAX: $0.00',
+    `FORM: YR-INV-1521 | RATE: ${taxPct}% LA PARTS | LABOR TAX: $0.00`,
     '------------------------------------------------------------',
     `Proposal: ${cfg.sampleTitle}`,
-    `Parts & Equipment (Taxable): ${fmtUSDCents(cfg.samplePartsCents)}`,
-    `Installation Labor ($0 Tax): ${fmtUSDCents(cfg.sampleLaborCents)}`,
-    `LA District Parts Tax (9.50%): ${fmtUSDCents(cfg.sampleTaxCents)}`,
-    `Total Customer Quote: ${fmtUSDCents(cfg.sampleTotalCents)}`,
+    `Parts & Equipment (Taxable): ${fmtUSDCents(totals.partsCents)}`,
+    `Installation Labor ($0 Tax): ${fmtUSDCents(totals.laborCents)}`,
+    `LA District Parts Tax (${taxPct}%): ${fmtUSDCents(totals.taxCents)}`,
+    `Total Customer Quote: ${fmtUSDCents(totals.totalCents)}`,
     '------------------------------------------------------------',
     'Static sample worksheet — open /catalog to run all 16 live tools.',
     'Confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.',
@@ -376,11 +309,11 @@ function bindListeners() {
     btn.addEventListener('click', () => {
       const pack = btn.getAttribute('data-add-pack');
       if (pack === '3') {
-        bagState = addItemToBag(bagState, { id: 'pack-3-tool', name: '3-Tool Pack Voucher', priceCents: TOOL_PACK_3_PRICE_CENTS });
+        bagState = addItemToBag(bagState, PACK_ITEMS.pack3);
       } else if (pack === '5') {
-        bagState = addItemToBag(bagState, { id: 'pack-5-tool', name: '5-Tool Pack Voucher', priceCents: TOOL_PACK_5_PRICE_CENTS });
+        bagState = addItemToBag(bagState, PACK_ITEMS.pack5);
       } else if (pack === '16') {
-        bagState = addItemToBag(bagState, { id: 'pack-full-suite', name: 'Full 16-Tool Suite', priceCents: TOOL_FULL_SUITE_PRICE_CENTS });
+        bagState = addItemToBag(bagState, PACK_ITEMS.suite);
       }
       renderBagDrawer();
       updateCheckoutSummary();
