@@ -10,9 +10,10 @@ import {
   computeBuildBundleSummary
 } from '../core/core-engine.js';
 import {
-  CATALOG_FILTERS,
+  CATALOG_TRADE_FILTERS,
+  CATALOG_SORT_OPTIONS,
   TOOL_CATALOG,
-  filterTools
+  queryCatalogTools
 } from '../data/catalog-data.js';
 import { TOOL_ENGINES } from '../engines/tool-engines.js';
 import { createCatalogToolCard } from '../modules/catalog-tool-card.js';
@@ -33,8 +34,16 @@ import {
 import '../modules/num-formatter.js';
 
 let bagState = loadBagState();
-let activeFilter = 'all';
+let activeTier = 'all';
+let activeTrade = 'all';
+let activeSort = 'rank';
 const cardControllers = new Map();
+
+const TIER_LABELS = Object.freeze({
+  flagship: 'Flagship',
+  trade: 'Trade & Compliance',
+  field: 'Field & Calc'
+});
 
 function isToolSelectedInBag(toolId) {
   return bagState.items.some((entry) => entry.id === toolId);
@@ -103,20 +112,91 @@ function handleToggleBuild(tool, shouldInclude) {
   renderBuildSummaryBar();
 }
 
-function renderFilterBar() {
-  const host = document.getElementById('catalogFilterBar');
+function populateSelect(id, options, selectedValue) {
+  const select = document.getElementById(id);
+  if (!select) return;
+  const nodes = options.map((opt) => {
+    const el = document.createElement('option');
+    el.value = opt.key;
+    el.textContent = opt.label;
+    el.selected = opt.key === selectedValue;
+    return el;
+  });
+  select.replaceChildren(...nodes);
+}
+
+function hasActiveControls() {
+  return activeTier !== 'all' || activeTrade !== 'all' || activeSort !== 'rank';
+}
+
+function syncUrlParams() {
+  const url = new URL(window.location.href);
+  if (activeTier !== 'all') url.searchParams.set('tier', activeTier);
+  else url.searchParams.delete('tier');
+  if (activeTrade !== 'all') url.searchParams.set('trade', activeTrade);
+  else url.searchParams.delete('trade');
+  if (activeSort !== 'rank') url.searchParams.set('sort', activeSort);
+  else url.searchParams.delete('sort');
+  url.searchParams.delete('purpose');
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  window.history.replaceState(null, '', next);
+}
+
+function syncToolbarMeta() {
+  const resetBtn = document.getElementById('catalogResetFiltersBtn');
+  if (resetBtn) resetBtn.hidden = !hasActiveControls();
+
+  const tierChip = document.getElementById('catalogTierChip');
+  if (tierChip) {
+    if (activeTier !== 'all' && TIER_LABELS[activeTier]) {
+      tierChip.hidden = false;
+      tierChip.textContent = `${TIER_LABELS[activeTier]} ×`;
+      tierChip.setAttribute('aria-label', `Remove ${TIER_LABELS[activeTier]} filter`);
+    } else {
+      tierChip.hidden = true;
+      tierChip.textContent = '';
+    }
+  }
+}
+
+function resetCatalogControls() {
+  activeTier = 'all';
+  activeTrade = 'all';
+  activeSort = 'rank';
+  renderTradeBar();
+  renderSortControl();
+  syncToolbarMeta();
+  syncUrlParams();
+  renderCatalogGrid();
+}
+
+function renderSortControl() {
+  populateSelect('catalogSortSelect', CATALOG_SORT_OPTIONS, activeSort);
+}
+
+function renderTradeBar() {
+  const host = document.getElementById('catalogTradeBar');
   if (!host) return;
-  const buttons = CATALOG_FILTERS.map((f) => {
+  const buttons = CATALOG_TRADE_FILTERS.map((f) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.setAttribute('data-btn', 'toggle');
-    btn.setAttribute('data-cat-filter', f.key);
-    const active = f.key === activeFilter;
+    btn.setAttribute('data-trade-filter', f.key);
+    if (f.key === 'all') {
+      btn.className = 'catalog-trade-all';
+    }
+    const active = f.key === activeTrade;
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     btn.textContent = f.label;
     btn.addEventListener('click', () => {
-      activeFilter = f.key;
-      renderFilterBar();
+      if (f.key === 'all') {
+        resetCatalogControls();
+        return;
+      }
+      activeTrade = f.key;
+      renderTradeBar();
+      syncToolbarMeta();
+      syncUrlParams();
       renderCatalogGrid();
     });
     return btn;
@@ -124,27 +204,52 @@ function renderFilterBar() {
   host.replaceChildren(...buttons);
 }
 
+function formatCatalogStatus(visibleCount) {
+  if (visibleCount === TOOL_CATALOG.length && !hasActiveControls()) {
+    return `${visibleCount} tools`;
+  }
+  return `${visibleCount} of ${TOOL_CATALOG.length} tools`;
+}
+
 function renderCatalogGrid(expandToolId = null) {
   const host = document.getElementById('tradeShelvesHost');
   if (!host) return;
   cardControllers.clear();
 
-  const visible = filterTools(activeFilter, TOOL_CATALOG);
-  const cards = visible.map((tool) => {
-    const engine = TOOL_ENGINES[tool.id];
-    const ctrl = createCatalogToolCard({
-      tool,
-      engine,
-      isInBuild: isToolSelectedInBag(tool.id),
-      onToggleBuild: handleToggleBuild,
-      initialExpanded: Boolean(expandToolId && tool.id === expandToolId)
-    });
-    cardControllers.set(tool.id, ctrl);
-    return ctrl.element;
-  });
+  const visible = queryCatalogTools(
+    { tier: activeTier, trade: activeTrade, sortBy: activeSort },
+    TOOL_CATALOG
+  );
 
-  host.replaceChildren(...cards);
-  setNodeText('catalogCountOut', `Showing ${visible.length} of ${TOOL_CATALOG.length} Tools · Ranked 1–16`);
+  if (visible.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'catalog-empty-state';
+    const msg = document.createElement('p');
+    msg.textContent = 'No tools match the current filters.';
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.setAttribute('data-btn', 'nav');
+    resetBtn.textContent = 'Reset Filters';
+    resetBtn.addEventListener('click', resetCatalogControls);
+    empty.append(msg, resetBtn);
+    host.replaceChildren(empty);
+  } else {
+    const cards = visible.map((tool) => {
+      const engine = TOOL_ENGINES[tool.id];
+      const ctrl = createCatalogToolCard({
+        tool,
+        engine,
+        isInBuild: isToolSelectedInBag(tool.id),
+        onToggleBuild: handleToggleBuild,
+        initialExpanded: Boolean(expandToolId && tool.id === expandToolId)
+      });
+      cardControllers.set(tool.id, ctrl);
+      return ctrl.element;
+    });
+    host.replaceChildren(...cards);
+  }
+
+  setNodeText('catalogCountOut', formatCatalogStatus(visible.length));
 }
 
 function bindListeners() {
@@ -165,6 +270,31 @@ function bindListeners() {
       renderBagDrawer();
       openBagDrawer();
     });
+  }
+
+  const tierChip = document.getElementById('catalogTierChip');
+  if (tierChip) {
+    tierChip.addEventListener('click', () => {
+      activeTier = 'all';
+      syncToolbarMeta();
+      syncUrlParams();
+      renderCatalogGrid();
+    });
+  }
+
+  const sortSelect = document.getElementById('catalogSortSelect');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      activeSort = sortSelect.value;
+      syncToolbarMeta();
+      syncUrlParams();
+      renderCatalogGrid();
+    });
+  }
+
+  const resetBtn = document.getElementById('catalogResetFiltersBtn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', resetCatalogControls);
   }
 
   const heroJumpLink = document.getElementById('catalogHeroJumpLink');
@@ -208,15 +338,24 @@ document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const tierParam = params.get('tier');
   const tradeParam = params.get('trade');
+  const sortParam = params.get('sort');
+
   if (tierParam && ['flagship', 'trade', 'field'].includes(tierParam)) {
-    activeFilter = tierParam;
-  } else if (tradeParam && CATALOG_FILTERS.some((f) => f.key === tradeParam)) {
-    activeFilter = tradeParam;
+    activeTier = tierParam;
+  }
+  if (tradeParam) {
+    const matchedTrade = CATALOG_TRADE_FILTERS.find((f) => f.key.toLowerCase() === tradeParam.trim().toLowerCase());
+    if (matchedTrade) activeTrade = matchedTrade.key;
+  }
+  if (sortParam && CATALOG_SORT_OPTIONS.some((s) => s.key === sortParam)) {
+    activeSort = sortParam;
   }
 
   const toolParam = params.get('tool');
   bindListeners();
-  renderFilterBar();
+  renderTradeBar();
+  renderSortControl();
+  syncToolbarMeta();
   renderCatalogGrid(toolParam);
   renderBagDrawer();
   renderBuildSummaryBar();

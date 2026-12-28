@@ -123,6 +123,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   card.setAttribute('data-tool-id', tool.id);
   card.setAttribute('data-tool-rank', String(tool.rank));
   card.setAttribute('data-tool-tier', tool.tierKey);
+  card.setAttribute('data-tool-trade', tool.trade);
 
   const values = {};
   engine.fields.forEach((f) => {
@@ -165,6 +166,10 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   title.className = 'pkg-title';
   title.textContent = tool.name;
 
+  const taxonomy = document.createElement('div');
+  taxonomy.className = 'pkg-taxonomy';
+  taxonomy.textContent = tool.trade;
+
   const priceRow = document.createElement('div');
   priceRow.className = 'pkg-price-row';
 
@@ -185,7 +190,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   selectBtn.setAttribute('aria-pressed', currentInBuild ? 'true' : 'false');
   selectBtn.textContent = currentInBuild ? 'Selected' : 'Select Tool';
 
-  header.append(metaRow, title, priceRow, selectBtn);
+  header.append(metaRow, title, taxonomy, priceRow, selectBtn);
 
   // 2. Semantic figure with cropped interface preview + concise caption
   const mediaFigure = document.createElement('figure');

@@ -20,7 +20,12 @@ import {
   toggleToolInBag,
   computeBuildBundleSummary
 } from '../src/core/core-engine.js';
-import { TOOL_CATALOG } from '../src/data/catalog-data.js';
+import {
+  TOOL_CATALOG,
+  CATALOG_TRADE_FILTERS,
+  CATALOG_SORT_OPTIONS,
+  queryCatalogTools
+} from '../src/data/catalog-data.js';
 import { TOOL_ENGINES } from '../src/engines/tool-engines.js';
 
 const EXPECTED_MENU = [
@@ -382,4 +387,51 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants 
     assert.equal(res.totals.taxCents, tax, `${id} tax mismatch`);
     assert.equal(res.totals.totalCents, total, `${id} total mismatch`);
   }
+});
+
+test('catalog filters and sorts accurately by trade and price without tier pills or purpose sort', () => {
+  assert.deepEqual(
+    CATALOG_TRADE_FILTERS.map((f) => f.label),
+    ['Multi-Trade', 'HVAC', 'Electrical', 'Plumbing', 'All Tools']
+  );
+  assert.deepEqual(
+    CATALOG_SORT_OPTIONS.map((o) => o.key),
+    ['rank', 'price-asc', 'price-desc']
+  );
+  assert.equal(CATALOG_SORT_OPTIONS[0].label, 'Default');
+
+  // Trade filtering matches tradeTags (including multi-trade tools applicable to each trade)
+  const hvacTools = queryCatalogTools({ trade: 'HVAC' });
+  assert.ok(hvacTools.every((t) => t.tradeTags.includes('HVAC')));
+  assert.ok(hvacTools.some((t) => t.id === 'tool-05-manual-j-load'));
+  assert.ok(hvacTools.some((t) => t.id === 'tool-01-pricebook-quoter'));
+
+  const elecTools = queryCatalogTools({ trade: 'Electrical' });
+  assert.ok(elecTools.every((t) => t.tradeTags.includes('Electrical')));
+  assert.ok(elecTools.some((t) => t.id === 'tool-06-panel-load-upgrade'));
+
+  const plumbTools = queryCatalogTools({ trade: 'Plumbing' });
+  assert.ok(plumbTools.every((t) => t.tradeTags.includes('Plumbing')));
+  assert.ok(plumbTools.some((t) => t.id === 'tool-09-water-heater-gas-btu'));
+
+  // Optional URL tier parameter still filters accurately
+  assert.equal(queryCatalogTools({ tier: 'trade' }).length, 6);
+  assert.equal(queryCatalogTools({ tier: 'field', trade: 'Multi-Trade' }).length, 3);
+
+  // Sort by price ascending & descending
+  const priceAsc = queryCatalogTools({ sortBy: 'price-asc' });
+  assert.equal(priceAsc[0].priceCents, 12900);
+  assert.equal(priceAsc[priceAsc.length - 1].priceCents, 19900);
+
+  const priceDesc = queryCatalogTools({ sortBy: 'price-desc' });
+  assert.equal(priceDesc[0].priceCents, 19900);
+  assert.equal(priceDesc[priceDesc.length - 1].priceCents, 12900);
+
+  const catalogHtml = fs.readFileSync(new URL('../catalog/index.html', import.meta.url), 'utf8');
+  assert.ok(catalogHtml.includes('id="catalogTradeBar"'));
+  assert.ok(catalogHtml.includes('id="catalogSortSelect"'));
+  assert.ok(catalogHtml.includes('id="catalogTierChip"'));
+  assert.ok(catalogHtml.includes('id="catalogResetFiltersBtn"'));
+  assert.equal(catalogHtml.includes('id="catalogFilterBar"'), false);
+  assert.equal(catalogHtml.includes('id="catalogPurposeSelect"'), false);
 });

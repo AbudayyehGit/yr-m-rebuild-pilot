@@ -6,11 +6,18 @@ import { PRICING_TIERS } from '../core/core-engine.js';
 export const FOUNDER_SPECIAL_TEXT = '$49 credit toward tool purchases';
 export const FOUNDER_SPECIAL_BANNER = 'Founder Special: $49.00 credit toward tool purchases · +5% off the entire purchase for each tool after the first.';
 
-export const CATALOG_FILTERS = Object.freeze([
-  { key: 'all', label: 'All (16)' },
-  { key: 'flagship', label: 'Flagship — $199 (5)' },
-  { key: 'trade', label: 'Trade & Compliance — $149 (6)' },
-  { key: 'field', label: 'Field & Calc — $129 (5)' }
+export const CATALOG_TRADE_FILTERS = Object.freeze([
+  { key: 'Multi-Trade', label: 'Multi-Trade' },
+  { key: 'HVAC', label: 'HVAC' },
+  { key: 'Electrical', label: 'Electrical' },
+  { key: 'Plumbing', label: 'Plumbing' },
+  { key: 'all', label: 'All Tools' }
+]);
+
+export const CATALOG_SORT_OPTIONS = Object.freeze([
+  { key: 'rank', label: 'Default' },
+  { key: 'price-asc', label: 'Price: Low to High' },
+  { key: 'price-desc', label: 'Price: High to Low' }
 ]);
 
 export const TOOL_CATALOG = Object.freeze([
@@ -300,4 +307,32 @@ export function filterTools(filterKey = 'all', tools = TOOL_CATALOG) {
 
 export function getToolsSortedByDemand(tools = TOOL_CATALOG) {
   return [...tools].sort((a, b) => a.rank - b.rank);
+}
+
+export function queryCatalogTools(
+  { tier = 'all', trade = 'all', sortBy = 'rank' } = {},
+  tools = TOOL_CATALOG
+) {
+  const tierKey = String(tier || 'all').trim();
+  const tradeKey = String(trade || 'all').trim();
+  const sortKey = String(sortBy || 'rank').trim();
+
+  const filtered = tools.filter((tool) => {
+    if (tierKey !== 'all' && tool.tierKey !== tierKey) return false;
+    if (tradeKey !== 'all') {
+      const matchesTrade = tool.trade === tradeKey || (Array.isArray(tool.tradeTags) && tool.tradeTags.includes(tradeKey));
+      if (!matchesTrade) return false;
+    }
+    return true;
+  });
+
+  return filtered.sort((a, b) => {
+    if (sortKey === 'price-asc') {
+      return a.priceCents - b.priceCents || a.rank - b.rank;
+    }
+    if (sortKey === 'price-desc') {
+      return b.priceCents - a.priceCents || a.rank - b.rank;
+    }
+    return a.rank - b.rank;
+  });
 }

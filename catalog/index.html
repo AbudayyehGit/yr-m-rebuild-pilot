@@ -88,9 +88,24 @@
       </section>
 
       <section class="panel filter-section" aria-label="All 16 tools catalog">
-        <div class="filter-bar">
-          <span class="sec-tag" id="catalogCountOut">Showing 16 of 16 Tools · Ranked 1–16</span>
-          <div class="filter-pills" id="catalogFilterBar" role="group" aria-label="Filter catalog tools"></div>
+        <div class="catalog-toolbar" role="region" aria-label="Catalog filters and sort controls">
+          <div class="catalog-toolbar-filters">
+            <div id="catalogTradeBar" class="catalog-trade-tabs" role="group" aria-label="Filter tools by trade"></div>
+            <button type="button" id="catalogTierChip" data-btn="toggle" aria-pressed="true" hidden></button>
+          </div>
+          <div class="catalog-toolbar-actions">
+            <span class="catalog-count" id="catalogCountOut" role="status" aria-live="polite" aria-atomic="true">16 tools</span>
+            <div class="catalog-sort-wrap">
+              <label for="catalogSortSelect" class="catalog-sort-label">Sort</label>
+              <div class="catalog-sort-field">
+                <select id="catalogSortSelect" class="catalog-sort-select" aria-label="Sort catalog tools"></select>
+                <svg class="catalog-sort-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 7.5 10 12.5 15 7.5" />
+                </svg>
+              </div>
+            </div>
+            <button type="button" id="catalogResetFiltersBtn" data-btn="nav" hidden>Reset</button>
+          </div>
         </div>
         <div id="tradeShelvesHost" class="pkg-grid"></div>
       </section>

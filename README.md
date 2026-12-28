@@ -4,7 +4,7 @@ Trade quoting, dispatch, and shop-ops browser tools for 3–10 truck Los Angeles
 
 ## Core Guarantees
 - **Brand & attribution:** `YouRadius.com` — built by **Joe**, Solutions & QA Developer (no last name in public storefront copy).
-- **16-Tool Pricing Menu (`/catalog`):** All 16 browser tools are ordered by demand rank (1–16) with Ranks 1–3 highlighted as **Core Shop Essentials**, filtered by `All (16)`, `Flagship — $199 (5)`, `Trade & Compliance — $149 (6)`, and `Field & Calc — $129 (5)`.
+- **16-Tool Pricing Menu (`/catalog`):** All 16 browser tools are ordered by demand rank (1–16) with Ranks 1–3 highlighted as **Core Shop Essentials**, filtered by trade (`Multi-Trade`, `HVAC`, `Electrical`, `Plumbing`, plus full-width `All Tools` reset button below) and sortable by `Default`, `Price: Low to High`, or `Price: High to Low`.
 - **Flat Tier Pricing:**
   - **Flagship (5 tools):** `$199.00` each (Ranks 1, 2, 3, 5, 9)
   - **Trade & Compliance (6 tools):** `$149.00` each (Ranks 4, 6, 8, 10, 11, 13)
