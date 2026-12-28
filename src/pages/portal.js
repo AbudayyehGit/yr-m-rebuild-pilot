@@ -3,7 +3,6 @@ import {
   SCHEMA_VERSION,
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
-  FOUNDER_CREDIT_CENTS,
   PRICING_TIERS,
   CART_UI_STRINGS,
   AUDIT_ITEM,
@@ -65,7 +64,7 @@ const CREDIT_ESTIMATES = {
     sku: AUDIT_ITEM.sku,
     name: AUDIT_ITEM.name,
     priceCents: DEFAULT_AUDIT_PRICE_CENTS,
-    eligible: true,
+    eligible: false,
     label: `${fmtUSD(DEFAULT_AUDIT_PRICE_CENTS)} ${AUDIT_ITEM.name}`
   },
   field: buildTierEstimate('field', 'tier-field', 'Field & Calc Tool'),
@@ -320,7 +319,7 @@ function syncFilterButtons() {
 function renderContextStrip() {
   const tradeLabel = portalContext.trade === 'all' ? 'All Trades' : portalContext.trade;
   const scopeLabel = portalContext.quoteScope || DEFAULT_TRADE_SCOPES[portalContext.trade] || DEFAULT_TRADE_SCOPES.all;
-  const creditLabel = portalContext.auditCreditActive ? '$49.00 Founder Credit Active' : 'Not Applied';
+  const creditLabel = portalContext.auditCreditActive ? '$49.00 Founder Credit (Tools Only)' : 'Not Applied';
   setNodeText('portalCtxTrade', tradeLabel);
   setNodeText('portalCtxScope', scopeLabel);
   setNodeText('portalCtxCredit', creditLabel);
@@ -397,16 +396,18 @@ function updateCreditChecker() {
   const addBtn = document.getElementById('portalAddPkgBtn');
   const pkg = CREDIT_ESTIMATES[select ? select.value : 'flagship'] || CREDIT_ESTIMATES.flagship;
   const applyCredit = Boolean(toggle && toggle.checked && pkg.eligible);
-  const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, FOUNDER_CREDIT_CENTS, applyCredit);
+  const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, DEFAULT_AUDIT_PRICE_CENTS, applyCredit);
 
   setNodeText('portalQuoteTotal', fmtUSD(settlement.quoteTotalCents));
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
   setNodeText('portalNetInvoice', fmtUSD(settlement.netInvoiceCents));
   setNodeText(
     'portalCreditStatus',
-    settlement.auditCreditAppliedCents > 0
-      ? 'Founder Credit · -$49.00'
-      : 'No Credit Applied'
+    !pkg.eligible
+      ? 'Tools Only · No Credit'
+      : settlement.auditCreditAppliedCents > 0
+        ? 'Audit Credit · -$99.00 (30 days)'
+        : 'No Credit Applied'
   );
   if (addBtn) {
     addBtn.setAttribute('data-sku', pkg.sku);

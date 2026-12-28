@@ -93,11 +93,13 @@ export default async function handler(req, res) {
   }
 
   const isBuildSku = item.sku.startsWith('YR-BLD-');
-  const isAuditSku = item.sku === AUDIT_ITEM.sku;
+  const isToolOrBuildSku = isBuildSku || item.sku.startsWith('YR-TOOL-');
   const baseChargeCents = item.depositCents;
-  const eligibleBuildCredit = isBuildSku && applyAuditCredit && isEligibleAuditOrder(auditOrderId);
-  const eligibleAuditCredit = isAuditSku && applyAuditCredit;
-  const creditAppliedCents = (eligibleBuildCredit || eligibleAuditCredit) ? FOUNDER_CREDIT_CENTS : 0;
+  const eligiblePriorAuditCredit = isToolOrBuildSku && applyAuditCredit && isEligibleAuditOrder(auditOrderId);
+  const eligibleFounderCredit = !eligiblePriorAuditCredit && isToolOrBuildSku && applyAuditCredit && !auditOrderId;
+  const creditAppliedCents = eligiblePriorAuditCredit
+    ? AUDIT_ITEM.amountCents
+    : (eligibleFounderCredit ? FOUNDER_CREDIT_CENTS : 0);
   const dueTodayCents = Math.max(0, baseChargeCents - creditAppliedCents);
   const balanceDueCents = item.balanceCents;
   const orderId = `YR-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
@@ -132,7 +134,9 @@ export default async function handler(req, res) {
               name: `${item.name} (${item.sku})`,
               description: item.billing === 'split_50_50'
                 ? '50% Milestone 1 Deposit (Remaining 50% due at handoff)'
-                : 'One-time 48h Trade Quote & Sheet Audit'
+                : item.sku === AUDIT_ITEM.sku
+                  ? 'One-time Sheet & Quote Audit ($99.00 credited toward any tool within 30 days)'
+                  : 'One-time Trade Tool License'
             }
           },
           quantity: 1
@@ -148,7 +152,7 @@ export default async function handler(req, res) {
         creditAppliedCents: String(creditAppliedCents),
         dueTodayCents: String(dueTodayCents),
         balanceDueCents: String(balanceDueCents),
-        auditOrderId: eligibleBuildCredit ? auditOrderId : '',
+        auditOrderId: eligiblePriorAuditCredit ? auditOrderId : '',
         hasUploadedFile: String(hasUploadedFile)
       },
       success_url: `${origin}/portal?session_id={CHECKOUT_SESSION_ID}&sku=${encodeURIComponent(item.sku)}`,

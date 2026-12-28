@@ -9,7 +9,7 @@ Trade quoting, dispatch, and shop-ops browser tools for 3–10 truck Los Angeles
   - **Flagship (5 tools):** `$199.00` each (Ranks 1, 2, 3, 5, 9)
   - **Trade & Compliance (6 tools):** `$149.00` each (Ranks 4, 6, 8, 10, 11, 13)
   - **Field & Calc (5 tools):** `$129.00` each (Ranks 7, 12, 14, 15, 16)
-- **Founder Special & Multi-Tool Discount:** Checking the **$49.00 Founder Credit** applies a `$49.00` credit toward **any purchase** (including the `$99.00` Sheet & Quote Audit, capped at the order total; limit 1 audit per cart). For each tool after the first tool in the cart, an additional **5% discount** is applied to the **total of the entire purchase** using integer-cent `ROUND_HALF_UP` arithmetic (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, ..., 16 tools = 75%).
+- **Founder Special, Audit Credit & Multi-Tool Discount:** Checking the **$49.00 Founder Credit** applies a `$49.00` credit to **orders containing tools only** (not audit-only). The standalone **Sheet & Quote Audit** is **$99.00** (limit 1 per cart) and its full **$99.00** price is credited toward any tool purchase within 30 days. For each tool after the first tool in the cart, an additional **5% discount** is applied to the **total of the entire purchase** using integer-cent `ROUND_HALF_UP` arithmetic (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, ..., 16 tools = 75%).
 - **Tax & rounding:** `taxBps: 950` (9.50% LA CDTFA Reg 1521 parts-only tax; `$0.00` installation labor tax) using integer-cent `ROUND_HALF_UP` arithmetic (`divRoundHalfUp`, `calculateQuote`) with `Number.isSafeInteger` guards.
 - **Safe DOM & CSP:** External ES modules and stylesheets under `/src/`; `textContent` and explicit DOM node creation (`replaceChildren`, `createElement`, `createElementNS`) only; zero inline `<script>`, zero inline `<style>`, zero `on*` / `style=` attributes, zero `innerHTML`, zero `window.alert` / `window.open`.
 - **UI & palette:** Light-mode only (`#F5F2EB` background, `#1B365D` navy text, `#4A7C59` forest green, `#C2410C` burnt-orange primary CTAs), WCAG 2.2 AA contrast, minimum `48×48px` touch targets, sticky header (`z-index: 80`) visible above the Cart drawer and Build Summary Bar, and local preview-gated `/portal` (`noindex, nofollow`).
@@ -25,7 +25,7 @@ Trade quoting, dispatch, and shop-ops browser tools for 3–10 truck Los Angeles
 │   ├── modules/                     # catalog-tool-card, cart-ui, auth-gate, dom-helpers
 │   ├── pages/                       # Route controllers (app.js, catalog.js, portal.js)
 │   └── styles/                      # tokens.css & primitives.css
-├── schemas/quote.schema.json        # JSON Schema Draft 2020-12 contract (4900c audit)
+├── schemas/quote.schema.json        # JSON Schema Draft 2020-12 contract (9900c audit)
 ├── public/
 │   ├── assets/aistudio/             # Header/footer logos & hub proof photos
 │   ├── assets/tool-previews/        # 16 unique cropped live tool interface previews (PNG)

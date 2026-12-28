@@ -278,11 +278,11 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         lines.push(rowDisc);
       }
 
-      if ((bundle.toolCount > 0 || bundle.buildCount > 0 || bundle.auditCount > 0) && bundle.auditCreditCents > 0) {
+      if ((bundle.toolCount > 0 || bundle.buildCount > 0) && bundle.auditCreditCents > 0) {
         const rowFounder = document.createElement('div');
         rowFounder.className = 'cart-row';
         const kFounder = document.createElement('span');
-        kFounder.textContent = 'Founder Special Credit';
+        kFounder.textContent = 'Founder Special Credit (tools only)';
         const vFounder = document.createElement('span');
         vFounder.className = 'yr-tabular-nums';
         vFounder.textContent = `-${fmtUSDCents(bundle.auditCreditCents)}`;

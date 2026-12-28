@@ -66,12 +66,12 @@ function renderBuildSummaryBar() {
 
   if (bundle.toolCount === 0 && bundle.auditCount === 0 && bundle.buildCount === 0) {
     setNodeText('buildCountLabel', '0 tools selected');
-    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit toward any purchase · +5% off entire purchase per extra tool');
+    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit (tools only) · +5% off entire purchase per extra tool');
     setNodeText('buildFoundingSum', '');
   } else if (bundle.toolCount === 0 && bundle.buildCount === 0 && bundle.auditCount > 0) {
     setNodeText('buildCountLabel', '1 × Sheet & Quote Audit');
-    setNodeText('buildTierLabel', bundle.auditCreditCents > 0 ? `Founder Credit -${fmtUSDCents(bundle.auditCreditCents)} (limit 1 audit per cart)` : 'Limit 1 audit per cart');
-    setNodeText('buildFoundingSum', bundle.rawGrandTotalCents > bundle.grandTotalCents ? fmtUSDCents(bundle.rawGrandTotalCents) : '');
+    setNodeText('buildTierLabel', 'Founder credit applies to tool orders only · $99.00 credited toward any tool within 30 days (limit 1)');
+    setNodeText('buildFoundingSum', '');
   } else {
     const selectedCount = bundle.toolCount + bundle.buildCount;
     setNodeText('buildCountLabel', `${selectedCount} item${selectedCount === 1 ? '' : 's'} selected`);

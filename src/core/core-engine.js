@@ -116,8 +116,8 @@ export function calculateQuote(state, lastValidState = null) {
   return { ok: true, error: null, state: nextState, totals };
 }
 
-// $49 Founder Special Credit is strictly tracked outside quote/tax math
-export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = FOUNDER_CREDIT_CENTS, isWithin30Days = false) {
+// $99.00 Audit credit (within 30 days, tool purchases only) is strictly tracked outside quote/tax math
+export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFAULT_AUDIT_PRICE_CENTS, isWithin30Days = false) {
   assertSafeInt(totalCents, "totalCents");
   assertSafeInt(auditCreditCents, "auditCreditCents");
   const applied = isWithin30Days ? Math.min(totalCents, Math.max(0, auditCreditCents)) : 0;
@@ -273,11 +273,11 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
     : 0;
   const toolsFinalCents = rawToolsCents - toolsDiscountCents;
   const afterDiscountTotalCents = rawGrandTotalCents - multiToolDiscountCents;
-  // Founder Special: $49.00 credit applies to tool, build, and audit purchases
+  // Founder Special: $49.00 credit applies ONLY to orders containing tools/builds (not audit-only)
   const eligibleCreditCap = buildCount > 0
-    ? Math.max(buildDepositCents, toolsFinalCents + auditCents)
-    : toolsFinalCents + auditCents;
-  const auditCreditCents = (toolCount > 0 || buildCount > 0 || auditCount > 0) && applyFounderCredit
+    ? Math.max(buildDepositCents, toolsFinalCents)
+    : toolsFinalCents;
+  const auditCreditCents = (toolCount > 0 || buildCount > 0) && applyFounderCredit
     ? Math.min(eligibleCreditCap, FOUNDER_CREDIT_CENTS)
     : 0;
   const savingsCents = multiToolDiscountCents + auditCreditCents;
@@ -291,9 +291,7 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
   let bundleLabel = "No items selected";
   if (toolCount === 0 && buildCount === 0 && auditCount > 0) {
     bundleTier = "audit-only";
-    bundleLabel = auditCreditCents > 0
-      ? "Founder Special · $49.00 credit applied (limit 1 audit)"
-      : "1 × Sheet & Quote Audit ($99.00)";
+    bundleLabel = "Audit only — $99.00 credited toward any tool within 30 days (limit 1)";
   } else if (toolCount > 0 || buildCount > 0) {
     bundleTier = "founder-special";
     if (discountBps > 0 && auditCreditCents > 0) {
