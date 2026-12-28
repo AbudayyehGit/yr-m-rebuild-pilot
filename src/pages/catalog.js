@@ -46,27 +46,23 @@ function syncCardCheckboxes() {
 
 function renderBuildSummaryBar() {
   const bundle = bagState.bundle || computeBuildBundleSummary(bagState.items);
-  const countLabel = bundle.toolCount === 0
-    ? '0 tools selected'
-    : `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} in build`;
-  setNodeText('buildCountLabel', countLabel);
 
-  if (bundle.toolCount === 0) {
-    setNodeText('buildTierLabel', 'First tool full price · Every additional tool takes 5% off the total');
+  if (bundle.toolCount === 0 && bundle.auditCount === 0) {
+    setNodeText('buildCountLabel', '0 tools selected');
+    setNodeText('buildTierLabel', 'Founder Special: Free $49.00 Sheet & Quote Audit included with any tool');
+    setNodeText('buildFoundingSum', '');
+  } else if (bundle.toolCount === 0 && bundle.auditCount > 0) {
+    setNodeText('buildCountLabel', `${bundle.auditCount} × Standalone Sheet & Quote Audit`);
+    setNodeText('buildTierLabel', 'Full price ($49.00) — select any tool ($129.00–$199.00) to include it free');
     setNodeText('buildFoundingSum', '');
   } else {
-    const parts = [bundle.bundleLabel];
-    if (bundle.savingsCents > 0) {
-      parts.push(`Saving ${fmtUSDCents(bundle.savingsCents)} off ${fmtUSDCents(bundle.rawToolsCents)}`);
-    }
+    setNodeText('buildCountLabel', `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} selected`);
+    const parts = ['Founder Special: Free $49.00 Audit included'];
     if (bundle.auditCreditCents > 0) {
       parts.push(`${fmtUSDCents(bundle.auditCreditCents)} audit credited`);
     }
-    if (bundle.nextTier) {
-      parts.push(`Add 1 more tool for ${bundle.nextTier.discountPct}% off total`);
-    }
     setNodeText('buildTierLabel', parts.join(' · '));
-    setNodeText('buildFoundingSum', bundle.savingsCents > 0 ? `Was ${fmtUSDCents(bundle.rawToolsCents)}` : '');
+    setNodeText('buildFoundingSum', '');
   }
 
   setNodeText('buildTotalPrice', fmtUSDCents(bundle.grandTotalCents));
@@ -74,7 +70,7 @@ function renderBuildSummaryBar() {
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your Build Bag is empty. Expand any tool and check "Add to build", or add the $49 72-Hour Sheet & Quote Audit.',
+    emptyMessage: 'Your bag is empty. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit.',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
@@ -195,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const tierParam = params.get('tier');
   const tradeParam = params.get('trade');
-  if (tierParam && ['core10', 'custom'].includes(tierParam)) {
+  if (tierParam && ['flagship', 'trade', 'field'].includes(tierParam)) {
     activeFilter = tierParam;
   } else if (tradeParam && CATALOG_FILTERS.some((f) => f.key === tradeParam)) {
     activeFilter = tradeParam;

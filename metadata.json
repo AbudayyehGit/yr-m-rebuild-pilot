@@ -1,6 +1,6 @@
 {
   "name": "YouRadius.com",
-  "description": "16 deterministic trade quote tools and $49 48-hour sheet & quote audits for Los Angeles HVAC, electrical, and plumbing shops.",
+  "description": "16 trade quote and field tools ($129–$199) with a Free $49 Sheet & Quote Audit included, or standalone $49.00 audit, for Los Angeles HVAC, electrical, and plumbing shops.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

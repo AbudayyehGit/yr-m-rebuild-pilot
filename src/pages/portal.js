@@ -3,15 +3,14 @@ import {
   SCHEMA_VERSION,
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
+  PRICING_TIERS,
   AUDIT_ITEM,
   calculateQuote,
   applyAuditCreditOutsideQuote,
-  computeBuildBundleSummary,
   createEmptyBag,
   addItemToBag,
   removeItemFromBag
 } from '../core/core-engine.js';
-import { TOOL_SINGLE_PRICE_CENTS } from '../data/catalog-data.js';
 import {
   DEFAULT_TRADE_SCOPES,
   getPortalSession,
@@ -37,22 +36,11 @@ import {
 
 const fmtUSD = fmtUSDCents;
 
-function estimateToolsCents(count) {
-  const items = Array.from({ length: count }, (_, idx) => ({
-    id: `est-${idx + 1}`,
-    priceCents: TOOL_SINGLE_PRICE_CENTS,
-    quantity: 1,
-    kind: 'tool'
-  }));
-  return computeBuildBundleSummary(items);
-}
-
 const CREDIT_ESTIMATES = {
-  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false, label: '$49 Audit' },
-  tools1: { id: 'est-1', name: '1 Tool (Full Price)', priceCents: estimateToolsCents(1).toolsFinalCents, eligible: true, label: '1 Tool · Full Price' },
-  tools2: { id: 'est-2', name: '2 Tools (5% Off Total)', priceCents: estimateToolsCents(2).toolsFinalCents, eligible: true, label: '2 Tools · 5% Off' },
-  tools3: { id: 'est-3', name: '3 Tools (10% Off Total)', priceCents: estimateToolsCents(3).toolsFinalCents, eligible: true, label: '3 Tools · 10% Off' },
-  tools5: { id: 'est-5', name: '5 Tools (20% Off Total)', priceCents: estimateToolsCents(5).toolsFinalCents, eligible: true, label: '5 Tools · 20% Off' }
+  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false, label: '$49.00 Standalone Audit' },
+  field: { id: 'tier-field', name: 'Field & Calc Tool', priceCents: PRICING_TIERS.field.priceCents, eligible: true, label: 'Field & Calc — $129.00' },
+  trade: { id: 'tier-trade', name: 'Trade & Compliance Tool', priceCents: PRICING_TIERS.trade.priceCents, eligible: true, label: 'Trade & Compliance — $149.00' },
+  flagship: { id: 'tier-flagship', name: 'Flagship Tool', priceCents: PRICING_TIERS.flagship.priceCents, eligible: true, label: 'Flagship — $199.00' }
 };
 
 const PORTAL_QUOTES = [
@@ -146,7 +134,7 @@ let activeFilter = portalContext.trade || 'all';
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Add the $49 72-Hour Sheet & Quote Audit or select tools inside the Catalog.',
+    emptyMessage: 'Your bag is empty. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
@@ -247,16 +235,16 @@ function updateCreditChecker() {
   const select = document.getElementById('portalPackageSelect');
   const toggle = document.getElementById('portalWithin30Days');
   const addBtn = document.getElementById('portalAddPkgBtn');
-  const pkg = CREDIT_ESTIMATES[select ? select.value : 'tools2'] || CREDIT_ESTIMATES.tools2;
+  const pkg = CREDIT_ESTIMATES[select ? select.value : 'flagship'] || CREDIT_ESTIMATES.flagship;
   const applyCredit = Boolean(toggle && toggle.checked && pkg.eligible);
   const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, DEFAULT_AUDIT_PRICE_CENTS, applyCredit);
 
   setNodeText('portalQuoteTotal', fmtUSD(settlement.quoteTotalCents));
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
   setNodeText('portalNetInvoice', fmtUSD(settlement.netInvoiceCents));
-  setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Eligible · $49 Credit' : 'No Credit Applied');
+  setNodeText('portalCreditStatus', settlement.auditCreditAppliedCents > 0 ? 'Eligible · $49.00 Credit' : 'No Credit Applied');
   if (addBtn) {
-    addBtn.textContent = pkg.id === AUDIT_ITEM.id ? 'Add $49 Audit to Bag' : 'Pick Tools in Catalog';
+    addBtn.textContent = pkg.id === AUDIT_ITEM.id ? 'Add $49.00 Audit to Bag' : 'Select Tool in Catalog';
   }
 }
 
@@ -298,7 +286,7 @@ function bindListeners() {
   if (portalAddPkgBtn) {
     portalAddPkgBtn.addEventListener('click', () => {
       const select = document.getElementById('portalPackageSelect');
-      const pkg = CREDIT_ESTIMATES[select ? select.value : 'tools2'] || CREDIT_ESTIMATES.tools2;
+      const pkg = CREDIT_ESTIMATES[select ? select.value : 'flagship'] || CREDIT_ESTIMATES.flagship;
       if (pkg.id === AUDIT_ITEM.id) {
         bagState = addItemToBag(bagState, AUDIT_ITEM);
         renderBagDrawer();

@@ -2,8 +2,8 @@
   color-scheme: light only;
 
   /* Shop Office Drafting-Desk & Blueprint Palette (Light Mode Only) */
-  --bg-canvas: #E4E1D6;
-  --bg-canvas-deep: #D7D3C5;
+  --bg-canvas: #F5F2EB;
+  --bg-canvas-deep: #EBE6DA;
   --desk-grid-line: rgba(27, 54, 93, 0.085);
   --desk-grid-major: rgba(27, 54, 93, 0.14);
   --surface-card: #FBF9F5;

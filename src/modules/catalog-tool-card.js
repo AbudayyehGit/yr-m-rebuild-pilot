@@ -1,4 +1,4 @@
-// YouRadius.com — Uniform Plastic-Wrapped Catalog Tool Card
+// YouRadius.com — Demand-Ranked Catalog Tool Card (Pricing Menu + Live Preview)
 // AI_ENABLED = false | Strict Same-Origin CSP (zero innerHTML / zero inline styles)
 
 import { fmtUSDCents } from './dom-helpers.js';
@@ -48,7 +48,7 @@ function buildFieldControl(field, values, onChange) {
 function buildWorkOrderText(tool, engine, result) {
   const lines = [
     `YOURADIUS.COM · ${engine.docPrefix} WORK-ORDER SHEET`,
-    `#${tool.rank} · ${tool.name}`,
+    `Rank #${tool.rank} · ${tool.name} (${tool.tier} — ${fmtUSDCents(tool.priceCents)})`,
     `${result.reportMeta}`,
     '----------------------------------------',
     ...result.rows.map((r) => `${r.label}: ${r.value}`),
@@ -61,15 +61,20 @@ function buildWorkOrderText(tool, engine, result) {
 }
 
 /**
- * Creates a reusable plastic-wrapped retail package card for any of the 16 tools.
- * Returns { element, setInBuild, setExpanded }.
+ * Creates a clean Pricing Menu card with Rank #, Tool Name, Tier badge,
+ * Price ($199.00 / $149.00 / $129.00), "+ Free $49 Audit" callout,
+ * single "Select Tool" action button, and optional expandable live preview.
  */
 export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggleBuild, initialExpanded = false }) {
   const card = document.createElement('article');
   card.className = 'pkg-card is-wrapped';
+  if (tool.isCoreEssential) {
+    card.classList.add('is-core-essential');
+  }
   card.id = `card-${tool.id}`;
   card.setAttribute('data-tool-id', tool.id);
   card.setAttribute('data-tool-rank', String(tool.rank));
+  card.setAttribute('data-tool-tier', tool.tierKey);
 
   const values = {};
   engine.fields.forEach((f) => {
@@ -80,23 +85,33 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   let lastResult = null;
   let firstControl = null;
 
-  // 1. Uniform card header — exact tool name in bold black letters (#000000)
+  // 1. Clean Pricing Menu Header: Rank #, Essential/Tier badges, Tool Name, Price, + Free $49 Audit, Select Tool
   const header = document.createElement('header');
   header.className = 'pkg-header';
 
   const metaRow = document.createElement('div');
   metaRow.className = 'pkg-meta-row';
 
-  const metaText = document.createElement('span');
-  metaText.className = 'pkg-meta-text';
-  metaText.textContent = `#${tool.rank} · ${tool.tierGroup} · ${tool.trade}`;
+  const rankBadge = document.createElement('span');
+  rankBadge.className = 'pkg-rank-badge';
+  rankBadge.textContent = `Rank #${tool.rank}`;
 
-  const inBuildBadge = document.createElement('span');
-  inBuildBadge.className = 'pkg-in-build-badge';
-  inBuildBadge.textContent = 'In Build';
-  inBuildBadge.hidden = !currentInBuild;
+  const badgesWrap = document.createElement('div');
+  badgesWrap.className = 'pkg-badges-wrap';
 
-  metaRow.append(metaText, inBuildBadge);
+  if (tool.isCoreEssential) {
+    const coreBadge = document.createElement('span');
+    coreBadge.className = 'pkg-essential-badge';
+    coreBadge.textContent = 'Core Shop Essential';
+    badgesWrap.appendChild(coreBadge);
+  }
+
+  const tierBadge = document.createElement('span');
+  tierBadge.className = `pkg-tier-badge tier-${tool.tierKey}`;
+  tierBadge.textContent = tool.tier;
+  badgesWrap.appendChild(tierBadge);
+
+  metaRow.append(rankBadge, badgesWrap);
 
   const title = document.createElement('h3');
   title.className = 'pkg-title';
@@ -104,17 +119,27 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
 
   const priceRow = document.createElement('div');
   priceRow.className = 'pkg-price-row';
-  const foundingPrice = document.createElement('strong');
-  foundingPrice.className = 'pkg-price-founding';
-  foundingPrice.textContent = `${fmtUSDCents(tool.foundingPriceCents)} founding`;
-  const regPrice = document.createElement('span');
-  regPrice.className = 'pkg-price-reg';
-  regPrice.textContent = `Reg ${fmtUSDCents(tool.regPriceCents)} · $${tool.hourlyRateDollars}/hr`;
-  priceRow.append(foundingPrice, regPrice);
 
-  header.append(metaRow, title, priceRow);
+  const priceEl = document.createElement('strong');
+  priceEl.className = 'pkg-price-founding';
+  priceEl.textContent = fmtUSDCents(tool.priceCents);
 
-  // 2. Semantic figure with cropped representative photo + concise caption
+  const auditCallout = document.createElement('span');
+  auditCallout.className = 'pkg-audit-callout';
+  auditCallout.textContent = '+ Free $49 Audit';
+
+  priceRow.append(priceEl, auditCallout);
+
+  const selectBtn = document.createElement('button');
+  selectBtn.type = 'button';
+  selectBtn.className = 'pkg-select-btn';
+  selectBtn.setAttribute('data-btn', 'cta');
+  selectBtn.setAttribute('aria-pressed', currentInBuild ? 'true' : 'false');
+  selectBtn.textContent = currentInBuild ? 'Selected' : 'Select Tool';
+
+  header.append(metaRow, title, priceRow, selectBtn);
+
+  // 2. Semantic figure with cropped interface preview + concise caption
   const mediaFigure = document.createElement('figure');
   mediaFigure.className = 'pkg-figure';
   const mediaFrame = document.createElement('div');
@@ -131,7 +156,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   figcaption.textContent = tool.caption;
   mediaFigure.append(mediaFrame, figcaption);
 
-  // 3. Stage housing the live deterministic tool body + plastic-wrap overlay
+  // 3. Stage housing the live interactive calculator preview + sealed overlay
   const stage = document.createElement('div');
   stage.className = 'pkg-stage';
 
@@ -140,23 +165,12 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   toolBody.setAttribute('aria-hidden', 'true');
   if ('inert' in toolBody) toolBody.inert = true;
 
-  // Compact top bar inside expanded view with "Add to build" checkbox + "Done" button
   const buildBar = document.createElement('div');
   buildBar.className = 'pkg-build-bar';
 
-  const checkLabel = document.createElement('label');
-  checkLabel.className = 'pkg-build-check';
-  const buildCheckbox = document.createElement('input');
-  buildCheckbox.type = 'checkbox';
-  buildCheckbox.checked = currentInBuild;
-  buildCheckbox.setAttribute('aria-label', `Add ${tool.name} to build`);
-  const checkText = document.createElement('span');
-  checkText.textContent = 'Add to build';
-  checkLabel.append(buildCheckbox, checkText);
-
-  const buildPriceHint = document.createElement('span');
-  buildPriceHint.className = 'pkg-build-price';
-  buildPriceHint.textContent = `${fmtUSDCents(tool.foundingPriceCents)} · 1st full price, +5% off total each extra`;
+  const summaryEl = document.createElement('p');
+  summaryEl.className = 'pkg-summary';
+  summaryEl.textContent = tool.summary;
 
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';
@@ -164,14 +178,9 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   doneBtn.setAttribute('data-btn', 'nav');
   doneBtn.textContent = 'Done';
 
-  buildBar.append(checkLabel, buildPriceHint, doneBtn);
+  buildBar.append(summaryEl, doneBtn);
 
-  // Summary line
-  const summaryEl = document.createElement('p');
-  summaryEl.className = 'pkg-summary';
-  summaryEl.textContent = tool.summary;
-
-  // Deterministic LCD Screen at TOP of calculator body (results toward top like calculator screen)
+  // LCD readout at TOP of calculator body
   const calcChassis = document.createElement('div');
   calcChassis.className = 'pkg-calc-chassis';
 
@@ -256,9 +265,9 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   });
 
   calcChassis.append(calcTop, lcd, inputsGrid, formulaDetails);
-  toolBody.append(buildBar, summaryEl, calcChassis, utilityRow);
+  toolBody.append(buildBar, calcChassis, utilityRow);
 
-  // 4. Semi-transparent plastic-package wrapper overlay with centered "Try this tool." CTA
+  // 4. Sealed preview overlay with "Try this tool." toggle
   const wrapOverlay = document.createElement('div');
   wrapOverlay.className = 'pkg-wrap-overlay';
 
@@ -266,12 +275,12 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   sheenBanner.className = 'pkg-wrap-seal';
   const sealCaption = document.createElement('span');
   sealCaption.className = 'pkg-wrap-tag';
-  sealCaption.textContent = 'Live Browser Tool · Preview Sealed';
+  sealCaption.textContent = 'Live Browser Preview';
 
   const tryBtn = document.createElement('button');
   tryBtn.type = 'button';
   tryBtn.className = 'pkg-try-btn';
-  tryBtn.setAttribute('data-btn', 'cta');
+  tryBtn.setAttribute('data-btn', 'nav');
   tryBtn.textContent = 'Try this tool.';
   tryBtn.setAttribute('aria-expanded', 'false');
 
@@ -283,8 +292,8 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
 
   function applyInBuildVisual(flag) {
     currentInBuild = Boolean(flag);
-    buildCheckbox.checked = currentInBuild;
-    inBuildBadge.hidden = !currentInBuild;
+    selectBtn.setAttribute('aria-pressed', currentInBuild ? 'true' : 'false');
+    selectBtn.textContent = currentInBuild ? 'Selected' : 'Select Tool';
     card.classList.toggle('is-in-build', currentInBuild);
   }
 
@@ -315,16 +324,17 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
     }
   }
 
+  selectBtn.addEventListener('click', () => {
+    const nextState = !currentInBuild;
+    applyInBuildVisual(nextState);
+    if (typeof onToggleBuild === 'function') {
+      onToggleBuild(tool, nextState);
+    }
+  });
+
   tryBtn.addEventListener('click', () => setExpanded(true, true));
   doneBtn.addEventListener('click', () => setExpanded(false, true));
   bottomDoneBtn.addEventListener('click', () => setExpanded(false, true));
-
-  buildCheckbox.addEventListener('change', () => {
-    applyInBuildVisual(buildCheckbox.checked);
-    if (typeof onToggleBuild === 'function') {
-      onToggleBuild(tool, buildCheckbox.checked);
-    }
-  });
 
   copyBtn.addEventListener('click', async () => {
     if (!lastResult) return;

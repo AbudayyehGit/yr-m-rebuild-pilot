@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Account — Client Portal | YouRadius.com</title>
-  <meta name="description" content="YouRadius.com client portal for reviewing Reg 1521 quote breakdowns, 30-day $49 audit credit eligibility, and proposal previews." />
+  <meta name="description" content="YouRadius.com client portal for reviewing Reg 1521 quote breakdowns, $49.00 Sheet &amp; Quote Audit credit eligibility, and proposal previews." />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="color-scheme" content="light only" />
   <meta name="theme-color" content="#F5F2EB" />
@@ -60,14 +60,14 @@
           <div>
             <div class="sec-tag">My Account · Client Portal</div>
             <h1>Your saved quotes, Reg 1521 breakdowns, and audit credit.</h1>
-            <p>Review sample quote records stored locally in this preview session and verify 30-day $49 audit credit eligibility outside quote math. To run live calculators, open the 16-Tool Catalog.</p>
+            <p>Review sample quote records stored locally in this preview session and check $49.00 Sheet &amp; Quote Audit credit eligibility on individual tool tiers. To run live calculators, open the 16-Tool Catalog.</p>
           </div>
           <div class="cta-row">
             <a href="/catalog" data-btn="cta">Open 16-Tool Catalog</a>
-            <button type="button" data-btn="nav" data-add-audit="1">Start $49 Audit</button>
+            <button type="button" data-btn="nav" data-add-audit="1">Start $49.00 Audit</button>
             <button type="button" id="lockPortalBtn" data-btn="nav"><svg class="btn-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Lock Portal</button>
           </div>
-          <p class="hero-spec-line">$49 72-Hour Sheet &amp; Quote Audit (100% credited toward any build within 30 days—subtracted automatically when added with any tool).</p>
+          <p class="hero-spec-line">Founder Special: Buy any individual tool ($129–$199) and get a Free $49 Sheet &amp; Quote Audit included. Standalone audit: $49.00.</p>
         </div>
 
         <div class="panel portal-credit-card">
@@ -76,25 +76,24 @@
             <span id="portalCreditStatus" class="margin-badge">Outside Quote Math</span>
           </div>
           <div class="lcd-readout" aria-live="polite">
-            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$519.10</span></div>
-            <div class="lcd-row"><span>Build Total (Unchanged Quote Math)</span><span id="portalQuoteTotal">$568.10</span></div>
+            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$150.00</span></div>
+            <div class="lcd-row"><span>Tool Price (Unchanged Quote Math)</span><span id="portalQuoteTotal">$199.00</span></div>
             <div class="lcd-row"><span>Audit Credit Applied</span><span id="portalCreditApplied">-$49.00</span></div>
           </div>
           <div class="field-group">
-            <label for="portalPackageSelect">Example Tool Build (at $299 base)</label>
+            <label for="portalPackageSelect">Example Tool Tier</label>
             <select id="portalPackageSelect" class="portal-select">
-              <option value="audit">72-Hour Sheet &amp; Quote Audit — $49.00</option>
-              <option value="tools1">1 Tool (Full Price) — $299.00</option>
-              <option value="tools2" selected>2 Tools (5% Off Total) — $568.10</option>
-              <option value="tools3">3 Tools (10% Off Total) — $807.30</option>
-              <option value="tools5">5 Tools (20% Off Total) — $1,196.00</option>
+              <option value="audit">Standalone Sheet &amp; Quote Audit — $49.00</option>
+              <option value="field">Field &amp; Calc Tool — $129.00</option>
+              <option value="trade">Trade &amp; Compliance Tool — $149.00</option>
+              <option value="flagship" selected>Flagship Tool — $199.00</option>
             </select>
           </div>
           <label class="checkbox-line">
             <input type="checkbox" id="portalWithin30Days" checked />
             <span>Audit completed within 30 days (eligible tool orders).</span>
           </label>
-          <button type="button" id="portalAddPkgBtn" data-btn="cta">Pick Tools in Catalog</button>
+          <button type="button" id="portalAddPkgBtn" data-btn="cta">Select Tool in Catalog</button>
         </div>
       </section>
 
@@ -116,22 +115,22 @@
         </div>
       </section>
 
-      <p class="yr-footnote">$49 72-Hour Sheet &amp; Quote Audit (100% credited toward any build within 30 days). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+      <p class="yr-footnote">Standalone Sheet &amp; Quote Audit is $49.00 at full price with zero discount. Free $49.00 Audit is included with any tool purchase ($129.00–$199.00). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
 
       <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
           <div class="footer-brand">
             <a href="/" class="footer-logo-patch" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_b81a6b0c.png" alt="YouRadius.com" width="144" height="48" class="footer-logo-patch-img" /></a>
-            <p>Deterministic browser quoting, logistics, and shop-ops tools for 3–10 truck Los Angeles trade contractors.</p>
+            <p>Browser quoting, dispatch, and shop-ops tools for 3–10 truck Los Angeles trade contractors.</p>
             <span class="footer-doc-meta">Los Angeles, CA · Reg 1521 · Flat Fee</span>
           </div>
           <div>
             <h4>Pricing Plan</h4>
             <ul>
-              <li class="footer-pkg-row"><span>72h Sheet Audit</span><span class="footer-pkg-price">$49</span></li>
-              <li class="footer-pkg-row"><span>1st Tool in Bag</span><span class="footer-pkg-price">Full ($229–$299)</span></li>
-              <li class="footer-pkg-row"><span>Each Extra Tool</span><span class="footer-pkg-price">5% Off Total</span></li>
-              <li class="footer-pkg-row"><span>30-Day Audit Credit</span><span class="footer-pkg-price">$49</span></li>
+              <li class="footer-pkg-row"><span>Flagship (5)</span><span class="footer-pkg-price">$199.00</span></li>
+              <li class="footer-pkg-row"><span>Trade &amp; Compliance (6)</span><span class="footer-pkg-price">$149.00</span></li>
+              <li class="footer-pkg-row"><span>Field &amp; Calc (5)</span><span class="footer-pkg-price">$129.00</span></li>
+              <li class="footer-pkg-row"><span>Standalone Audit</span><span class="footer-pkg-price">$49.00</span></li>
             </ul>
           </div>
           <div>
@@ -154,7 +153,7 @@
             <h4>Standards</h4>
             <ul class="footer-spec-list">
               <li>CDTFA Reg 1521 (9.50%)</li>
-              <li>Exact Browser Math (No AI)</li>
+              <li>No AI · Local Browser Math</li>
               <li>WCAG 2.2 AA+ Contrast</li>
               <li>Same-Origin CSP</li>
             </ul>
@@ -206,7 +205,7 @@
     <div class="yr-bag-footer">
       <div id="yrBagBundleMeta" class="yr-bag-bundle-meta" hidden></div>
       <div class="bag-row total"><span>Build Total</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
-      <div class="yr-bag-note">$49 72-Hour Sheet &amp; Quote Audit (100% credited toward any build within 30 days). Added with any tool, the $49 audit is subtracted from the total.</div>
+      <div class="yr-bag-note">Standalone Sheet &amp; Quote Audit is $49.00 at full price. When added with any tool ($129.00–$199.00), the $49.00 audit is subtracted automatically.</div>
       <div class="cta-row">
         <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
         <a href="/#sec-bag" id="bagCheckoutLink" data-btn="cta">Go to Checkout</a>

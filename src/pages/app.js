@@ -74,8 +74,8 @@ function computeSampleTotals(cfg) {
 const FEATURED_TOOL_IDS = [
   'tool-01-pricebook-quoter',
   'tool-02-job-costing-margin',
-  'tool-05-manual-j-load',
-  'tool-06-panel-load-upgrade'
+  'tool-03-dispatch-capacity',
+  'tool-07-cdtfa-1521-split'
 ];
 
 let bagState = loadBagState();
@@ -124,8 +124,8 @@ function renderFeaturedDirectoryLinks() {
     body.className = 'hub-tool-link-body';
 
     const meta = document.createElement('span');
-    meta.className = 'pkg-meta-text';
-    meta.textContent = `#${tool.rank} · ${tool.tierGroup} · ${fmtUSDCents(tool.foundingPriceCents)}`;
+    meta.className = 'pkg-rank-badge';
+    meta.textContent = `Rank #${tool.rank} · ${tool.tier} · ${fmtUSDCents(tool.priceCents)}`;
 
     const title = document.createElement('h3');
     title.className = 'hub-tool-link-title';
@@ -192,7 +192,7 @@ function downloadSampleSummary() {
 
 function renderBagDrawer() {
   renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your Build Bag is empty. Add the $49 72-Hour Sheet & Quote Audit or select tools inside the Catalog.',
+    emptyMessage: 'Your bag is empty. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).',
     onRemove: (itemId) => {
       bagState = removeItemFromBag(bagState, itemId);
       renderBagDrawer();
@@ -245,8 +245,8 @@ function updateCheckoutSummary(showErrors = false) {
   const label = bagState.items.length === 0
     ? 'No items in bag yet'
     : bundle.toolCount > 0
-      ? `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} · ${bundle.bundleLabel}${bundle.auditCount > 0 ? ' + 72h Audit (Credited)' : ''}`
-      : `${bundle.auditCount} × 72-Hour Sheet & Quote Audit`;
+      ? `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} · Founder Special (Free $49.00 Audit included)`
+      : `${bundle.auditCount} × Standalone Sheet & Quote Audit`;
 
   setNodeText('bagItemName', label);
   setNodeText('bagSubtotal', fmtUSDCents(settlement.quoteTotalCents));
@@ -267,13 +267,13 @@ function updateCheckoutSummary(showErrors = false) {
     submitBtn.disabled = !(hasItems && nameOk && emailOk);
     submitBtn.textContent = hasItems
       ? `Continue to Order — ${fmtUSDCents(settlement.netInvoiceCents)}`
-      : 'Continue to $49 Audit';
+      : 'Continue to $49.00 Audit';
   }
 
   if (showErrors || checkoutTouched) {
     if (!hasItems) {
       if (statusEl) statusEl.classList.add('is-error');
-      setNodeText('checkoutStatus', 'Add the $49 audit or select tools in /catalog before continuing.');
+      setNodeText('checkoutStatus', 'Add the $49.00 Sheet & Quote Audit or select tools in /catalog before continuing.');
     } else if (!nameOk) {
       if (statusEl) statusEl.classList.add('is-error');
       setNodeText('checkoutStatus', 'Enter your name to continue.');

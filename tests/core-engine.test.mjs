@@ -6,8 +6,8 @@ import {
   SCHEMA_VERSION,
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
+  PRICING_TIERS,
   AUDIT_ITEM,
-  ADDITIONAL_TOOL_DISCOUNT_BPS,
   divRoundHalfUp,
   computeLaborCents,
   computeTaxCents,
@@ -22,6 +22,25 @@ import {
 import { TOOL_CATALOG } from '../src/data/catalog-data.js';
 import { TOOL_ENGINES } from '../src/engines/tool-engines.js';
 
+const EXPECTED_MENU = [
+  [1, 'Flat-Rate Pricebook & Good-Better-Best Quoter', 'Flagship', 'flagship', 19900],
+  [2, 'Job Costing & True Margin Calculator', 'Flagship', 'flagship', 19900],
+  [3, 'Service Dispatch & Tech Capacity Board', 'Flagship', 'flagship', 19900],
+  [4, 'Change Order & T&M Ticket Builder', 'Trade & Compliance', 'trade', 14900],
+  [5, 'CDTFA Reg 1521 Tax & Lump-Sum Split Calc', 'Flagship', 'flagship', 19900],
+  [6, 'Preventive Maintenance (PM) Agreement Builder', 'Trade & Compliance', 'trade', 14900],
+  [7, 'Truck Stock & Restock Par-Level Sheet', 'Field & Calc', 'field', 12900],
+  [8, 'Electrical Panel Load & Service Upgrade Calc', 'Trade & Compliance', 'trade', 14900],
+  [9, 'Manual J-Style HVAC Load & Sizing Estimator', 'Flagship', 'flagship', 19900],
+  [10, 'Water Heater & Gas Line BTU Sizing Tool', 'Trade & Compliance', 'trade', 14900],
+  [11, 'Permit, Title 24 / HERS & Inspection Tracker', 'Trade & Compliance', 'trade', 14900],
+  [12, 'Conduit Fill & Voltage Drop Calculator', 'Field & Calc', 'field', 12900],
+  [13, 'Duct Static Pressure & CFM Airflow Calculator', 'Trade & Compliance', 'trade', 14900],
+  [14, 'Subcontractor & Bid Comparison Matrix', 'Field & Calc', 'field', 12900],
+  [15, 'Field Sizing & Takeoff Pack', 'Field & Calc', 'field', 12900],
+  [16, 'Hydronic / Pipe Sizing & Head Loss Calculator', 'Field & Calc', 'field', 12900]
+];
+
 test('core invariants match schema contract', () => {
   const schema = JSON.parse(fs.readFileSync(new URL('../schemas/quote.schema.json', import.meta.url), 'utf8'));
   assert.equal(AI_ENABLED, false);
@@ -29,6 +48,9 @@ test('core invariants match schema contract', () => {
   assert.equal(DEFAULT_TAX_BPS, schema.properties.taxBps.default);
   assert.equal(DEFAULT_AUDIT_PRICE_CENTS, schema.properties.auditTracking.properties.auditCreditCents.const);
   assert.equal(DEFAULT_AUDIT_PRICE_CENTS, 4900);
+  assert.equal(PRICING_TIERS.flagship.priceCents, 19900);
+  assert.equal(PRICING_TIERS.trade.priceCents, 14900);
+  assert.equal(PRICING_TIERS.field.priceCents, 12900);
 });
 
 test('divRoundHalfUp rounds halves away from zero', () => {
@@ -72,111 +94,94 @@ test('calculateQuote taxes parts only ($0 labor tax) and preserves last valid st
   assert.deepEqual(invalid.totals, res.totals);
 });
 
-test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49 credit)', () => {
-  const active = applyAuditCreditOutsideQuote(56810, DEFAULT_AUDIT_PRICE_CENTS, true);
+test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49.00 credit)', () => {
+  const active = applyAuditCreditOutsideQuote(19900, DEFAULT_AUDIT_PRICE_CENTS, true);
   assert.deepEqual(active, {
-    quoteTotalCents: 56810,
+    quoteTotalCents: 19900,
     auditCreditAppliedCents: 4900,
-    netInvoiceCents: 51910
+    netInvoiceCents: 15000
   });
-  const expired = applyAuditCreditOutsideQuote(56810, DEFAULT_AUDIT_PRICE_CENTS, false);
+  const expired = applyAuditCreditOutsideQuote(19900, DEFAULT_AUDIT_PRICE_CENTS, false);
   assert.equal(expired.auditCreditAppliedCents, 0);
-  assert.equal(expired.netInvoiceCents, 56810);
+  assert.equal(expired.netInvoiceCents, 19900);
 });
 
-test('bag operations accumulate and remove items deterministically', () => {
+test('bag operations accumulate and remove items accurately', () => {
   let bag = createEmptyBag();
   bag = addItemToBag(bag, AUDIT_ITEM);
   bag = addItemToBag(bag, AUDIT_ITEM);
   assert.equal(bag.itemCount, 2);
   assert.equal(bag.subtotalCents, 9800);
+  assert.equal(bag.bundle.auditCreditCents, 0);
+  assert.equal(bag.bundle.bundleTier, 'audit-only');
   bag = removeItemFromBag(bag, AUDIT_ITEM.id);
   assert.equal(bag.itemCount, 0);
   assert.equal(bag.subtotalCents, 0);
+  assert.equal(bag.bundle.bundleTier, 'none');
 });
 
-test('single pricing plan charges 1st tool full price and takes 5% off total per extra tool', () => {
-  assert.equal(ADDITIONAL_TOOL_DISCOUNT_BPS, 500);
-  const byId = (id) => TOOL_CATALOG.find((t) => t.id === id);
+test('flat tier pricing charges exact list prices with Free $49.00 Audit included on any tool', () => {
+  const flagship = TOOL_CATALOG.find((t) => t.rank === 1);
+  const trade = TOOL_CATALOG.find((t) => t.rank === 4);
+  const field = TOOL_CATALOG.find((t) => t.rank === 7);
 
-  // 1 tool ($299): 0% off
+  // 1 Flagship tool ($199.00): exact list price, no % discount
   let one = createEmptyBag();
-  one = toggleToolInBag(one, byId('tool-01-pricebook-quoter'), true);
-  assert.equal(one.subtotalCents, 29900);
+  one = toggleToolInBag(one, flagship, true);
+  assert.equal(one.subtotalCents, 19900);
   assert.equal(one.savingsCents, 0);
-  assert.equal(one.bundle.discountPct, 0);
-  assert.equal(one.bundle.bundleTier, 'single');
+  assert.equal(one.bundle.auditCreditCents, 0);
+  assert.equal(one.bundle.bundleTier, 'founder-special');
 
-  // 2 tools ($299 + $249 = $548): 5% off total ($27.40 off -> $520.60)
-  let two = toggleToolInBag(one, byId('tool-04-change-order-tm'), true);
-  assert.equal(two.bundle.discountPct, 5);
-  assert.equal(two.savingsCents, 2740);
-  assert.equal(two.subtotalCents, 52060);
-  assert.equal(two.bundle.bundleTier, 'multi-tool');
+  // 1 Flagship ($199.00) + 1 Field ($129.00) = $328.00 (zero % discount)
+  const two = toggleToolInBag(one, field, true);
+  assert.equal(two.subtotalCents, 32800);
+  assert.equal(two.savingsCents, 0);
+  assert.equal(two.bundle.rawToolsCents, 32800);
+  assert.equal(two.bundle.toolsFinalCents, 32800);
 
-  // Adding $49 Audit to a bag containing any tools does NOT increase the discount %,
-  // and the $49 Audit price is automatically subtracted from the total.
-  const twoWithAudit = addItemToBag(two, AUDIT_ITEM);
-  assert.equal(twoWithAudit.bundle.toolCount, 2);
-  assert.equal(twoWithAudit.bundle.discountPct, 5);
-  assert.equal(twoWithAudit.bundle.auditCents, 4900);
-  assert.equal(twoWithAudit.bundle.auditCreditCents, 4900);
-  assert.equal(twoWithAudit.bundle.rawGrandTotalCents, 52060 + 4900);
-  assert.equal(twoWithAudit.subtotalCents, 52060);
+  // 1 Flagship ($199.00) + 1 Trade ($149.00) + 1 Audit ($49.00) = $348.00 ($49.00 subtracted)
+  let twoPlusAudit = toggleToolInBag(one, trade, true);
+  twoPlusAudit = addItemToBag(twoPlusAudit, AUDIT_ITEM);
+  assert.equal(twoPlusAudit.bundle.toolCount, 2);
+  assert.equal(twoPlusAudit.bundle.auditCents, 4900);
+  assert.equal(twoPlusAudit.bundle.auditCreditCents, 4900);
+  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 34800 + 4900);
+  assert.equal(twoPlusAudit.subtotalCents, 34800);
 
-  // Audit alone (0 tools) charges full $49 with no credit applied
+  // Standalone Audit (0 tools) charges full $49.00 with zero discount
   const auditOnly = addItemToBag(createEmptyBag(), AUDIT_ITEM);
   assert.equal(auditOnly.bundle.auditCreditCents, 0);
   assert.equal(auditOnly.subtotalCents, 4900);
+  assert.equal(auditOnly.bundle.bundleTier, 'audit-only');
 
-  // Multiple audits in a bag with tools cap automatic credit at 1 × $49 Audit
+  // Multiple audits with a tool cap automatic credit at 1 × $49.00 Audit
   const twoAuditsWithTool = addItemToBag(addItemToBag(one, AUDIT_ITEM), AUDIT_ITEM);
   assert.equal(twoAuditsWithTool.bundle.auditCents, 9800);
   assert.equal(twoAuditsWithTool.bundle.auditCreditCents, 4900);
-  assert.equal(twoAuditsWithTool.subtotalCents, 29900 + 4900);
+  assert.equal(twoAuditsWithTool.subtotalCents, 19900 + 4900);
 
-  // 3 premium $299 tools ($897): 10% off total ($89.70 off -> $807.30)
-  let three = createEmptyBag();
-  three = toggleToolInBag(three, TOOL_CATALOG[0], true);
-  three = toggleToolInBag(three, TOOL_CATALOG[1], true);
-  three = toggleToolInBag(three, TOOL_CATALOG[2], true);
-  assert.equal(three.bundle.discountPct, 10);
-  assert.equal(three.savingsCents, 8970);
-  assert.equal(three.subtotalCents, 80730);
-
-  // 5 tools (top 5 = $1,445): 20% off total ($289.00 off -> $1,156.00)
-  let five = createEmptyBag();
-  for (let i = 0; i < 5; i += 1) {
-    five = toggleToolInBag(five, TOOL_CATALOG[i], true);
-  }
-  assert.equal(five.bundle.discountPct, 20);
-  assert.equal(five.bundle.rawToolsCents, 144500);
-  assert.equal(five.savingsCents, 28900);
-  assert.equal(five.subtotalCents, 115600);
-
-  // All 16 tools: 15 extra tools -> 75% off total
+  // All 16 tools sum exactly to 5×$199 + 6×$149 + 5×$129 = $2,534.00
   let all16 = createEmptyBag();
   for (const tool of TOOL_CATALOG) {
     all16 = toggleToolInBag(all16, tool, true);
   }
-  const rawAll16 = TOOL_CATALOG.reduce((sum, t) => sum + t.foundingPriceCents, 0);
-  const expectedSavings = divRoundHalfUp(rawAll16 * 7500, 10000);
-  assert.equal(all16.bundle.discountPct, 75);
-  assert.equal(all16.savingsCents, expectedSavings);
-  assert.equal(all16.subtotalCents, rawAll16 - expectedSavings);
-  assert.equal(computeBuildBundleSummary(all16.items).bundleTier, 'multi-tool');
-
-  // Unchecking removes tool and steps discount back down by 5%
-  const fifteen = toggleToolInBag(all16, TOOL_CATALOG[0], false);
-  assert.equal(fifteen.itemCount, 15);
-  assert.equal(fifteen.bundle.discountPct, 70);
+  assert.equal(all16.subtotalCents, 5 * 19900 + 6 * 14900 + 5 * 12900);
+  assert.equal(computeBuildBundleSummary(all16.items).bundleTier, 'founder-special');
 });
 
-test('all 16 catalog tools are ranked 1-16 with working engines and unique interface previews', () => {
+test('all 16 catalog tools match exact demand-sorted menu with engines and unique previews', () => {
   assert.equal(TOOL_CATALOG.length, 16);
   const seenImages = new Set();
   TOOL_CATALOG.forEach((tool, idx) => {
-    assert.equal(tool.rank, idx + 1, `Unexpected rank for ${tool.id}`);
+    const [expRank, expName, expTier, expTierKey, expPrice] = EXPECTED_MENU[idx];
+    assert.equal(tool.rank, expRank, `Unexpected rank for ${tool.id}`);
+    assert.equal(tool.name, expName, `Unexpected name for rank ${expRank}`);
+    assert.equal(tool.tier, expTier, `Unexpected tier for rank ${expRank}`);
+    assert.equal(tool.tierKey, expTierKey, `Unexpected tierKey for rank ${expRank}`);
+    assert.equal(tool.priceCents, expPrice, `Unexpected price for rank ${expRank}`);
+    assert.equal(tool.isCoreEssential, expRank <= 3, `Unexpected isCoreEssential for rank ${expRank}`);
+
     const engine = TOOL_ENGINES[tool.id];
     assert.ok(engine, `Missing engine for ${tool.id}`);
     const defaults = Object.fromEntries(engine.fields.map((f) => [f.key, f.value]));
@@ -197,15 +202,11 @@ test('all 16 catalog tools are ranked 1-16 with working engines and unique inter
   });
 });
 
-test('SSOT pricing, catalog split, assets, and CSP invariants stay aligned', () => {
-  // Single multi-tool discount rule: 5% (500 bps) per additional tool
-  assert.equal(ADDITIONAL_TOOL_DISCOUNT_BPS, 500);
+test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants stay aligned', () => {
+  assert.equal(TOOL_CATALOG.filter((t) => t.tierKey === 'flagship').length, 5);
+  assert.equal(TOOL_CATALOG.filter((t) => t.tierKey === 'trade').length, 6);
+  assert.equal(TOOL_CATALOG.filter((t) => t.tierKey === 'field').length, 5);
 
-  // Catalog split: exactly Core 10 + Custom & LA 6 = 16
-  assert.equal(TOOL_CATALOG.filter((t) => t.isCore10).length, 10);
-  assert.equal(TOOL_CATALOG.filter((t) => t.isCustomLa).length, 6);
-
-  // Every asset under public/assets is referenced by HTML or src/
   const walk = (urlDir) => {
     const out = [];
     for (const entry of fs.readdirSync(urlDir, { withFileTypes: true })) {
@@ -217,8 +218,9 @@ test('SSOT pricing, catalog split, assets, and CSP invariants stay aligned', () 
   };
   const htmlFiles = ['../index.html', '../la/index.html', '../hvac/index.html', '../electrical/index.html', '../plumbing/index.html', '../catalog/index.html', '../portal/index.html'];
   const srcFiles = walk(new URL('../src/', import.meta.url)).filter((u) => u.pathname.endsWith('.js') || u.pathname.endsWith('.css'));
+  const allHtml = htmlFiles.map((f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   const allCode = [
-    ...htmlFiles.map((f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8')),
+    allHtml,
     ...srcFiles.map((u) => fs.readFileSync(u, 'utf8'))
   ].join('\n');
 
@@ -228,27 +230,46 @@ test('SSOT pricing, catalog split, assets, and CSP invariants stay aligned', () 
     assert.ok(allCode.includes(rel), `Orphaned asset not referenced: ${rel}`);
   }
 
-  // Zero legacy $39 audit IDs, zero removed auto pack literals, and zero inline style/handler/script violations
-  assert.equal(allCode.includes('audit-sheet-quote-39'), false);
   const readmeText = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  const codeAndDocs = `${allCode}\n${readmeText}`;
+  const metadataText = fs.readFileSync(new URL('../metadata.json', import.meta.url), 'utf8');
+  const codeAndDocs = `${allCode}\n${readmeText}\n${metadataText}`;
   for (const forbidden of [
+    'ADDITIONAL_TOOL_DISCOUNT_BPS',
+    'foundingPriceCents',
+    'regPriceCents',
+    'hourlyRateDollars',
+    'TOOL_SINGLE_PRICE_CENTS',
     'BUNDLE_PRICING',
-    'TOOL_PACK_',
-    'TOOL_FULL_SUITE',
     'PACK_ITEMS',
-    'data-add-pack',
-    '3-Tool Pack',
-    '5-Tool Pack',
-    'Full Suite',
-    '1,095',
-    '1,595',
-    '$695',
+    'audit-sheet-quote-39',
+    '$229',
+    '$249',
+    '$299',
+    '$349',
+    '$395',
+    '$495',
+    '$99',
+    '$169',
+    '5% Off',
+    '10% Off',
+    '20% Off',
+    'Core 10',
+    'Custom & LA',
+    'Cut 11th',
+    '72-Hour',
+    '72h Sheet',
     '48-Hour',
-    '48h Sheet'
+    '48h Sheet',
+    'Tailormaker',
+    'Buildmaker'
   ]) {
-    assert.equal(codeAndDocs.includes(forbidden), false, `Removed pricing/audit remnant found: ${forbidden}`);
+    assert.equal(codeAndDocs.includes(forbidden), false, `Removed pricing/legacy remnant found: ${forbidden}`);
   }
+
+  assert.equal(/deterministic/i.test(allHtml), false, 'Jargon "deterministic" found in HTML');
+  assert.equal(/deterministic/i.test(readmeText), false, 'Jargon "deterministic" found in README.md');
+  assert.equal(/deterministic/i.test(metadataText), false, 'Jargon "deterministic" found in metadata.json');
+
   for (const f of htmlFiles) {
     const html = fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.equal(/\sstyle=/i.test(html), false, `Inline style attr in ${f}`);

@@ -1,4 +1,4 @@
-// YouRadius.com v1.1.9 — Deterministic Core Engine (Ported from ServiceQuote Lite)
+// YouRadius.com v1.1.9 — Exact Integer-Cent Quote & Pricing Engine
 // AI_ENABLED = false | Integer-cent ROUND_HALF_UP | Number.isSafeInteger guards
 
 export const AI_ENABLED = false;
@@ -6,7 +6,11 @@ export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
 export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
 export const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
-export const ADDITIONAL_TOOL_DISCOUNT_BPS = 500; // 5% off total per tool added after the first
+export const PRICING_TIERS = Object.freeze({
+  flagship: Object.freeze({ key: "flagship", label: "Flagship", priceCents: 19900 }),
+  trade: Object.freeze({ key: "trade", label: "Trade & Compliance", priceCents: 14900 }),
+  field: Object.freeze({ key: "field", label: "Field & Calc", priceCents: 12900 })
+});
 
 export function assertSafeInt(value, label) {
   if (!Number.isSafeInteger(value)) {
@@ -124,7 +128,7 @@ export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFA
 
 export const AUDIT_ITEM = Object.freeze({
   id: "audit-sheet-quote-49",
-  name: "72-Hour Sheet & Quote Audit",
+  name: "Sheet & Quote Audit",
   priceCents: DEFAULT_AUDIT_PRICE_CENTS,
   creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS,
   kind: "audit"
@@ -156,46 +160,26 @@ export function computeBuildBundleSummary(items = []) {
 
   const toolCount = toolPrices.length;
   const rawToolsCents = toolPrices.reduce((acc, p) => acc + p, 0);
-  const extraTools = Math.max(0, toolCount - 1);
-  const discountBps = extraTools > 0
-    ? Math.min(10000, extraTools * ADDITIONAL_TOOL_DISCOUNT_BPS)
-    : 0;
-  const discountPct = discountBps / 100;
-  const savingsCents = discountBps > 0
-    ? divRoundHalfUp(rawToolsCents * discountBps, 10000)
-    : 0;
-  const toolsFinalCents = rawToolsCents - savingsCents;
+  const toolsFinalCents = rawToolsCents;
   const rawGrandTotalCents = toolsFinalCents + auditCents;
   const auditCreditCents = toolCount > 0 && auditCount > 0
     ? Math.min(auditCents, DEFAULT_AUDIT_PRICE_CENTS)
     : 0;
+  const savingsCents = auditCreditCents;
   const grandTotalCents = rawGrandTotalCents - auditCreditCents;
 
   let bundleTier = "none";
   let bundleLabel = "No tools selected";
-  if (toolCount === 1) {
-    bundleTier = "single";
-    bundleLabel = "Full Price (1st tool)";
-  } else if (toolCount > 1) {
-    bundleTier = "multi-tool";
-    bundleLabel = `${discountPct}% Off Total (+${extraTools} extra tool${extraTools === 1 ? "" : "s"})`;
-  }
-
-  let nextTier = null;
-  if (toolCount >= 1 && toolCount < 16 && discountBps < 10000) {
-    const nextPct = (discountBps + ADDITIONAL_TOOL_DISCOUNT_BPS) / 100;
-    nextTier = {
-      label: `${nextPct}% Off Total`,
-      needed: 1,
-      discountPct: nextPct
-    };
+  if (toolCount === 0 && auditCount > 0) {
+    bundleTier = "audit-only";
+    bundleLabel = "Standalone Audit ($49.00)";
+  } else if (toolCount > 0) {
+    bundleTier = "founder-special";
+    bundleLabel = "Founder Special · Free $49.00 Audit included";
   }
 
   return {
     toolCount,
-    extraTools,
-    discountBps,
-    discountPct,
     auditCount,
     auditCents,
     auditCreditCents,
@@ -205,8 +189,7 @@ export function computeBuildBundleSummary(items = []) {
     rawGrandTotalCents,
     grandTotalCents,
     bundleTier,
-    bundleLabel,
-    nextTier
+    bundleLabel
   };
 }
 
@@ -282,9 +265,7 @@ export function toggleToolInBag(bag, tool, shouldInclude) {
     ));
     return summarizeBagItems(nextItems);
   }
-  const priceCents = Number.isSafeInteger(tool.foundingPriceCents)
-    ? tool.foundingPriceCents
-    : tool.priceCents;
+  const priceCents = assertSafeInt(tool.priceCents, "tool.priceCents");
   const name = tool.name || tool.title;
   return addItemToBag(bag, {
     id: tool.id,
