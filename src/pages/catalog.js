@@ -1,39 +1,40 @@
 // YouRadius.com — Unified 16-Tool Interactive Catalog (/catalog)
-// AI_ENABLED = false | Uniform Plastic-Wrapped CatalogToolCard + Build Bag Bundle Sync
+// AI_ENABLED = false | Uniform CatalogToolCard + Cart Bundle Sync
 
 import {
-  AUDIT_ITEM,
-  createEmptyBag,
-  addItemToBag,
-  toggleToolInBag,
-  removeItemFromBag,
+  CART_UI_STRINGS,
+  createEmptyCart,
+  addItemToCart,
+  toggleToolInCart,
+  removeItemFromCart,
   computeBuildBundleSummary
 } from '../core/core-engine.js';
 import {
   CATALOG_TRADE_FILTERS,
   CATALOG_SORT_OPTIONS,
   TOOL_CATALOG,
-  queryCatalogTools
+  queryCatalogTools,
+  getCatalogItemBySku
 } from '../data/catalog-data.js';
 import { TOOL_ENGINES } from '../engines/tool-engines.js';
 import { createCatalogToolCard } from '../modules/catalog-tool-card.js';
 import {
-  loadBagState,
-  openBagDrawer,
-  closeBagDrawer,
-  renderBagDrawer as renderBagDrawerUI
-} from '../modules/bag-ui.js';
+  loadCartState,
+  openCartDrawer,
+  closeCartDrawer,
+  renderCartDrawer as renderCartDrawerUI
+} from '../modules/cart-ui.js';
 import { readPortalContext } from '../modules/auth-gate.js';
 import {
   fmtUSDCents,
   setNodeText,
   closeMobileMenu,
   bindMobileMenuToggle,
-  bindBagDrawerShell
+  bindCartDrawerShell
 } from '../modules/dom-helpers.js';
 import '../modules/num-formatter.js';
 
-let bagState = loadBagState();
+let cartState = loadCartState();
 let activeTier = 'all';
 let activeTrade = 'all';
 let activeSort = 'rank';
@@ -45,13 +46,13 @@ const TIER_LABELS = Object.freeze({
   field: 'Field & Calc'
 });
 
-function isToolSelectedInBag(toolId) {
-  return bagState.items.some((entry) => entry.id === toolId);
+function isToolSelectedInCart(toolId) {
+  return cartState.items.some((entry) => entry.id === toolId);
 }
 
 function syncCardCheckboxes() {
   for (const [toolId, ctrl] of cardControllers.entries()) {
-    ctrl.setInBuild(isToolSelectedInBag(toolId));
+    ctrl.setInBuild(isToolSelectedInCart(toolId));
   }
 }
 
@@ -61,18 +62,19 @@ function getApplyFounderCredit() {
 
 function renderBuildSummaryBar() {
   const applyCredit = getApplyFounderCredit();
-  const bundle = computeBuildBundleSummary(bagState.items, { applyFounderCredit: applyCredit });
+  const bundle = computeBuildBundleSummary(cartState.items, { applyFounderCredit: applyCredit });
 
-  if (bundle.toolCount === 0 && bundle.auditCount === 0) {
+  if (bundle.toolCount === 0 && bundle.auditCount === 0 && bundle.buildCount === 0) {
     setNodeText('buildCountLabel', '0 tools selected');
     setNodeText('buildTierLabel', 'Founder Special: $49.00 credit toward tool purchases · +5% off entire purchase per extra tool');
     setNodeText('buildFoundingSum', '');
-  } else if (bundle.toolCount === 0 && bundle.auditCount > 0) {
+  } else if (bundle.toolCount === 0 && bundle.buildCount === 0 && bundle.auditCount > 0) {
     setNodeText('buildCountLabel', `${bundle.auditCount} × Sheet & Quote Audit`);
     setNodeText('buildTierLabel', 'Founder credit applies to tool purchases only (not audit)');
     setNodeText('buildFoundingSum', '');
   } else {
-    setNodeText('buildCountLabel', `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'} selected`);
+    const selectedCount = bundle.toolCount + bundle.buildCount;
+    setNodeText('buildCountLabel', `${selectedCount} item${selectedCount === 1 ? '' : 's'} selected`);
     const parts = [];
     if (bundle.discountBps > 0) {
       parts.push(`${bundle.discountBps / 100}% off entire purchase (-${fmtUSDCents(bundle.multiToolDiscountCents)})`);
@@ -86,20 +88,20 @@ function renderBuildSummaryBar() {
     setNodeText('buildFoundingSum', bundle.rawGrandTotalCents > bundle.grandTotalCents ? fmtUSDCents(bundle.rawGrandTotalCents) : '');
   }
 
-  setNodeText('buildTotalPrice', fmtUSDCents(bundle.grandTotalCents));
+  setNodeText('buildTotalPrice', fmtUSDCents(bundle.dueTodayCents));
 }
 
-function renderBagDrawer() {
-  renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit.',
+function renderCartDrawer() {
+  renderCartDrawerUI(cartState, {
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit.`,
     applyFounderCredit: getApplyFounderCredit(),
     onToggleCredit: () => {
-      renderBagDrawer();
+      renderCartDrawer();
       renderBuildSummaryBar();
     },
     onRemove: (itemId) => {
-      bagState = removeItemFromBag(bagState, itemId);
-      renderBagDrawer();
+      cartState = removeItemFromCart(cartState, itemId);
+      renderCartDrawer();
       renderBuildSummaryBar();
       syncCardCheckboxes();
     }
@@ -107,8 +109,8 @@ function renderBagDrawer() {
 }
 
 function handleToggleBuild(tool, shouldInclude) {
-  bagState = toggleToolInBag(bagState, tool, shouldInclude);
-  renderBagDrawer();
+  cartState = toggleToolInCart(cartState, tool, shouldInclude);
+  renderCartDrawer();
   renderBuildSummaryBar();
 }
 
@@ -239,7 +241,7 @@ function renderCatalogGrid(expandToolId = null) {
       const ctrl = createCatalogToolCard({
         tool,
         engine,
-        isInBuild: isToolSelectedInBag(tool.id),
+        isInBuild: isToolSelectedInCart(tool.id),
         onToggleBuild: handleToggleBuild,
         initialExpanded: Boolean(expandToolId && tool.id === expandToolId)
       });
@@ -255,20 +257,22 @@ function renderCatalogGrid(expandToolId = null) {
 function bindListeners() {
   bindMobileMenuToggle();
 
-  document.querySelectorAll('[data-add-audit]').forEach((btn) => {
+  document.querySelectorAll('[data-sku]:not(.pkg-select-btn)').forEach((btn) => {
     btn.addEventListener('click', () => {
-      bagState = addItemToBag(bagState, AUDIT_ITEM);
-      renderBagDrawer();
+      const item = getCatalogItemBySku(btn.getAttribute('data-sku'));
+      if (!item) return;
+      cartState = addItemToCart(cartState, item);
+      renderCartDrawer();
       renderBuildSummaryBar();
-      openBagDrawer();
+      openCartDrawer();
     });
   });
 
-  const openBuildBagBtn = document.getElementById('openBuildBagBtn');
-  if (openBuildBagBtn) {
-    openBuildBagBtn.addEventListener('click', () => {
-      renderBagDrawer();
-      openBagDrawer();
+  const openBuildCartBtn = document.getElementById('openBuildCartBtn');
+  if (openBuildCartBtn) {
+    openBuildCartBtn.addEventListener('click', () => {
+      renderCartDrawer();
+      openCartDrawer();
     });
   }
 
@@ -312,15 +316,15 @@ function bindListeners() {
     });
   }
 
-  bindBagDrawerShell({
+  bindCartDrawerShell({
     onOpen: () => {
-      renderBagDrawer();
-      openBagDrawer();
+      renderCartDrawer();
+      openCartDrawer();
     },
-    onClose: closeBagDrawer,
+    onClose: closeCartDrawer,
     onReset: () => {
-      bagState = createEmptyBag();
-      renderBagDrawer();
+      cartState = createEmptyCart();
+      renderCartDrawer();
       renderBuildSummaryBar();
       syncCardCheckboxes();
     }
@@ -328,7 +332,7 @@ function bindListeners() {
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-      closeBagDrawer();
+      closeCartDrawer();
       closeMobileMenu();
     }
   });
@@ -357,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderSortControl();
   syncToolbarMeta();
   renderCatalogGrid(toolParam);
-  renderBagDrawer();
+  renderCartDrawer();
   renderBuildSummaryBar();
 
   if (toolParam) {

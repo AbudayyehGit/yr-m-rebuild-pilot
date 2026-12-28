@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Build Queue Admin | YouRadius.com</title>
+  <meta name="description" content="Internal build queue for tracking paid orders, credit redemptions, active build slot lock, and Milestone 2 invoices." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#F5F2EB" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/primitives.css" />
+</head>
+<body>
+  <header class="yr-site-header">
+    <nav id="yrActionBar" class="yr-nav" aria-label="Primary">
+      <ul class="yr-nav-list">
+        <li><a href="/" class="yr-home-link" data-btn="tab" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M9.5 20v-5.5h5V20" /></svg></a></li>
+        <li class="yr-nav-secondary"><a href="/catalog" data-btn="tab">Catalog</a></li>
+        <li class="yr-nav-secondary"><a href="/la" data-btn="tab">LA</a></li>
+        <li class="yr-nav-secondary"><a href="/hvac" data-btn="tab">HVAC</a></li>
+        <li class="yr-nav-secondary"><a href="/electrical" data-btn="tab">Electrical</a></li>
+        <li class="yr-nav-secondary"><a href="/plumbing" data-btn="tab">Plumbing</a></li>
+      </ul>
+      <a href="/" class="yr-nav-logo" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_header.png" alt="YouRadius.com" width="233" height="48" class="yr-nav-logo-img" /></a>
+      <div class="yr-nav-controls">
+        <a href="/portal" class="yr-account-link" data-btn="nav" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M5 20a7 7 0 0 1 14 0" /></svg></a>
+        <button type="button" id="navMenuToggle" class="yr-nav-toggle" data-btn="nav" aria-label="Menu" aria-expanded="false" aria-pressed="false" aria-controls="yrMobileMenu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+        </button>
+        <button type="button" id="cartTriggerBtn" class="yr-cart-trigger" data-btn="cta" aria-label="Cart (0)" aria-expanded="false" aria-controls="yrCartDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M3 4h2.5l2.2 10.5a1 1 0 0 0 1 .8H18.2a1 1 0 0 0 1-.8L21 7H6.2" /></svg>
+          <span id="cartCountBadge" class="yr-cart-badge" hidden>0</span>
+        </button>
+      </div>
+    </nav>
+    <div id="yrMobileMenu" class="yr-mobile-menu" role="navigation" aria-label="More routes" hidden>
+      <a href="/" data-btn="tab">Home</a>
+      <a href="/catalog" data-btn="tab">Catalog</a>
+      <a href="/la" data-btn="tab">LA</a>
+      <a href="/hvac" data-btn="tab">HVAC</a>
+      <a href="/electrical" data-btn="tab">Electrical</a>
+      <a href="/plumbing" data-btn="tab">Plumbing</a>
+      <a href="/portal" data-btn="nav">Account</a>
+    </div>
+  </header>
+
+  <div class="stage-wrapper">
+    <section id="adminGateScreen" class="portal-gate-screen" aria-label="Admin verification"></section>
+    <main id="yrAdminCanvas" class="yr-canvas is-locked" aria-hidden="true">
+      <section class="panel filter-section" aria-label="Active build queue">
+        <div class="filter-bar">
+          <div>
+            <span class="sec-tag">Admin · Active Build Queue</span>
+            <h1>Paid orders, credit status &amp; Milestone 2 billing.</h1>
+          </div>
+          <span id="adminBuildSlotBadge" class="status-pill">Build Slot: Open</span>
+        </div>
+        <div class="portal-ctx-strip">
+          <div class="portal-ctx-chip"><span class="k">Orders</span><span id="adminOrderCount" class="v yr-tabular-nums">0</span></div>
+          <div class="portal-ctx-chip"><span class="k">Paid / Active</span><span id="adminPaidCount" class="v yr-tabular-nums">0</span></div>
+          <div class="portal-ctx-chip"><span class="k">Reconciliation Alerts</span><span id="adminReviewCount" class="v yr-tabular-nums">0</span></div>
+        </div>
+        <div class="table-wrap yr-statement-wrapper">
+          <table class="ledger-table yr-statement">
+            <thead>
+              <tr>
+                <th class="yr-col-label">Order</th>
+                <th class="yr-col-label">SKU</th>
+                <th class="yr-col-label">Shop / Email</th>
+                <th class="yr-col-label">Status</th>
+                <th class="yr-col-label">Credit</th>
+                <th class="yr-col-num">Paid Today</th>
+                <th class="yr-col-num">Milestone 2</th>
+                <th class="yr-col-label">Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminOrdersBody"></tbody>
+          </table>
+        </div>
+        <p id="adminActionStatus" class="yr-inline-note" aria-live="polite"></p>
+      </section>
+
+      <footer class="yr-footer" aria-label="Site footer">
+        <div class="footer-bottom">
+          <span>YouRadius.com · Build Slot Queue &amp; Milestone Reconciliation</span>
+          <a href="/portal" class="footer-link">Back to Client Portal</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="yrCartBackdrop" class="yr-cart-backdrop" hidden></div>
+  <aside id="yrCartDrawer" class="yr-cart-drawer" role="dialog" aria-modal="true" aria-labelledby="yrCartTitle" hidden>
+    <div class="yr-cart-header">
+      <h2 id="yrCartTitle">Cart</h2>
+      <div class="yr-cart-header-actions">
+        <button type="button" id="cartResetBtn" data-btn="nav">Reset Cart</button>
+        <button type="button" id="cartCloseBtn" data-btn="nav">Close</button>
+      </div>
+    </div>
+    <div id="yrCartItems" class="yr-cart-items"></div>
+    <div class="yr-cart-footer">
+      <div id="yrCartBundleMeta" class="yr-cart-bundle-meta" hidden></div>
+      <label class="checkbox-line yr-cart-credit-line">
+        <input type="checkbox" id="cartApplyCredit" checked />
+        <span>Apply $49.00 Founder Credit (tools only)</span>
+      </label>
+      <div class="cart-row total"><span>Build Total</span><span id="yrCartDrawerSubtotal" class="yr-tabular-nums">$0.00</span></div>
+      <div class="cta-row">
+        <button type="button" id="cartContinueBtn" data-btn="nav">Continue Shopping</button>
+        <a href="/#sec-cart" id="cartCheckoutLink" data-btn="cta">Go to Checkout</a>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="/src/pages/admin.js"></script>
+</body>
+</html>

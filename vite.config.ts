@@ -6,16 +6,27 @@ import type {Connect} from 'vite';
 import {defineConfig} from 'vite';
 
 const ROOT_DIR = import.meta.dirname;
-const CLEAN_ROUTES = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/portal']);
+const CLEAN_ROUTES = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/portal', '/admin']);
 const REDIRECTS = new Map([['/los-angeles-trade-shops', '/la']]);
 
 function createRouteMiddleware(): Connect.NextHandleFunction {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     if (!req.url) return next();
     const qIndex = req.url.indexOf('?');
     const rawPath = qIndex >= 0 ? req.url.slice(0, qIndex) : req.url;
     const search = qIndex >= 0 ? req.url.slice(qIndex) : '';
     const pathname = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
+
+    if (pathname === '/api/create-checkout-session') {
+      const mod = await import('./api/create-checkout-session.js');
+      await mod.default(req, res);
+      return;
+    }
+    if (pathname === '/api/stripe-webhook') {
+      const mod = await import('./api/stripe-webhook.js');
+      await mod.default(req, res);
+      return;
+    }
 
     const redirectTarget = REDIRECTS.get(pathname);
     if (redirectTarget) {
@@ -58,6 +69,7 @@ export default defineConfig(() => {
             'plumbing',
             'catalog',
             'portal',
+            'admin',
           ];
           for (const entry of staticEntries) {
             const from = path.resolve(ROOT_DIR, entry);

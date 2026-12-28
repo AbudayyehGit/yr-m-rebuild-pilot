@@ -53,11 +53,11 @@ export function bindMobileMenuToggle() {
   });
 }
 
-export function bindBagDrawerShell({ onOpen, onClose, onReset, onCheckout, onContinue }) {
-  const bagTriggerBtn = document.getElementById('bagTriggerBtn');
-  if (bagTriggerBtn) {
-    bagTriggerBtn.addEventListener('click', () => {
-      const drawer = document.getElementById('yrBagDrawer');
+export function bindCartDrawerShell({ onOpen, onClose, onReset, onCheckout, onContinue }) {
+  const cartTriggerBtn = document.getElementById('cartTriggerBtn');
+  if (cartTriggerBtn) {
+    cartTriggerBtn.addEventListener('click', () => {
+      const drawer = document.getElementById('yrCartDrawer');
       if (drawer && !drawer.hidden) {
         onClose();
       } else {
@@ -65,20 +65,20 @@ export function bindBagDrawerShell({ onOpen, onClose, onReset, onCheckout, onCon
       }
     });
   }
-  const bagCloseBtn = document.getElementById('bagCloseBtn');
-  if (bagCloseBtn) bagCloseBtn.addEventListener('click', onClose);
-  const bagContinueBtn = document.getElementById('bagContinueBtn');
-  if (bagContinueBtn) {
-    bagContinueBtn.addEventListener('click', typeof onContinue === 'function' ? onContinue : onClose);
+  const cartCloseBtn = document.getElementById('cartCloseBtn');
+  if (cartCloseBtn) cartCloseBtn.addEventListener('click', onClose);
+  const cartContinueBtn = document.getElementById('cartContinueBtn');
+  if (cartContinueBtn) {
+    cartContinueBtn.addEventListener('click', typeof onContinue === 'function' ? onContinue : onClose);
   }
-  const bagBackdrop = document.getElementById('yrBagBackdrop');
-  if (bagBackdrop) bagBackdrop.addEventListener('click', onClose);
-  const bagResetBtn = document.getElementById('bagResetBtn');
-  if (bagResetBtn && typeof onReset === 'function') {
-    bagResetBtn.addEventListener('click', onReset);
+  const cartBackdrop = document.getElementById('yrCartBackdrop');
+  if (cartBackdrop) cartBackdrop.addEventListener('click', onClose);
+  const cartResetBtn = document.getElementById('cartResetBtn');
+  if (cartResetBtn && typeof onReset === 'function') {
+    cartResetBtn.addEventListener('click', onReset);
   }
-  const bagCheckoutBtn = document.getElementById('bagCheckoutBtn');
-  if (bagCheckoutBtn && typeof onCheckout === 'function') {
-    bagCheckoutBtn.addEventListener('click', onCheckout);
+  const cartCheckoutBtn = document.getElementById('cartCheckoutBtn');
+  if (cartCheckoutBtn && typeof onCheckout === 'function') {
+    cartCheckoutBtn.addEventListener('click', onCheckout);
   }
 }

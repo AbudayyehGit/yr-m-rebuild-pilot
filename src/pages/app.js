@@ -3,21 +3,24 @@
 
 import {
   DEFAULT_TAX_BPS,
+  CART_UI_STRINGS,
   AUDIT_ITEM,
+  CHECKOUT_STATES,
+  transitionCheckoutState,
   computeTaxCents,
-  applyAuditCreditOutsideQuote,
-  createEmptyBag,
-  addItemToBag,
-  removeItemFromBag,
-  computeBuildBundleSummary
+  computeCheckoutOrderTotals,
+  createEmptyCart,
+  addItemToCart,
+  removeItemFromCart
 } from '../core/core-engine.js';
-import { TOOL_CATALOG } from '../data/catalog-data.js';
+import { TOOL_CATALOG, getCatalogItemBySku } from '../data/catalog-data.js';
 import {
-  loadBagState,
-  openBagDrawer,
-  closeBagDrawer,
-  renderBagDrawer as renderBagDrawerUI
-} from '../modules/bag-ui.js';
+  loadCartState,
+  openCartDrawer,
+  closeCartDrawer,
+  renderCartDrawer as renderCartDrawerUI,
+  saveOrder
+} from '../modules/cart-ui.js';
 import { readPortalContext, savePortalContext } from '../modules/auth-gate.js';
 import {
   fmtUSDCents,
@@ -25,7 +28,7 @@ import {
   setNodeText,
   closeMobileMenu,
   bindMobileMenuToggle,
-  bindBagDrawerShell
+  bindCartDrawerShell
 } from '../modules/dom-helpers.js';
 import '../modules/num-formatter.js';
 
@@ -81,9 +84,10 @@ const FEATURED_TOOL_IDS = [
   'tool-07-cdtfa-1521-split'
 ];
 
-let bagState = loadBagState();
+let cartState = loadCartState();
 let activeRouteKey = '/';
 let checkoutTouched = false;
+let checkoutState = CHECKOUT_STATES.DRAFT;
 
 function normalizeRoutePath(rawPath) {
   if (typeof rawPath !== 'string' || rawPath.length === 0) return '/';
@@ -94,6 +98,16 @@ function normalizeRoutePath(rawPath) {
 
 function getActiveConfig() {
   return routeConfigs[activeRouteKey] || routeConfigs['/'];
+}
+
+function setCheckoutState(nextState) {
+  try {
+    checkoutState = transitionCheckoutState(checkoutState, nextState);
+  } catch (_err) {
+    checkoutState = nextState;
+  }
+  const panel = document.getElementById('sec-cart-panel');
+  if (panel) panel.setAttribute('data-checkout-state', checkoutState);
 }
 
 function renderFeaturedDirectoryLinks() {
@@ -127,7 +141,7 @@ function renderFeaturedDirectoryLinks() {
     body.className = 'hub-tool-link-body';
 
     const meta = document.createElement('span');
-    meta.className = 'pkg-rank-badge';
+    meta.className = 'pkg-rank-badge yr-tabular-nums';
     meta.textContent = `Rank #${tool.rank} · ${tool.tier} · ${fmtUSDCents(tool.priceCents)}`;
 
     const title = document.createElement('h3');
@@ -205,29 +219,31 @@ function downloadSampleSummary() {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function renderBagDrawer() {
+function renderCartDrawer() {
   const applyCreditEl = document.getElementById('applyCredit');
   const applyCredit = applyCreditEl ? Boolean(applyCreditEl.checked) : readPortalContext().auditCreditActive;
-  renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).',
+  renderCartDrawerUI(cartState, {
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: applyCredit,
     onToggleCredit: (nextChecked) => {
       if (applyCreditEl) applyCreditEl.checked = nextChecked;
-      renderBagDrawer();
+      renderCartDrawer();
       updateCheckoutSummary();
     },
     onRemove: (itemId) => {
-      bagState = removeItemFromBag(bagState, itemId);
-      renderBagDrawer();
+      cartState = removeItemFromCart(cartState, itemId);
+      setCheckoutState(CHECKOUT_STATES.DRAFT);
+      renderCartDrawer();
       updateCheckoutSummary();
     }
   });
 }
 
 function openCheckoutPanel(focusName = false) {
-  const panel = document.getElementById('sec-bag-panel');
+  const panel = document.getElementById('sec-cart-panel');
   if (panel) {
     panel.hidden = false;
+    panel.setAttribute('data-checkout-state', checkoutState);
     panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   if (focusName) {
@@ -243,31 +259,26 @@ function isValidEmail(email) {
 function updateCheckoutSummary(showErrors = false) {
   const applyCreditEl = document.getElementById('applyCredit');
   const applyCredit = Boolean(applyCreditEl ? applyCreditEl.checked : readPortalContext().auditCreditActive);
-  const bundle = computeBuildBundleSummary(bagState.items, { applyFounderCredit: applyCredit });
-  const eligibleCredit = bundle.toolCount > 0 && applyCredit;
-  const settlement = applyAuditCreditOutsideQuote(
-    bundle.afterDiscountTotalCents,
-    eligibleCredit ? bundle.auditCreditCents : 0,
-    eligibleCredit
-  );
+  const totals = computeCheckoutOrderTotals({ items: cartState.items, applyFounderCredit: applyCredit });
+  const { bundle } = totals;
 
-  const label = bagState.items.length === 0
-    ? 'No items in bag yet'
-    : bundle.toolCount > 0
-      ? `${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'}${bundle.auditCount > 0 ? ` + ${bundle.auditCount} Audit` : ''}`
-      : `${bundle.auditCount} × Sheet & Quote Audit`;
+  const labelParts = [];
+  if (bundle.toolCount > 0) labelParts.push(`${bundle.toolCount} tool${bundle.toolCount === 1 ? '' : 's'}`);
+  if (bundle.buildCount > 0) labelParts.push(`${bundle.buildCount} build${bundle.buildCount === 1 ? '' : 's'}`);
+  if (bundle.auditCount > 0) labelParts.push(`${bundle.auditCount} Audit`);
+  const label = cartState.items.length === 0 ? CART_UI_STRINGS.emptyCartText : labelParts.join(' + ');
 
-  setNodeText('bagItemName', label);
-  setNodeText('bagSubtotal', fmtAccountingCents(bundle.rawGrandTotalCents));
+  setNodeText('cartItemName', label);
+  setNodeText('cartSubtotal', fmtAccountingCents(totals.subtotalCents));
 
-  const discRow = document.getElementById('bagMultiDiscountRow');
-  const discLabel = document.getElementById('bagMultiDiscountLabel');
-  const discVal = document.getElementById('bagMultiDiscount');
+  const discRow = document.getElementById('cartMultiDiscountRow');
+  const discLabel = document.getElementById('cartMultiDiscountLabel');
+  const discVal = document.getElementById('cartMultiDiscount');
   if (discRow && discVal) {
-    if (bundle.multiToolDiscountCents > 0) {
+    if (totals.multiToolDiscountCents > 0) {
       discRow.hidden = false;
       if (discLabel) discLabel.textContent = `Multi-Tool Discount (${bundle.discountBps / 100}%)`;
-      discVal.textContent = `(${fmtAccountingCents(bundle.multiToolDiscountCents)})`;
+      discVal.textContent = `(${fmtAccountingCents(totals.multiToolDiscountCents)})`;
       discVal.className = 'yr-num-neg';
     } else {
       discRow.hidden = true;
@@ -276,17 +287,17 @@ function updateCheckoutSummary(showErrors = false) {
     }
   }
 
-  const bagCreditEl = document.getElementById('bagCredit');
-  if (bagCreditEl) {
-    if (settlement.auditCreditAppliedCents > 0) {
-      bagCreditEl.textContent = `(${fmtAccountingCents(settlement.auditCreditAppliedCents)})`;
-      bagCreditEl.className = 'yr-num-neg';
+  const cartCreditEl = document.getElementById('cartCredit');
+  if (cartCreditEl) {
+    if (totals.creditAppliedCents > 0) {
+      cartCreditEl.textContent = `(${fmtAccountingCents(totals.creditAppliedCents)})`;
+      cartCreditEl.className = 'yr-num-neg';
     } else {
-      bagCreditEl.textContent = '0.00';
-      bagCreditEl.className = 'yr-num-pos';
+      cartCreditEl.textContent = '0.00';
+      cartCreditEl.className = 'yr-num-pos';
     }
   }
-  setNodeText('bagTotal', fmtAccountingCents(settlement.netInvoiceCents));
+  setNodeText('cartTotal', fmtAccountingCents(totals.dueTodayCents));
 
   const submitBtn = document.getElementById('checkoutSubmitBtn');
   const statusEl = document.getElementById('checkoutStatus');
@@ -294,15 +305,15 @@ function updateCheckoutSummary(showErrors = false) {
   const emailEl = document.getElementById('checkoutEmail');
   const name = nameEl ? nameEl.value.trim() : '';
   const email = emailEl ? emailEl.value.trim() : '';
-  const hasItems = bagState.items.length > 0 && settlement.quoteTotalCents > 0;
+  const hasItems = cartState.items.length > 0 && totals.subtotalCents > 0;
   const nameOk = name.length > 0;
   const emailOk = isValidEmail(email);
 
   if (submitBtn) {
     submitBtn.disabled = !(hasItems && nameOk && emailOk);
     submitBtn.textContent = hasItems
-      ? `Continue to Order — ${fmtUSDCents(settlement.netInvoiceCents)}`
-      : 'Continue to $49.00 Audit';
+      ? `Continue to Order — ${fmtUSDCents(totals.dueTodayCents)}`
+      : CART_UI_STRINGS.addToCartCta;
   }
 
   if (showErrors || checkoutTouched) {
@@ -315,7 +326,7 @@ function updateCheckoutSummary(showErrors = false) {
     } else if (!emailOk) {
       if (statusEl) statusEl.classList.add('is-error');
       setNodeText('checkoutStatus', 'Enter a valid delivery email address to continue.');
-    } else {
+    } else if (checkoutState !== CHECKOUT_STATES.PENDING_PAYMENT && checkoutState !== CHECKOUT_STATES.FAILED) {
       if (statusEl) statusEl.classList.remove('is-error');
       setNodeText('checkoutStatus', '');
     }
@@ -325,28 +336,34 @@ function updateCheckoutSummary(showErrors = false) {
 function bindListeners() {
   bindMobileMenuToggle();
 
-  bindBagDrawerShell({
+  bindCartDrawerShell({
     onOpen: () => {
-      renderBagDrawer();
-      openBagDrawer();
+      renderCartDrawer();
+      openCartDrawer();
     },
-    onClose: closeBagDrawer,
+    onClose: closeCartDrawer,
     onReset: () => {
-      bagState = createEmptyBag();
-      renderBagDrawer();
+      cartState = createEmptyCart();
+      setCheckoutState(CHECKOUT_STATES.DRAFT);
+      renderCartDrawer();
       updateCheckoutSummary();
     },
     onCheckout: () => {
-      closeBagDrawer();
+      closeCartDrawer();
       updateCheckoutSummary();
       openCheckoutPanel(true);
     }
   });
 
-  document.querySelectorAll('[data-add-audit]').forEach((btn) => {
+  // Bind all offer CTAs strictly via data-sku resolved from SSOT
+  document.querySelectorAll('[data-sku]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      bagState = addItemToBag(bagState, AUDIT_ITEM);
-      renderBagDrawer();
+      const sku = btn.getAttribute('data-sku');
+      const item = getCatalogItemBySku(sku);
+      if (!item) return;
+      cartState = addItemToCart(cartState, item);
+      setCheckoutState(CHECKOUT_STATES.DRAFT);
+      renderCartDrawer();
       updateCheckoutSummary();
       openCheckoutPanel(true);
     });
@@ -355,7 +372,7 @@ function bindListeners() {
   const closeCheckoutPanelBtn = document.getElementById('closeCheckoutPanelBtn');
   if (closeCheckoutPanelBtn) {
     closeCheckoutPanelBtn.addEventListener('click', () => {
-      const panel = document.getElementById('sec-bag-panel');
+      const panel = document.getElementById('sec-cart-panel');
       if (panel) panel.hidden = true;
     });
   }
@@ -379,45 +396,151 @@ function bindListeners() {
   if (applyCredit) {
     applyCredit.addEventListener('change', () => {
       savePortalContext({ auditCreditActive: applyCredit.checked });
-      renderBagDrawer();
+      renderCartDrawer();
       updateCheckoutSummary();
     });
   }
 
   const checkoutName = document.getElementById('checkoutName');
   const checkoutEmail = document.getElementById('checkoutEmail');
+  const checkoutAttachment = document.getElementById('checkoutAttachment');
   [checkoutName, checkoutEmail].forEach((inputEl) => {
     if (!inputEl) return;
     inputEl.addEventListener('input', () => {
       checkoutTouched = true;
+      if (checkoutState === CHECKOUT_STATES.FAILED || checkoutState === CHECKOUT_STATES.PENDING_PAYMENT) {
+        setCheckoutState(CHECKOUT_STATES.DRAFT);
+      }
       updateCheckoutSummary(true);
     });
   });
 
   const checkoutForm = document.querySelector('.checkout-form');
   if (checkoutForm) {
-    checkoutForm.addEventListener('submit', (event) => {
+    checkoutForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       checkoutTouched = true;
+      setCheckoutState(CHECKOUT_STATES.VALIDATING);
       updateCheckoutSummary(true);
+
       const name = checkoutName ? checkoutName.value.trim() : '';
       const email = checkoutEmail ? checkoutEmail.value.trim() : '';
-      if (!bagState.items.length || !name || !isValidEmail(email)) return;
-      const rawTotal = document.getElementById('bagTotal')?.textContent || '49.00';
-      const totalText = rawTotal.startsWith('$') ? rawTotal : `$${rawTotal}`;
+      const attachmentName = checkoutAttachment && checkoutAttachment.files && checkoutAttachment.files[0]
+        ? checkoutAttachment.files[0].name
+        : '';
+
+      if (!cartState.items.length || !name || !isValidEmail(email)) {
+        setCheckoutState(CHECKOUT_STATES.FAILED);
+        return;
+      }
+
+      const applyCreditFlag = Boolean(applyCredit ? applyCredit.checked : readPortalContext().auditCreditActive);
+      const totals = computeCheckoutOrderTotals({ items: cartState.items, applyFounderCredit: applyCreditFlag });
+      const primarySku = cartState.items[0].sku || AUDIT_ITEM.sku;
+      const auditInput = document.getElementById('checkoutAuditOrderId');
+      const auditOrderId = auditInput ? auditInput.value.trim() : '';
       const statusEl = document.getElementById('checkoutStatus');
+      const submitBtn = checkoutForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      let apiData = null;
+      let fallbackReason = '';
+      try {
+        const res = await fetch('/api/create-checkout-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sku: primarySku,
+            tradeRoute: activeRouteKey,
+            shopName: name,
+            contactEmail: email,
+            applyAuditCredit: applyCreditFlag,
+            auditOrderId,
+            hasUploadedFile: Boolean(attachmentName)
+          })
+        });
+        apiData = await res.json().catch(() => null);
+        if (!res.ok) {
+          if (res.status === 503 && apiData && apiData.code === 'STRIPE_NOT_CONFIGURED') {
+            fallbackReason = 'Stripe secret key is not set in local preview';
+          } else {
+            setCheckoutState(CHECKOUT_STATES.FAILED);
+            if (statusEl) statusEl.classList.add('is-error');
+            setNodeText('checkoutStatus', (apiData && apiData.error) || 'Unable to start checkout session.');
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+          }
+        }
+      } catch (_err) {
+        fallbackReason = 'Checkout API unavailable in local preview';
+      }
+
+      const orderId = (apiData && apiData.orderId) || `YR-${Date.now().toString(36).toUpperCase()}`;
+      const sessionId = (apiData && apiData.sessionId) || `local_preview_${orderId}`;
+      const dueTodayCents = apiData && Number.isSafeInteger(apiData.dueTodayCents)
+        ? apiData.dueTodayCents
+        : totals.dueTodayCents;
+      const creditAppliedCents = apiData && Number.isSafeInteger(apiData.creditAppliedCents)
+        ? apiData.creditAppliedCents
+        : totals.creditAppliedCents;
+      const balanceDueCents = apiData && Number.isSafeInteger(apiData.balanceDueCents)
+        ? apiData.balanceDueCents
+        : totals.balanceDueCents;
+
+      const saved = saveOrder({
+        orderId,
+        sku: primarySku,
+        tradeRoute: activeRouteKey,
+        shopName: name,
+        contactEmail: email,
+        attachmentName,
+        subtotalCents: totals.subtotalCents,
+        creditAppliedCents,
+        dueTodayCents,
+        balanceDueCents,
+        stripeSessionId: sessionId,
+        creditRedeemed: creditAppliedCents > 0,
+        state: CHECKOUT_STATES.PENDING_PAYMENT
+      });
+
+      if (!saved.ok) {
+        setCheckoutState(CHECKOUT_STATES.FAILED);
+        if (statusEl) statusEl.classList.add('is-error');
+        setNodeText('checkoutStatus', saved.error);
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+
+      setCheckoutState(CHECKOUT_STATES.PENDING_PAYMENT);
       if (statusEl) statusEl.classList.remove('is-error');
+
+      if (!fallbackReason && apiData && typeof apiData.url === 'string') {
+        try {
+          const parsedUrl = new URL(apiData.url, window.location.origin);
+          if (parsedUrl.protocol === 'https:' && (parsedUrl.hostname === 'checkout.stripe.com' || parsedUrl.origin === window.location.origin)) {
+            window.location.assign(parsedUrl.href);
+            return;
+          }
+        } catch (_err) {
+          // Fall through to inline status
+        }
+      }
+
+      const fileNote = attachmentName ? ` · Sheet attached: ${attachmentName}` : ' · Upload now or email later';
+      const balanceNote = balanceDueCents > 0 ? ` · Balance on delivery: ${fmtUSDCents(balanceDueCents)}` : '';
+      const modeNote = fallbackReason ? ` (${fallbackReason} — preview receipt ready on /portal?session_id=${sessionId}&sku=${primarySku})` : '';
       setNodeText(
         'checkoutStatus',
-        `Staging preview order saved for ${name} (${email}) — ${totalText}. No live charge until Stripe keys are connected.`
+        `Order ${saved.order.orderId} (${saved.order.sku}) pending_payment — Due today: ${fmtUSDCents(dueTodayCents)}${balanceNote}${fileNote}.${modeNote}`
       );
+      if (submitBtn) submitBtn.disabled = false;
     });
   }
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       closePdfModal();
-      closeBagDrawer();
+      closeCartDrawer();
       closeMobileMenu();
     }
   });
@@ -437,10 +560,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (applyCreditEl) {
     applyCreditEl.checked = readPortalContext().auditCreditActive;
   }
-  renderBagDrawer();
+  renderCartDrawer();
   updateCheckoutSummary();
 
-  if (window.location.hash === '#sec-bag') {
+  if (window.location.hash === '#sec-cart') {
     openCheckoutPanel(true);
   }
 });

@@ -121,6 +121,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   }
   card.id = `card-${tool.id}`;
   card.setAttribute('data-tool-id', tool.id);
+  if (tool.sku) card.setAttribute('data-tool-sku', tool.sku);
   card.setAttribute('data-tool-rank', String(tool.rank));
   card.setAttribute('data-tool-tier', tool.tierKey);
   card.setAttribute('data-tool-trade', tool.trade);
@@ -174,7 +175,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   priceRow.className = 'pkg-price-row';
 
   const priceEl = document.createElement('strong');
-  priceEl.className = 'pkg-price-founding';
+  priceEl.className = 'pkg-price-founding yr-tabular-nums';
   priceEl.textContent = fmtUSDCents(tool.priceCents);
 
   const auditCallout = document.createElement('span');
@@ -187,6 +188,7 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   selectBtn.type = 'button';
   selectBtn.className = 'pkg-select-btn';
   selectBtn.setAttribute('data-btn', 'cta');
+  if (tool.sku) selectBtn.setAttribute('data-sku', tool.sku);
   selectBtn.setAttribute('aria-pressed', currentInBuild ? 'true' : 'false');
   selectBtn.textContent = currentInBuild ? 'Selected' : 'Select Tool';
 

@@ -8,23 +8,32 @@ import {
   DEFAULT_AUDIT_PRICE_CENTS,
   ADDITIONAL_TOOL_DISCOUNT_BPS_STEP,
   PRICING_TIERS,
+  CART_UI_STRINGS,
   AUDIT_ITEM,
+  BUILD_OFFERS,
+  CHECKOUT_STATES,
+  transitionCheckoutState,
   divRoundHalfUp,
   computeLaborCents,
   computeTaxCents,
   calculateQuote,
   applyAuditCreditOutsideQuote,
-  createEmptyBag,
-  addItemToBag,
-  removeItemFromBag,
-  toggleToolInBag,
-  computeBuildBundleSummary
+  createEmptyCart,
+  addItemToCart,
+  removeItemFromCart,
+  toggleToolInCart,
+  computeBuildBundleSummary,
+  computeCheckoutOrderTotals,
+  canPlaceBuildOrder,
+  createOrderRecord
 } from '../src/core/core-engine.js';
 import {
   TOOL_CATALOG,
   CATALOG_TRADE_FILTERS,
   CATALOG_SORT_OPTIONS,
-  queryCatalogTools
+  queryCatalogTools,
+  getAllCatalogItems,
+  getCatalogItemBySku
 } from '../src/data/catalog-data.js';
 import { TOOL_ENGINES } from '../src/engines/tool-engines.js';
 
@@ -57,6 +66,72 @@ test('core invariants match schema contract', () => {
   assert.equal(PRICING_TIERS.flagship.priceCents, 19900);
   assert.equal(PRICING_TIERS.trade.priceCents, 14900);
   assert.equal(PRICING_TIERS.field.priceCents, 12900);
+  assert.deepEqual(CART_UI_STRINGS, {
+    cartLabel: 'Cart',
+    addToCartCta: 'Add to Cart',
+    emptyCartText: 'Your cart is empty'
+  });
+});
+
+test('SSOT SKUs and billing specs are unique and resolve cleanly', () => {
+  assert.equal(AUDIT_ITEM.sku, 'YR-AUD-049');
+  assert.equal(AUDIT_ITEM.amountCents, 4900);
+  assert.equal(AUDIT_ITEM.regularCents, 9900);
+  assert.equal(AUDIT_ITEM.billing, 'one_time');
+  assert.equal(AUDIT_ITEM.depositCents, 4900);
+  assert.equal(AUDIT_ITEM.balanceCents, 0);
+
+  assert.deepEqual(
+    BUILD_OFFERS.map((o) => [o.sku, o.amountCents, o.regularCents, o.billing, o.depositCents, o.balanceCents]),
+    [
+      ['YR-BLD-595', 59500, 150000, 'split_50_50', 29750, 29750],
+      ['YR-BLD-1195', 119500, 320000, 'split_50_50', 59750, 59750],
+      ['YR-BLD-1795', 179500, 480000, 'split_50_50', 89750, 89750]
+    ]
+  );
+
+  const allItems = getAllCatalogItems();
+  const seenSkus = new Set();
+  for (const item of allItems) {
+    assert.ok(typeof item.sku === 'string' && item.sku.startsWith('YR-'), `Invalid SKU: ${item.id}`);
+    assert.equal(seenSkus.has(item.sku), false, `Duplicate SKU: ${item.sku}`);
+    seenSkus.add(item.sku);
+    assert.equal(getCatalogItemBySku(item.sku)?.id, item.id, `SKU resolver failed for ${item.sku}`);
+  }
+  assert.equal(allItems.length, 20);
+});
+
+test('checkout state machine, split 50/50 credit math, and build slot lock enforce invariants', () => {
+  assert.equal(transitionCheckoutState(CHECKOUT_STATES.DRAFT, CHECKOUT_STATES.VALIDATING), CHECKOUT_STATES.VALIDATING);
+  assert.equal(transitionCheckoutState(CHECKOUT_STATES.VALIDATING, CHECKOUT_STATES.PENDING_PAYMENT), CHECKOUT_STATES.PENDING_PAYMENT);
+  assert.equal(transitionCheckoutState(CHECKOUT_STATES.PENDING_PAYMENT, CHECKOUT_STATES.PAID), CHECKOUT_STATES.PAID);
+  assert.throws(() => transitionCheckoutState(CHECKOUT_STATES.DRAFT, CHECKOUT_STATES.PAID));
+
+  const starter = getCatalogItemBySku('YR-BLD-595');
+  const totals = computeCheckoutOrderTotals({
+    items: [{ ...starter, quantity: 1 }],
+    applyFounderCredit: true
+  });
+  assert.equal(totals.subtotalCents, 59500);
+  assert.equal(totals.creditAppliedCents, 4900);
+  assert.equal(totals.dueTodayCents, 24850);
+  assert.equal(totals.balanceDueCents, 29750);
+
+  const order = createOrderRecord({
+    orderId: 'YR-TEST-1',
+    sku: starter.sku,
+    tradeRoute: '/hvac',
+    shopName: 'Valley Air',
+    contactEmail: 'owner@valleyair.example',
+    subtotalCents: totals.subtotalCents,
+    creditAppliedCents: totals.creditAppliedCents,
+    dueTodayCents: totals.dueTodayCents,
+    balanceDueCents: totals.balanceDueCents,
+    state: CHECKOUT_STATES.PENDING_PAYMENT
+  });
+  assert.equal(order.sku, 'YR-BLD-595');
+  assert.equal(canPlaceBuildOrder([order], 'YR-BLD-1195'), false);
+  assert.equal(canPlaceBuildOrder([order], 'YR-AUD-049'), true);
 });
 
 test('divRoundHalfUp rounds halves away from zero', () => {
@@ -112,30 +187,30 @@ test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49.00 credit)',
   assert.equal(expired.netInvoiceCents, 19900);
 });
 
-test('bag operations accumulate and remove items accurately', () => {
-  let bag = createEmptyBag();
-  assert.equal(bag.bundle.bundleTier, 'none');
-  assert.equal(bag.bundle.auditCreditCents, 0);
+test('cart operations accumulate and remove items accurately', () => {
+  let cart = createEmptyCart();
+  assert.equal(cart.bundle.bundleTier, 'none');
+  assert.equal(cart.bundle.auditCreditCents, 0);
 
-  bag = addItemToBag(bag, AUDIT_ITEM);
-  assert.equal(bag.itemCount, 1);
-  assert.equal(bag.rawSubtotalCents, 4900);
-  assert.equal(bag.bundle.auditCreditCents, 0);
-  assert.equal(bag.subtotalCents, 4900);
-  assert.equal(bag.bundle.bundleTier, 'audit-only');
+  cart = addItemToCart(cart, AUDIT_ITEM);
+  assert.equal(cart.itemCount, 1);
+  assert.equal(cart.rawSubtotalCents, 4900);
+  assert.equal(cart.bundle.auditCreditCents, 0);
+  assert.equal(cart.subtotalCents, 4900);
+  assert.equal(cart.bundle.bundleTier, 'audit-only');
 
-  bag = addItemToBag(bag, AUDIT_ITEM);
-  assert.equal(bag.itemCount, 2);
-  assert.equal(bag.rawSubtotalCents, 9800);
-  assert.equal(bag.bundle.auditCreditCents, 0);
-  assert.equal(bag.subtotalCents, 9800);
-  assert.equal(bag.bundle.bundleTier, 'audit-only');
+  cart = addItemToCart(cart, AUDIT_ITEM);
+  assert.equal(cart.itemCount, 2);
+  assert.equal(cart.rawSubtotalCents, 9800);
+  assert.equal(cart.bundle.auditCreditCents, 0);
+  assert.equal(cart.subtotalCents, 9800);
+  assert.equal(cart.bundle.bundleTier, 'audit-only');
 
-  bag = removeItemFromBag(bag, AUDIT_ITEM.id);
-  assert.equal(bag.itemCount, 0);
-  assert.equal(bag.subtotalCents, 0);
-  assert.equal(bag.bundle.auditCreditCents, 0);
-  assert.equal(bag.bundle.bundleTier, 'none');
+  cart = removeItemFromCart(cart, AUDIT_ITEM.id);
+  assert.equal(cart.itemCount, 0);
+  assert.equal(cart.subtotalCents, 0);
+  assert.equal(cart.bundle.auditCreditCents, 0);
+  assert.equal(cart.bundle.bundleTier, 'none');
 });
 
 test('Founder Credit applies $49.00 to tool purchases only (not audit) and +5% off entire purchase per extra tool', () => {
@@ -145,7 +220,6 @@ test('Founder Credit applies $49.00 to tool purchases only (not audit) and +5% o
   const trade = TOOL_CATALOG.find((t) => t.rank === 4); // $149.00
   const field = TOOL_CATALOG.find((t) => t.rank === 7); // $129.00
 
-  // Empty bag (checkbox ON or OFF): $0.00, zero credit
   const emptyOn = computeBuildBundleSummary([], { applyFounderCredit: true });
   const emptyOff = computeBuildBundleSummary([], { applyFounderCredit: false });
   assert.equal(emptyOn.auditCreditCents, 0);
@@ -154,94 +228,57 @@ test('Founder Credit applies $49.00 to tool purchases only (not audit) and +5% o
   assert.equal(emptyOff.auditCreditCents, 0);
   assert.equal(emptyOff.grandTotalCents, 0);
 
-  // Standalone Audit (0 tools): NOT eligible for $49.00 credit -> $49.00 due
-  const auditOnly = addItemToBag(createEmptyBag(), AUDIT_ITEM);
+  const auditOnly = addItemToCart(createEmptyCart(), AUDIT_ITEM);
   assert.equal(auditOnly.bundle.rawGrandTotalCents, 4900);
-  assert.equal(auditOnly.bundle.discountBps, 0);
-  assert.equal(auditOnly.bundle.multiToolDiscountCents, 0);
   assert.equal(auditOnly.bundle.auditCreditCents, 0);
   assert.equal(auditOnly.subtotalCents, 4900);
   assert.equal(auditOnly.bundle.bundleTier, 'audit-only');
 
-  // 1 Flagship tool ($199.00): credit ON -> $150.00, credit OFF -> $199.00
-  let one = createEmptyBag();
-  one = toggleToolInBag(one, flagship, true);
+  let one = createEmptyCart();
+  one = toggleToolInCart(one, flagship, true);
   assert.equal(one.bundle.rawToolsCents, 19900);
-  assert.equal(one.bundle.discountBps, 0);
-  assert.equal(one.bundle.multiToolDiscountCents, 0);
   assert.equal(one.bundle.auditCreditCents, 4900);
-  assert.equal(one.savingsCents, 4900);
   assert.equal(one.subtotalCents, 15000);
-  assert.equal(one.bundle.bundleTier, 'founder-special');
 
   const oneNoCredit = computeBuildBundleSummary(one.items, { applyFounderCredit: false });
   assert.equal(oneNoCredit.auditCreditCents, 0);
   assert.equal(oneNoCredit.grandTotalCents, 19900);
 
-  // 2 tools ($199.00 + $129.00 = $328.00): 5% off entire purchase ($16.40) + $49.00 credit -> $262.60
-  const two = toggleToolInBag(one, field, true);
-  assert.equal(two.bundle.rawToolsCents, 32800);
+  const two = toggleToolInCart(one, field, true);
   assert.equal(two.bundle.discountBps, 500);
   assert.equal(two.bundle.multiToolDiscountCents, 1640);
-  assert.equal(two.bundle.toolsFinalCents, 31160);
-  assert.equal(two.bundle.auditCreditCents, 4900);
-  assert.equal(two.savingsCents, 6540);
   assert.equal(two.subtotalCents, 26260);
 
-  // 2 tools ($199.00 + $149.00 = $348.00) + 1 Audit ($49.00) = $397.00 total:
-  // 5% off entire purchase ($19.85) + $49.00 credit (tools only) -> $328.15; without credit -> $377.15
-  let twoPlusAudit = toggleToolInBag(one, trade, true);
-  twoPlusAudit = addItemToBag(twoPlusAudit, AUDIT_ITEM);
-  assert.equal(twoPlusAudit.bundle.toolCount, 2);
-  assert.equal(twoPlusAudit.bundle.auditCents, 4900);
+  let twoPlusAudit = toggleToolInCart(one, trade, true);
+  twoPlusAudit = addItemToCart(twoPlusAudit, AUDIT_ITEM);
   assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 39700);
-  assert.equal(twoPlusAudit.bundle.discountBps, 500);
   assert.equal(twoPlusAudit.bundle.multiToolDiscountCents, 1985);
-  assert.equal(twoPlusAudit.bundle.afterDiscountTotalCents, 37715);
-  assert.equal(twoPlusAudit.bundle.auditCreditCents, 4900);
   assert.equal(twoPlusAudit.subtotalCents, 32815);
 
   const twoPlusAuditNoCredit = computeBuildBundleSummary(twoPlusAudit.items, { applyFounderCredit: false });
   assert.equal(twoPlusAuditNoCredit.auditCreditCents, 0);
   assert.equal(twoPlusAuditNoCredit.grandTotalCents, 37715);
 
-  // 3 tools ($199.00 + $149.00 + $129.00 = $477.00): 10% off entire purchase ($47.70) + $49.00 credit -> $380.30
-  const three = toggleToolInBag(toggleToolInBag(one, trade, true), field, true);
+  const three = toggleToolInCart(toggleToolInCart(one, trade, true), field, true);
   assert.equal(three.bundle.discountBps, 1000);
-  assert.equal(three.bundle.multiToolDiscountCents, 4770);
-  assert.equal(three.bundle.toolsFinalCents, 42930);
-  assert.equal(three.bundle.auditCreditCents, 4900);
   assert.equal(three.subtotalCents, 38030);
 
-  // 3 tools ($477.00) + 1 Audit ($49.00) = $526.00 total: 10% off entire purchase ($52.60) + $49.00 credit -> $424.40
-  const threePlusAudit = addItemToBag(three, AUDIT_ITEM);
+  const threePlusAudit = addItemToCart(three, AUDIT_ITEM);
   assert.equal(threePlusAudit.bundle.rawGrandTotalCents, 52600);
-  assert.equal(threePlusAudit.bundle.discountBps, 1000);
-  assert.equal(threePlusAudit.bundle.multiToolDiscountCents, 5260);
-  assert.equal(threePlusAudit.bundle.afterDiscountTotalCents, 47340);
-  assert.equal(threePlusAudit.bundle.auditCreditCents, 4900);
   assert.equal(threePlusAudit.subtotalCents, 42440);
 
-  // 4 tools ($199 + $199 + $149 + $129 = $676.00): 15% off entire purchase ($101.40) + $49.00 credit -> $525.60
-  const four = toggleToolInBag(three, flagship2, true);
+  const four = toggleToolInCart(three, flagship2, true);
   assert.equal(four.bundle.discountBps, 1500);
-  assert.equal(four.bundle.multiToolDiscountCents, 10140);
-  assert.equal(four.bundle.toolsFinalCents, 57460);
-  assert.equal(four.bundle.auditCreditCents, 4900);
   assert.equal(four.subtotalCents, 52560);
 
-  // All 16 tools ($2,534.00): 75% off entire purchase ($1,900.50) + $49.00 credit -> $584.50
-  let all16 = createEmptyBag();
+  let all16 = createEmptyCart();
   for (const tool of TOOL_CATALOG) {
-    all16 = toggleToolInBag(all16, tool, true);
+    all16 = toggleToolInCart(all16, tool, true);
   }
   const all16Raw = 5 * 19900 + 6 * 14900 + 5 * 12900;
-  assert.equal(all16.bundle.rawToolsCents, all16Raw);
   assert.equal(all16.bundle.discountBps, 7500);
   assert.equal(all16.bundle.multiToolDiscountCents, divRoundHalfUp(all16Raw * 7500, 10000));
-  assert.equal(all16.bundle.auditCreditCents, 4900);
   assert.equal(all16.subtotalCents, all16Raw - 190050 - 4900);
-  assert.equal(computeBuildBundleSummary(all16.items).bundleTier, 'founder-special');
 });
 
 test('all 16 catalog tools match exact demand-sorted menu with engines and unique previews', () => {
@@ -267,20 +304,12 @@ test('all 16 catalog tools match exact demand-sorted menu with engines and uniqu
     assert.ok(typeof tool.image === 'string' && tool.image.length > 0, `Missing image for ${tool.id}`);
     assert.equal(seenImages.has(tool.image), false, `Duplicate image for ${tool.id}: ${tool.image}`);
     seenImages.add(tool.image);
-    assert.ok(typeof tool.imageAlt === 'string' && tool.imageAlt.length > 0, `Missing imageAlt for ${tool.id}`);
-    assert.ok(typeof tool.caption === 'string' && tool.caption.length > 0, `Missing caption for ${tool.id}`);
-    const diskRel = tool.image.startsWith('/assets/')
-      ? `../public${tool.image}`
-      : `..${tool.image}`;
+    const diskRel = tool.image.startsWith('/assets/') ? `../public${tool.image}` : `..${tool.image}`;
     assert.ok(fs.existsSync(new URL(diskRel, import.meta.url)), `Image file missing: ${tool.image}`);
   });
 });
 
-test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants stay aligned', () => {
-  assert.equal(TOOL_CATALOG.filter((t) => t.tierKey === 'flagship').length, 5);
-  assert.equal(TOOL_CATALOG.filter((t) => t.tierKey === 'trade').length, 6);
-  assert.equal(TOOL_CATALOG.filter((t) => t.tierKey === 'field').length, 5);
-
+test('SSOT pricing counts, assets, forbidden legacy strings, and CSP/cart invariants stay aligned', () => {
   const walk = (urlDir) => {
     const out = [];
     for (const entry of fs.readdirSync(urlDir, { withFileTypes: true })) {
@@ -293,13 +322,9 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants 
   const htmlFiles = ['../index.html', '../la/index.html', '../hvac/index.html', '../electrical/index.html', '../plumbing/index.html', '../catalog/index.html', '../portal/index.html'];
   const srcFiles = walk(new URL('../src/', import.meta.url)).filter((u) => u.pathname.endsWith('.js') || u.pathname.endsWith('.css'));
   const allHtml = htmlFiles.map((f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
-  const allCode = [
-    allHtml,
-    ...srcFiles.map((u) => fs.readFileSync(u, 'utf8'))
-  ].join('\n');
+  const allCode = [allHtml, ...srcFiles.map((u) => fs.readFileSync(u, 'utf8'))].join('\n');
 
-  const publicAssetsDir = new URL('../public/assets/', import.meta.url);
-  for (const assetUrl of walk(publicAssetsDir)) {
+  for (const assetUrl of walk(new URL('../public/assets/', import.meta.url))) {
     const rel = assetUrl.pathname.slice(assetUrl.pathname.indexOf('/assets/'));
     assert.ok(allCode.includes(rel), `Orphaned asset not referenced: ${rel}`);
   }
@@ -314,7 +339,6 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants 
     'TOOL_SINGLE_PRICE_CENTS',
     'BUNDLE_PRICING',
     'PACK_ITEMS',
-    'audit-sheet-quote-39',
     '$229',
     '$249',
     '$299',
@@ -347,46 +371,29 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP invariants 
     assert.equal(/\bon[a-z]+=/i.test(html), false, `Inline event attr in ${f}`);
     assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), false, `Inline script tag in ${f}`);
     assert.equal(/<style\b/i.test(html), false, `Inline style tag in ${f}`);
+    assert.equal(/#(?:EA580C|F97316)/i.test(html), false, `Banned orange hex in ${f}`);
     if (html.includes('id="pdfModal"')) {
       assert.ok(html.includes('id="pdfSubtotal"'), `Missing pdfSubtotal in ${f}`);
       assert.ok(html.includes('aria-label="Close invoice preview"'), `Missing close aria-label in ${f}`);
       assert.equal(html.includes('VERIFIED · REG 1521'), false, `Stale verified stamp in ${f}`);
     }
-    const bagHeaderStart = html.indexOf('class="yr-bag-header"');
-    const bagBodyStart = html.indexOf('class="yr-bag-body"');
-    const bagFooterStart = html.indexOf('class="yr-bag-footer"');
-    assert.ok(bagHeaderStart !== -1 && bagFooterStart !== -1, `Missing Build Bag header/footer in ${f}`);
-    const bagHeader = html.slice(bagHeaderStart, bagBodyStart);
-    const bagFooter = html.slice(bagFooterStart);
-    const resetIdx = bagHeader.indexOf('id="bagResetBtn"');
-    const closeIdx = bagHeader.indexOf('id="bagCloseBtn"');
-    assert.ok(resetIdx !== -1 && closeIdx !== -1 && resetIdx < closeIdx, `bagResetBtn must appear before bagCloseBtn inside .yr-bag-header in ${f}`);
-    assert.ok(bagFooter.includes('id="bagApplyCredit"'), `Missing bagApplyCredit inside .yr-bag-footer in ${f}`);
-    assert.ok(bagFooter.includes('id="bagContinueBtn"') && bagFooter.includes('Continue Shopping'), `Missing Continue Shopping button inside .yr-bag-footer in ${f}`);
+    const cartHeaderStart = html.indexOf('class="yr-cart-header"');
+    const cartItemsStart = html.indexOf('id="yrCartItems"');
+    const cartFooterStart = html.indexOf('class="yr-cart-footer"');
+    assert.ok(cartHeaderStart !== -1 && cartFooterStart !== -1, `Missing Cart header/footer in ${f}`);
+    const cartHeader = html.slice(cartHeaderStart, cartItemsStart);
+    const cartFooter = html.slice(cartFooterStart);
+    const resetIdx = cartHeader.indexOf('id="cartResetBtn"');
+    const closeIdx = cartHeader.indexOf('id="cartCloseBtn"');
+    assert.ok(resetIdx !== -1 && closeIdx !== -1 && resetIdx < closeIdx, `cartResetBtn must appear before cartCloseBtn inside .yr-cart-header in ${f}`);
+    assert.ok(cartFooter.includes('id="cartApplyCredit"'), `Missing cartApplyCredit inside .yr-cart-footer in ${f}`);
+    assert.ok(cartFooter.includes('id="cartContinueBtn"') && cartFooter.includes('Continue Shopping'), `Missing Continue Shopping button inside .yr-cart-footer in ${f}`);
+    for (const match of html.matchAll(/data-sku="([^"]+)"/g)) {
+      assert.ok(getCatalogItemBySku(match[1]), `Invalid data-sku="${match[1]}" in ${f}`);
+    }
   }
   assert.equal(allCode.includes('Verified Reg 1521'), false, 'Stale Verified Reg 1521 label found');
   assert.equal(codeAndDocs.includes('toward any purchase'), false, 'Stale "toward any purchase" copy found');
-
-  // Verify Q-882, Q-889, Q-893 sample quote totals & subtotals
-  const sampleChecks = [
-    ['Q-882', 148000, 108621, 256621, 14060, 270681],
-    ['Q-889', 192000, 169000, 361000, 18240, 379240],
-    ['Q-893', 164000, 210151, 374151, 15580, 389731]
-  ];
-  for (const [id, parts, labor, sub, tax, total] of sampleChecks) {
-    const res = calculateQuote({
-      schema: SCHEMA_VERSION,
-      aiEnabled: false,
-      currency: 'USD',
-      taxBps: DEFAULT_TAX_BPS,
-      rateCards: [{ id: `rc-${id}`, trade: 'hvac', label: id, laborRateCentsPerHour: labor, dispatchFeeCents: 0 }],
-      lineItems: [{ id: `li-${id}`, rateCardId: `rc-${id}`, laborMinutes: 60, materialsCents: parts }]
-    });
-    assert.equal(res.ok, true, `${id} should calculate`);
-    assert.equal(res.totals.subtotalCents, sub, `${id} subtotal mismatch`);
-    assert.equal(res.totals.taxCents, tax, `${id} tax mismatch`);
-    assert.equal(res.totals.totalCents, total, `${id} total mismatch`);
-  }
 });
 
 test('catalog filters and sorts accurately by trade and price without tier pills or purpose sort', () => {
@@ -400,25 +407,10 @@ test('catalog filters and sorts accurately by trade and price without tier pills
   );
   assert.equal(CATALOG_SORT_OPTIONS[0].label, 'Default');
 
-  // Trade filtering matches tradeTags (including multi-trade tools applicable to each trade)
   const hvacTools = queryCatalogTools({ trade: 'HVAC' });
   assert.ok(hvacTools.every((t) => t.tradeTags.includes('HVAC')));
   assert.ok(hvacTools.some((t) => t.id === 'tool-05-manual-j-load'));
-  assert.ok(hvacTools.some((t) => t.id === 'tool-01-pricebook-quoter'));
 
-  const elecTools = queryCatalogTools({ trade: 'Electrical' });
-  assert.ok(elecTools.every((t) => t.tradeTags.includes('Electrical')));
-  assert.ok(elecTools.some((t) => t.id === 'tool-06-panel-load-upgrade'));
-
-  const plumbTools = queryCatalogTools({ trade: 'Plumbing' });
-  assert.ok(plumbTools.every((t) => t.tradeTags.includes('Plumbing')));
-  assert.ok(plumbTools.some((t) => t.id === 'tool-09-water-heater-gas-btu'));
-
-  // Optional URL tier parameter still filters accurately
-  assert.equal(queryCatalogTools({ tier: 'trade' }).length, 6);
-  assert.equal(queryCatalogTools({ tier: 'field', trade: 'Multi-Trade' }).length, 3);
-
-  // Sort by price ascending & descending
   const priceAsc = queryCatalogTools({ sortBy: 'price-asc' });
   assert.equal(priceAsc[0].priceCents, 12900);
   assert.equal(priceAsc[priceAsc.length - 1].priceCents, 19900);

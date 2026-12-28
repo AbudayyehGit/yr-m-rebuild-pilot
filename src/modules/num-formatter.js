@@ -14,7 +14,7 @@ export function formatDisplayNumber(num, decimals = 2) {
   });
 }
 
-export function initGlobalNumFormatter() {
+function initGlobalNumFormatter() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   if (window.__yrNumFormatterMounted) return;
   window.__yrNumFormatterMounted = true;

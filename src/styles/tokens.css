@@ -10,7 +10,6 @@
   --surface-manila: #F5F0E1;
   --surface-carbon: #FCF8EA;
   --surface-ledger-alt: #EDF2EC;
-  --surface-elevated: #FFFFFF;
   --surface-recessed: #E5E9E7;
   --desk-vignette: rgba(112, 92, 66, 0.14);
   --stamp-green: #2B5E3F;
@@ -41,7 +40,6 @@
 
   /* Complementary Warm Sepia / Brass / Copper Inks for Static Site Communication */
   --ink-complement: #49341B;
-  --ink-complement-accent: #7D3107;
   --ink-on-dark-warm: #F5E8D3;
   --ink-on-dark-brass: #F0D9B5;
   --lcd-mint: #C2EFE5;
@@ -56,25 +54,14 @@
   --border-strong: #6A7D80;
   --border-bevel-bottom: #5E6E70;
 
-  /* Slate Neutral Scale & Financial Statement Tokens */
-  --slate-900: #0F172A;
+  /* Slate Neutral Scale */
   --slate-700: #334155;
-  --slate-500: #64748B;
-  --slate-200: #E2E8F0;
   --slate-50: #F8FAFC;
-  --neg-red: #B91C1C;
 
   /* Forest Green & Safety Rust Accents (#C2410C SSOT) */
   --green-forest: #4A7C59;
   --green-forest-dark: #355C41;
   --green-soft: #E3F0E7;
-  --emerald-primary: var(--green-forest);
-  --emerald-dark: var(--green-forest-dark);
-  --accent-orange: #C2410C;
-  --accent-primary: #C2410C;
-  --accent-hover: #9A3412;
-  --accent-ink: #10243E;
-  --accent-text: #9A3412;
   --accent-soft: #FFEDD5;
 
   /* Grounded Hardware Counter Elevation, Sharp Geometry & Touch */
@@ -89,6 +76,18 @@
   --radius-md: 5px;
   --radius-device: 8px;
   --touch-min: 48px;
-  --nav-gap: 8px;
   --header-height: 64px;
+}
+
+.yr-tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+.yr-sku-mono {
+  font-family: var(--font-digital);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--slate-700);
 }

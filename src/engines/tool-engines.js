@@ -8,7 +8,7 @@ import {
 } from '../core/core-engine.js';
 import { fmtUSDCents } from '../modules/dom-helpers.js';
 
-export const TIER_MULT_BPS = Object.freeze({
+const TIER_MULT_BPS = Object.freeze({
   good: 10000,
   better: 12500,
   best: 15500

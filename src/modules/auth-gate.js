@@ -84,7 +84,7 @@ export function isPortalUnlocked() {
   return readSession() !== null;
 }
 
-export function unlockPortalSession(email, method, context = {}) {
+function unlockPortalSession(email, method, context = {}) {
   const safeEmail = typeof email === 'string' && email.trim().length > 0
     ? email.trim()
     : 'shop-owner@local.preview';

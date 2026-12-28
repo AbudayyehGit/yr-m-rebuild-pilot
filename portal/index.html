@@ -28,9 +28,9 @@
         <button type="button" id="navMenuToggle" class="yr-nav-toggle" data-btn="nav" aria-label="Menu" aria-expanded="false" aria-pressed="false" aria-controls="yrMobileMenu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
         </button>
-        <button type="button" id="bagTriggerBtn" class="yr-bag-trigger" data-btn="cta" aria-label="Bag (0)" aria-expanded="false" aria-controls="yrBagDrawer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
-          <span id="bagCountBadge" class="yr-bag-badge" hidden>0</span>
+        <button type="button" id="cartTriggerBtn" class="yr-cart-trigger" data-btn="cta" aria-label="Cart (0)" aria-expanded="false" aria-controls="yrCartDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M3 4h2.5l2.2 10.5a1 1 0 0 0 1 .8H18.2a1 1 0 0 0 1-.8L21 7H6.2" /></svg>
+          <span id="cartCountBadge" class="yr-cart-badge" hidden>0</span>
         </button>
       </div>
     </nav>
@@ -55,6 +55,46 @@
         <div class="portal-ctx-chip"><span class="k">Founder Credit</span><span id="portalCtxCredit" class="v">$49.00 Founder Credit Active</span></div>
       </section>
 
+      <section id="portalReceiptCard" class="panel" aria-label="Checkout order receipt" hidden>
+        <div class="filter-bar">
+          <div class="yr-cart-item-meta">
+            <span class="sec-tag">Verified Receipt</span>
+            <span id="portalReceiptSku" class="yr-sku-mono"></span>
+          </div>
+          <span id="portalReceiptStatus" class="status-pill">paid</span>
+        </div>
+        <p id="portalReceiptMeta" class="checkout-helper"></p>
+        <div class="report-paper-box">
+          <div class="yr-statement-wrapper">
+            <table class="yr-statement">
+              <tbody>
+                <tr>
+                  <td class="yr-col-label">Subtotal</td>
+                  <td class="yr-col-num yr-tabular-nums" id="portalReceiptSubtotal">$0.00</td>
+                </tr>
+                <tr>
+                  <td class="yr-col-label yr-col-label--indent">Audit Credit Applied</td>
+                  <td class="yr-col-num yr-tabular-nums" id="portalReceiptCredit">$0.00</td>
+                </tr>
+                <tr class="yr-row-subtotal">
+                  <td class="yr-col-label">Paid Today</td>
+                  <td class="yr-col-num yr-tabular-nums" id="portalReceiptDueToday">$0.00</td>
+                </tr>
+                <tr>
+                  <td class="yr-col-label">Balance Due at Handoff</td>
+                  <td class="yr-col-num yr-tabular-nums" id="portalReceiptBalance">$0.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div id="portalReceiptUploadWrap" class="field-group checkout-file-group" hidden>
+          <label for="portalPostPayFile">Upload Your Trade Sheet (.xlsx, .csv, .pdf) — Optional now or email later</label>
+          <input type="file" id="portalPostPayFile" accept=".xlsx,.csv,.pdf" />
+          <p id="portalPostPayStatus" class="yr-inline-note" aria-live="polite"></p>
+        </div>
+      </section>
+
       <section class="hero-grid">
         <div class="hero-navy-card">
           <div>
@@ -64,7 +104,7 @@
           </div>
           <div class="cta-row">
             <a href="/catalog" data-btn="cta">Open 16-Tool Catalog</a>
-            <button type="button" data-btn="nav" data-add-audit="1">Start $49.00 Audit</button>
+            <button type="button" data-btn="nav" data-sku="YR-AUD-049">Start $49.00 Audit</button>
             <button type="button" id="lockPortalBtn" data-btn="nav"><svg class="btn-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Lock Portal</button>
           </div>
           <p class="hero-spec-line">Founder Special: $49.00 credit toward tool purchases · +5% off entire purchase per extra tool.</p>
@@ -111,6 +151,20 @@
           <table class="ledger-table yr-statement">
             <thead><tr><th class="yr-col-label">Quote</th><th class="yr-col-label">Scope</th><th class="yr-col-label">Status</th><th class="yr-col-num">Total</th><th class="yr-col-label">Proposal</th></tr></thead>
             <tbody id="portalQuoteBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+
+      <section class="panel filter-section" aria-label="Orders and build slot">
+        <div class="filter-bar">
+          <span class="sec-tag">Local Orders &amp; Build Slot</span>
+          <span id="portalBuildSlotStatus" class="status-pill">Build Slot: Open</span>
+        </div>
+        <div class="table-wrap yr-statement-wrapper">
+          <table class="ledger-table yr-statement">
+            <thead><tr><th class="yr-col-label">Order</th><th class="yr-col-label">SKU</th><th class="yr-col-label">Shop / Email</th><th class="yr-col-label">Status</th><th class="yr-col-num">Due Today</th></tr></thead>
+            <tbody id="portalOrdersBody"></tbody>
           </table>
         </div>
       </section>
@@ -217,27 +271,27 @@
     </div>
   </div>
 
-  <div id="yrBagBackdrop" class="yr-bag-backdrop" hidden></div>
-  <aside id="yrBagDrawer" class="yr-bag-drawer" role="dialog" aria-modal="true" aria-labelledby="yrBagTitle" hidden>
-    <div class="yr-bag-header">
-      <h2 id="yrBagTitle">Build Bag</h2>
-      <div class="yr-bag-header-actions">
-        <button type="button" id="bagResetBtn" data-btn="nav">Reset Bag</button>
-        <button type="button" id="bagCloseBtn" data-btn="nav">Close</button>
+  <div id="yrCartBackdrop" class="yr-cart-backdrop" hidden></div>
+  <aside id="yrCartDrawer" class="yr-cart-drawer" role="dialog" aria-modal="true" aria-labelledby="yrCartTitle" hidden>
+    <div class="yr-cart-header">
+      <h2 id="yrCartTitle">Cart</h2>
+      <div class="yr-cart-header-actions">
+        <button type="button" id="cartResetBtn" data-btn="nav">Reset Cart</button>
+        <button type="button" id="cartCloseBtn" data-btn="nav">Close</button>
       </div>
     </div>
-    <div id="yrBagItems" class="yr-bag-items"></div>
-    <div class="yr-bag-footer">
-      <div id="yrBagBundleMeta" class="yr-bag-bundle-meta" hidden></div>
-      <label class="checkbox-line yr-bag-credit-line">
-        <input type="checkbox" id="bagApplyCredit" checked />
+    <div id="yrCartItems" class="yr-cart-items"></div>
+    <div class="yr-cart-footer">
+      <div id="yrCartBundleMeta" class="yr-cart-bundle-meta" hidden></div>
+      <label class="checkbox-line yr-cart-credit-line">
+        <input type="checkbox" id="cartApplyCredit" checked />
         <span>Apply $49.00 Founder Credit (tools only)</span>
       </label>
-      <div class="bag-row total"><span>Build Total</span><span id="yrBagDrawerSubtotal">$0.00</span></div>
-      <div class="yr-bag-note">$49.00 Founder Credit applies to tool purchases only (not audit-only). Each tool after the first takes an extra 5% off the entire purchase.</div>
+      <div class="cart-row total"><span>Build Total</span><span id="yrCartDrawerSubtotal">$0.00</span></div>
+      <div class="yr-cart-note">$49.00 Founder Credit applies to tool purchases only (not audit-only). Each tool after the first takes an extra 5% off the entire purchase.</div>
       <div class="cta-row">
-        <button type="button" id="bagContinueBtn" data-btn="nav">Continue Shopping</button>
-        <a href="/#sec-bag" id="bagCheckoutLink" data-btn="cta">Go to Checkout</a>
+        <button type="button" id="cartContinueBtn" data-btn="nav">Continue Shopping</button>
+        <a href="/#sec-cart" id="cartCheckoutLink" data-btn="cta">Go to Checkout</a>
       </div>
     </div>
   </aside>

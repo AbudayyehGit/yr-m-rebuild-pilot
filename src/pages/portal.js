@@ -4,13 +4,16 @@ import {
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
   PRICING_TIERS,
+  CART_UI_STRINGS,
   AUDIT_ITEM,
+  CHECKOUT_STATES,
   calculateQuote,
   applyAuditCreditOutsideQuote,
-  createEmptyBag,
-  addItemToBag,
-  removeItemFromBag
+  createEmptyCart,
+  addItemToCart,
+  removeItemFromCart
 } from '../core/core-engine.js';
+import { TOOL_CATALOG, getCatalogItemBySku } from '../data/catalog-data.js';
 import {
   DEFAULT_TRADE_SCOPES,
   getPortalSession,
@@ -21,28 +24,52 @@ import {
   buildAuthGateCard
 } from '../modules/auth-gate.js';
 import {
-  loadBagState,
-  openBagDrawer,
-  closeBagDrawer,
-  renderBagDrawer as renderBagDrawerUI
-} from '../modules/bag-ui.js';
+  loadCartState,
+  openCartDrawer,
+  closeCartDrawer,
+  renderCartDrawer as renderCartDrawerUI,
+  loadOrders,
+  updateOrder,
+  hasActiveBuildSlot
+} from '../modules/cart-ui.js';
 import {
   fmtUSDCents,
   fmtAccountingCents,
   setNodeText,
   closeMobileMenu,
   bindMobileMenuToggle,
-  bindBagDrawerShell
+  bindCartDrawerShell
 } from '../modules/dom-helpers.js';
 import '../modules/num-formatter.js';
 
 const fmtUSD = fmtUSDCents;
 
+function buildTierEstimate(tierKey, fallbackId, name) {
+  const tier = PRICING_TIERS[tierKey];
+  const sampleTool = TOOL_CATALOG.find((tool) => tool.tierKey === tierKey);
+  const amountCents = tier.priceCents;
+  return {
+    id: sampleTool ? sampleTool.id : fallbackId,
+    sku: sampleTool ? sampleTool.sku : fallbackId,
+    name,
+    priceCents: amountCents,
+    eligible: true,
+    label: `${tier.label} — ${fmtUSD(amountCents)}`
+  };
+}
+
 const CREDIT_ESTIMATES = {
-  audit: { id: AUDIT_ITEM.id, name: AUDIT_ITEM.name, priceCents: DEFAULT_AUDIT_PRICE_CENTS, eligible: false, label: '$49.00 Sheet & Quote Audit' },
-  field: { id: 'tier-field', name: 'Field & Calc Tool', priceCents: PRICING_TIERS.field.priceCents, eligible: true, label: 'Field & Calc — $129.00' },
-  trade: { id: 'tier-trade', name: 'Trade & Compliance Tool', priceCents: PRICING_TIERS.trade.priceCents, eligible: true, label: 'Trade & Compliance — $149.00' },
-  flagship: { id: 'tier-flagship', name: 'Flagship Tool', priceCents: PRICING_TIERS.flagship.priceCents, eligible: true, label: 'Flagship — $199.00' }
+  audit: {
+    id: AUDIT_ITEM.id,
+    sku: AUDIT_ITEM.sku,
+    name: AUDIT_ITEM.name,
+    priceCents: DEFAULT_AUDIT_PRICE_CENTS,
+    eligible: false,
+    label: `${fmtUSD(DEFAULT_AUDIT_PRICE_CENTS)} ${AUDIT_ITEM.name}`
+  },
+  field: buildTierEstimate('field', 'tier-field', 'Field & Calc Tool'),
+  trade: buildTierEstimate('trade', 'tier-trade', 'Trade & Compliance Tool'),
+  flagship: buildTierEstimate('flagship', 'tier-flagship', 'Flagship Tool')
 };
 
 const PORTAL_QUOTES = [
@@ -130,13 +157,13 @@ function resolveInitialContext() {
   return stored;
 }
 
-let bagState = loadBagState();
+let cartState = loadCartState();
 let portalContext = resolveInitialContext();
 let activeFilter = portalContext.trade || 'all';
 
-function renderBagDrawer() {
-  renderBagDrawerUI(bagState, {
-    emptyMessage: 'Your bag is empty. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).',
+function renderCartDrawer() {
+  renderCartDrawerUI(cartState, {
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: Boolean(portalContext.auditCreditActive),
     onToggleCredit: (nextChecked) => {
       portalContext = savePortalContext({ auditCreditActive: nextChecked });
@@ -144,13 +171,116 @@ function renderBagDrawer() {
       if (toggle) toggle.checked = nextChecked;
       renderContextStrip();
       updateCreditChecker();
-      renderBagDrawer();
+      renderCartDrawer();
     },
     onRemove: (itemId) => {
-      bagState = removeItemFromBag(bagState, itemId);
-      renderBagDrawer();
+      cartState = removeItemFromCart(cartState, itemId);
+      renderCartDrawer();
     }
   });
+}
+
+function renderOrdersTable() {
+  const host = document.getElementById('portalOrdersBody');
+  const slotStatus = document.getElementById('portalBuildSlotStatus');
+  const orders = loadOrders();
+
+  if (slotStatus) {
+    slotStatus.textContent = hasActiveBuildSlot(orders)
+      ? 'Build Slot: 1 Active (Locked)'
+      : 'Build Slot: Open';
+  }
+  if (!host) return;
+
+  if (orders.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    td.className = 'yr-col-label';
+    td.textContent = 'No orders recorded in this browser yet.';
+    tr.appendChild(td);
+    host.replaceChildren(tr);
+    return;
+  }
+
+  const rows = orders.map((order) => {
+    const tr = document.createElement('tr');
+
+    const idTd = document.createElement('td');
+    idTd.className = 'yr-sku-mono';
+    idTd.textContent = order.orderId;
+
+    const skuTd = document.createElement('td');
+    const skuSpan = document.createElement('span');
+    skuSpan.className = 'yr-sku-mono';
+    skuSpan.textContent = order.sku;
+    skuTd.appendChild(skuSpan);
+
+    const shopTd = document.createElement('td');
+    shopTd.textContent = order.shopName || order.contactEmail;
+
+    const stateTd = document.createElement('td');
+    stateTd.textContent = order.state;
+
+    const dueTd = document.createElement('td');
+    dueTd.className = 'yr-col-num yr-tabular-nums';
+    dueTd.textContent = fmtUSD(order.dueTodayCents);
+
+    tr.append(idTd, skuTd, shopTd, stateTd, dueTd);
+    return tr;
+  });
+
+  host.replaceChildren(...rows);
+}
+
+let activeReceiptOrderId = '';
+
+function renderReceiptCard() {
+  const card = document.getElementById('portalReceiptCard');
+  if (!card) return;
+  const params = new URLSearchParams(window.location.search);
+  const sessionId = params.get('session_id');
+  const querySku = params.get('sku');
+  if (!sessionId) {
+    card.hidden = true;
+    return;
+  }
+
+  const orders = loadOrders();
+  let order = orders.find((o) => o && o.stripeSessionId === sessionId);
+  if (!order && querySku) {
+    order = orders.find((o) => o && o.sku === querySku);
+  }
+  const ssotItem = getCatalogItemBySku((order && order.sku) || querySku || AUDIT_ITEM.sku) || AUDIT_ITEM;
+
+  const subtotalCents = order ? order.subtotalCents : ssotItem.amountCents;
+  const creditAppliedCents = order ? order.creditAppliedCents : 0;
+  const dueTodayCents = order ? order.dueTodayCents : ssotItem.depositCents;
+  const balanceDueCents = order ? order.balanceDueCents : ssotItem.balanceCents;
+  const needsSheet = !order || !order.attachmentName;
+  const stateLabel = order
+    ? (order.state === CHECKOUT_STATES.PENDING_PAYMENT
+      ? (needsSheet && ssotItem.sku === AUDIT_ITEM.sku ? CHECKOUT_STATES.AWAITING_SHEET : CHECKOUT_STATES.PAID)
+      : order.state)
+    : CHECKOUT_STATES.PAID;
+
+  activeReceiptOrderId = order ? order.orderId : '';
+  setNodeText('portalReceiptSku', (order && order.sku) || ssotItem.sku);
+  setNodeText('portalReceiptStatus', stateLabel);
+  setNodeText('portalReceiptMeta', `Session: ${sessionId}${order ? ` · Order ${order.orderId}` : ''}`);
+  setNodeText('portalReceiptSubtotal', fmtUSD(subtotalCents));
+  setNodeText('portalReceiptCredit', creditAppliedCents > 0 ? `-${fmtUSD(creditAppliedCents)}` : fmtUSD(0));
+  setNodeText('portalReceiptDueToday', fmtUSD(dueTodayCents));
+  setNodeText('portalReceiptBalance', fmtUSD(balanceDueCents));
+
+  const uploadWrap = document.getElementById('portalReceiptUploadWrap');
+  if (uploadWrap) {
+    uploadWrap.hidden = !needsSheet;
+  }
+  if (order && order.attachmentName) {
+    setNodeText('portalPostPayStatus', `Sheet attached: ${order.attachmentName}`);
+  }
+  card.hidden = false;
 }
 
 let lastPdfOpener = null;
@@ -280,7 +410,8 @@ function updateCreditChecker() {
         : 'No Credit Applied'
   );
   if (addBtn) {
-    addBtn.textContent = pkg.id === AUDIT_ITEM.id ? 'Add $49.00 Audit to Bag' : 'Select Tool in Catalog';
+    addBtn.setAttribute('data-sku', pkg.sku);
+    addBtn.textContent = pkg.id === AUDIT_ITEM.id ? `${CART_UI_STRINGS.addToCartCta} — $49.00 Audit` : 'Select Tool in Catalog';
   }
 }
 
@@ -292,29 +423,33 @@ function applyPortalContext(nextCtx, persist = false) {
   syncFilterButtons();
   renderContextStrip();
   renderQuotes();
+  renderOrdersTable();
+  renderReceiptCard();
   updateCreditChecker();
 }
 
 function bindListeners() {
   bindMobileMenuToggle();
 
-  bindBagDrawerShell({
+  bindCartDrawerShell({
     onOpen: () => {
-      renderBagDrawer();
-      openBagDrawer();
+      renderCartDrawer();
+      openCartDrawer();
     },
-    onClose: closeBagDrawer,
+    onClose: closeCartDrawer,
     onReset: () => {
-      bagState = createEmptyBag();
-      renderBagDrawer();
+      cartState = createEmptyCart();
+      renderCartDrawer();
     }
   });
 
-  document.querySelectorAll('[data-add-audit]').forEach((btn) => {
+  document.querySelectorAll('[data-sku]:not(#portalAddPkgBtn)').forEach((btn) => {
     btn.addEventListener('click', () => {
-      bagState = addItemToBag(bagState, AUDIT_ITEM);
-      renderBagDrawer();
-      openBagDrawer();
+      const item = getCatalogItemBySku(btn.getAttribute('data-sku'));
+      if (!item) return;
+      cartState = addItemToCart(cartState, item);
+      renderCartDrawer();
+      openCartDrawer();
     });
   });
 
@@ -324,9 +459,10 @@ function bindListeners() {
       const select = document.getElementById('portalPackageSelect');
       const pkg = CREDIT_ESTIMATES[select ? select.value : 'flagship'] || CREDIT_ESTIMATES.flagship;
       if (pkg.id === AUDIT_ITEM.id) {
-        bagState = addItemToBag(bagState, AUDIT_ITEM);
-        renderBagDrawer();
-        openBagDrawer();
+        const item = getCatalogItemBySku(pkg.sku) || AUDIT_ITEM;
+        cartState = addItemToCart(cartState, item);
+        renderCartDrawer();
+        openCartDrawer();
       } else {
         window.location.assign('/catalog');
       }
@@ -341,7 +477,7 @@ function bindListeners() {
       portalContext = savePortalContext({ auditCreditActive: within30.checked });
       renderContextStrip();
       updateCreditChecker();
-      renderBagDrawer();
+      renderCartDrawer();
     });
   }
 
@@ -363,6 +499,23 @@ function bindListeners() {
   const printPdfBtn = document.getElementById('printPdfBtn');
   if (printPdfBtn) printPdfBtn.addEventListener('click', () => window.print());
 
+  const postPayFile = document.getElementById('portalPostPayFile');
+  if (postPayFile) {
+    postPayFile.addEventListener('change', () => {
+      const file = postPayFile.files && postPayFile.files[0];
+      if (!file) return;
+      if (activeReceiptOrderId) {
+        updateOrder(activeReceiptOrderId, {
+          attachmentName: file.name,
+          state: CHECKOUT_STATES.PAID
+        });
+        renderOrdersTable();
+        setNodeText('portalReceiptStatus', CHECKOUT_STATES.PAID);
+      }
+      setNodeText('portalPostPayStatus', `Uploaded: ${file.name} — Order marked paid.`);
+    });
+  }
+
   ['lockPortalBtn', 'navLockPortalBtn'].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
@@ -379,7 +532,7 @@ function bindListeners() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       closePdfModal();
-      closeBagDrawer();
+      closeCartDrawer();
       closeMobileMenu();
     }
   });
@@ -430,7 +583,7 @@ function showPortalGate() {
   destroyPortalGateCard();
   const gateHost = document.getElementById('portalGateScreen');
   if (!gateHost) return;
-  closeBagDrawer();
+  closeCartDrawer();
   closePdfModal();
   setCanvasLockedState(true);
 
@@ -456,7 +609,7 @@ function showPortalGate() {
 
 document.addEventListener('DOMContentLoaded', () => {
   bindListeners();
-  renderBagDrawer();
+  renderCartDrawer();
   applyPortalContext(portalContext, false);
   if (isPortalUnlocked()) {
     showPortalContent(getPortalSession());

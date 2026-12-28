@@ -1,10 +1,9 @@
 // YouRadius.com — Single Source of Truth 16-Tool Catalog (Demand Ranks 1–16)
 // AI_ENABLED = false | Exact integer-cent tier pricing derived from PRICING_TIERS
 
-import { PRICING_TIERS } from '../core/core-engine.js';
+import { PRICING_TIERS, AUDIT_ITEM, BUILD_OFFERS } from '../core/core-engine.js';
 
-export const FOUNDER_SPECIAL_TEXT = '$49 credit toward tool purchases';
-export const FOUNDER_SPECIAL_BANNER = 'Founder Special: $49.00 credit toward tool purchases · +5% off the entire purchase for each tool after the first.';
+const FOUNDER_SPECIAL_TEXT = '$49 credit toward tool purchases';
 
 export const CATALOG_TRADE_FILTERS = Object.freeze([
   { key: 'Multi-Trade', label: 'Multi-Trade' },
@@ -23,12 +22,18 @@ export const CATALOG_SORT_OPTIONS = Object.freeze([
 export const TOOL_CATALOG = Object.freeze([
   {
     id: 'tool-01-pricebook-quoter',
+    sku: 'YR-TOOL-PRICEBOOK-QUOTER',
     rank: 1,
     num: '01',
     name: 'Flat-Rate Pricebook & Good-Better-Best Quoter',
     tierKey: 'flagship',
     tier: PRICING_TIERS.flagship.label,
     priceCents: PRICING_TIERS.flagship.priceCents,
+    amountCents: PRICING_TIERS.flagship.priceCents,
+    regularCents: PRICING_TIERS.flagship.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.flagship.priceCents,
+    balanceCents: 0,
     isCoreEssential: true,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Multi-Trade',
@@ -40,12 +45,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-02-job-costing-margin',
+    sku: 'YR-TOOL-JOB-COSTING-MARGIN',
     rank: 2,
     num: '02',
     name: 'Job Costing & True Margin Calculator',
     tierKey: 'flagship',
     tier: PRICING_TIERS.flagship.label,
     priceCents: PRICING_TIERS.flagship.priceCents,
+    amountCents: PRICING_TIERS.flagship.priceCents,
+    regularCents: PRICING_TIERS.flagship.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.flagship.priceCents,
+    balanceCents: 0,
     isCoreEssential: true,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Multi-Trade',
@@ -57,12 +68,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-03-dispatch-capacity',
+    sku: 'YR-TOOL-DISPATCH-CAPACITY',
     rank: 3,
     num: '03',
     name: 'Service Dispatch & Tech Capacity Board',
     tierKey: 'flagship',
     tier: PRICING_TIERS.flagship.label,
     priceCents: PRICING_TIERS.flagship.priceCents,
+    amountCents: PRICING_TIERS.flagship.priceCents,
+    regularCents: PRICING_TIERS.flagship.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.flagship.priceCents,
+    balanceCents: 0,
     isCoreEssential: true,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Multi-Trade',
@@ -74,12 +91,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-04-change-order-tm',
+    sku: 'YR-TOOL-CHANGE-ORDER-TM',
     rank: 4,
     num: '04',
     name: 'Change Order & T&M Ticket Builder',
     tierKey: 'trade',
     tier: PRICING_TIERS.trade.label,
     priceCents: PRICING_TIERS.trade.priceCents,
+    amountCents: PRICING_TIERS.trade.priceCents,
+    regularCents: PRICING_TIERS.trade.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.trade.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Multi-Trade',
@@ -91,12 +114,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-07-cdtfa-1521-split',
+    sku: 'YR-TOOL-CDTFA-1521-SPLIT',
     rank: 5,
     num: '05',
     name: 'CDTFA Reg 1521 Tax & Lump-Sum Split Calc',
     tierKey: 'flagship',
     tier: PRICING_TIERS.flagship.label,
     priceCents: PRICING_TIERS.flagship.priceCents,
+    amountCents: PRICING_TIERS.flagship.priceCents,
+    regularCents: PRICING_TIERS.flagship.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.flagship.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'CA / LA MEP',
@@ -108,12 +137,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-08-pm-agreement-builder',
+    sku: 'YR-TOOL-PM-AGREEMENT-BUILDER',
     rank: 6,
     num: '06',
     name: 'Preventive Maintenance (PM) Agreement Builder',
     tierKey: 'trade',
     tier: PRICING_TIERS.trade.label,
     priceCents: PRICING_TIERS.trade.priceCents,
+    amountCents: PRICING_TIERS.trade.priceCents,
+    regularCents: PRICING_TIERS.trade.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.trade.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Multi-Trade',
@@ -125,12 +160,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-14-truck-stock-par',
+    sku: 'YR-TOOL-TRUCK-STOCK-PAR',
     rank: 7,
     num: '07',
     name: 'Truck Stock & Restock Par-Level Sheet',
     tierKey: 'field',
     tier: PRICING_TIERS.field.label,
     priceCents: PRICING_TIERS.field.priceCents,
+    amountCents: PRICING_TIERS.field.priceCents,
+    regularCents: PRICING_TIERS.field.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.field.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Multi-Trade',
@@ -142,12 +183,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-06-panel-load-upgrade',
+    sku: 'YR-TOOL-PANEL-LOAD-UPGRADE',
     rank: 8,
     num: '08',
     name: 'Electrical Panel Load & Service Upgrade Calc',
     tierKey: 'trade',
     tier: PRICING_TIERS.trade.label,
     priceCents: PRICING_TIERS.trade.priceCents,
+    amountCents: PRICING_TIERS.trade.priceCents,
+    regularCents: PRICING_TIERS.trade.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.trade.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Electrical',
@@ -159,12 +206,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-05-manual-j-load',
+    sku: 'YR-TOOL-MANUAL-J-LOAD',
     rank: 9,
     num: '09',
     name: 'Manual J-Style HVAC Load & Sizing Estimator',
     tierKey: 'flagship',
     tier: PRICING_TIERS.flagship.label,
     priceCents: PRICING_TIERS.flagship.priceCents,
+    amountCents: PRICING_TIERS.flagship.priceCents,
+    regularCents: PRICING_TIERS.flagship.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.flagship.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'HVAC',
@@ -176,12 +229,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-09-water-heater-gas-btu',
+    sku: 'YR-TOOL-WATER-HEATER-GAS-BTU',
     rank: 10,
     num: '10',
     name: 'Water Heater & Gas Line BTU Sizing Tool',
     tierKey: 'trade',
     tier: PRICING_TIERS.trade.label,
     priceCents: PRICING_TIERS.trade.priceCents,
+    amountCents: PRICING_TIERS.trade.priceCents,
+    regularCents: PRICING_TIERS.trade.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.trade.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Plumbing',
@@ -193,12 +252,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-11-permit-title24-hers',
+    sku: 'YR-TOOL-PERMIT-TITLE24-HERS',
     rank: 11,
     num: '11',
     name: 'Permit, Title 24 / HERS & Inspection Tracker',
     tierKey: 'trade',
     tier: PRICING_TIERS.trade.label,
     priceCents: PRICING_TIERS.trade.priceCents,
+    amountCents: PRICING_TIERS.trade.priceCents,
+    regularCents: PRICING_TIERS.trade.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.trade.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'HVAC / Elec',
@@ -210,12 +275,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-13-conduit-fill-vdrop',
+    sku: 'YR-TOOL-CONDUIT-FILL-VDROP',
     rank: 12,
     num: '12',
     name: 'Conduit Fill & Voltage Drop Calculator',
     tierKey: 'field',
     tier: PRICING_TIERS.field.label,
     priceCents: PRICING_TIERS.field.priceCents,
+    amountCents: PRICING_TIERS.field.priceCents,
+    regularCents: PRICING_TIERS.field.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.field.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Electrical',
@@ -227,12 +298,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-10-duct-static-cfm',
+    sku: 'YR-TOOL-DUCT-STATIC-CFM',
     rank: 13,
     num: '13',
     name: 'Duct Static Pressure & CFM Airflow Calculator',
     tierKey: 'trade',
     tier: PRICING_TIERS.trade.label,
     priceCents: PRICING_TIERS.trade.priceCents,
+    amountCents: PRICING_TIERS.trade.priceCents,
+    regularCents: PRICING_TIERS.trade.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.trade.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'HVAC',
@@ -244,12 +321,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-16-sub-bid-matrix',
+    sku: 'YR-TOOL-SUB-BID-MATRIX',
     rank: 14,
     num: '14',
     name: 'Subcontractor & Bid Comparison Matrix',
     tierKey: 'field',
     tier: PRICING_TIERS.field.label,
     priceCents: PRICING_TIERS.field.priceCents,
+    amountCents: PRICING_TIERS.field.priceCents,
+    regularCents: PRICING_TIERS.field.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.field.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Multi-Trade / GC',
@@ -261,12 +344,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-15-field-sizing-takeoff',
+    sku: 'YR-TOOL-FIELD-SIZING-TAKEOFF',
     rank: 15,
     num: '15',
     name: 'Field Sizing & Takeoff Pack',
     tierKey: 'field',
     tier: PRICING_TIERS.field.label,
     priceCents: PRICING_TIERS.field.priceCents,
+    amountCents: PRICING_TIERS.field.priceCents,
+    regularCents: PRICING_TIERS.field.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.field.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Multi-Trade',
@@ -278,12 +367,18 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-12-hydronic-pipe-headloss',
+    sku: 'YR-TOOL-HYDRONIC-PIPE-HEADLOSS',
     rank: 16,
     num: '16',
     name: 'Hydronic / Pipe Sizing & Head Loss Calculator',
     tierKey: 'field',
     tier: PRICING_TIERS.field.label,
     priceCents: PRICING_TIERS.field.priceCents,
+    amountCents: PRICING_TIERS.field.priceCents,
+    regularCents: PRICING_TIERS.field.priceCents,
+    billing: 'one_time',
+    depositCents: PRICING_TIERS.field.priceCents,
+    balanceCents: 0,
     isCoreEssential: false,
     founderSpecial: FOUNDER_SPECIAL_TEXT,
     trade: 'Plumbing',
@@ -294,20 +389,6 @@ export const TOOL_CATALOG = Object.freeze([
     caption: 'Live interface: head loss, velocity (FPS) & pipe size'
   }
 ]);
-
-export function filterTools(filterKey = 'all', tools = TOOL_CATALOG) {
-  const key = String(filterKey || 'all').trim();
-  const list = [...tools].sort((a, b) => a.rank - b.rank);
-  if (key === 'all') return list;
-  if (key === 'flagship' || key === 'trade' || key === 'field') {
-    return list.filter((t) => t.tierKey === key);
-  }
-  return list.filter((t) => t.trade === key || (Array.isArray(t.tradeTags) && t.tradeTags.includes(key)));
-}
-
-export function getToolsSortedByDemand(tools = TOOL_CATALOG) {
-  return [...tools].sort((a, b) => a.rank - b.rank);
-}
 
 export function queryCatalogTools(
   { tier = 'all', trade = 'all', sortBy = 'rank' } = {},
@@ -335,4 +416,17 @@ export function queryCatalogTools(
     }
     return a.rank - b.rank;
   });
+}
+
+export function getAllCatalogItems() {
+  return [AUDIT_ITEM, ...BUILD_OFFERS, ...TOOL_CATALOG];
+}
+
+export function getCatalogItemBySku(sku) {
+  const key = String(sku || '').trim();
+  if (!key) return null;
+  if (AUDIT_ITEM.sku === key || AUDIT_ITEM.id === key) return AUDIT_ITEM;
+  const build = BUILD_OFFERS.find((item) => item.sku === key || item.id === key);
+  if (build) return build;
+  return TOOL_CATALOG.find((item) => item.sku === key || item.id === key) || null;
 }
