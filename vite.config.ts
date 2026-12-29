@@ -20,6 +20,7 @@ const API_ROUTES = new Map([
   ['/api/checkout-status', './api/checkout-status.js'],
   ['/api/charge-milestone-2', './api/charge-milestone-2.js'],
   ['/api/handoff-zip', './api/handoff-zip.js'],
+  ['/api/sandbox-demo', './api/sandbox-demo.js'],
 ]);
 
 function createRouteMiddleware(): Connect.NextHandleFunction {

@@ -2574,6 +2574,44 @@ summary:focus-visible {
   flex-wrap: wrap;
 }
 
+.sandbox-demo-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sandbox-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sandbox-step-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-paper);
+}
+
+.sandbox-step-row strong {
+  font-size: 13.5px;
+  color: var(--ink-primary);
+}
+
+.sandbox-step-row .yr-sku-mono {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
 /* ============================================================================
  * 11. PRINT RULES (CLEAN SAMPLE PROPOSAL PDF PRINT)
  * ============================================================================ */

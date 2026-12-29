@@ -44,6 +44,7 @@ import ordersHandler from '../api/orders.js';
 import checkoutStatusHandler from '../api/checkout-status.js';
 import chargeMilestone2Handler from '../api/charge-milestone-2.js';
 import handoffZipHandler from '../api/handoff-zip.js';
+import sandboxDemoHandler from '../api/sandbox-demo.js';
 import { resetServerStoreForTests, saveServerOrder } from '../api/_lib/store.js';
 
 const EXPECTED_MENU = [
@@ -718,6 +719,25 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     assert.ok(zipPaths.includes('RULEBOOK.md'));
     assert.ok(zipPaths.includes('OWNER-KEYS.md'));
     assert.equal(zipPaths.some((p) => p.includes('admin') || p.includes('stripe-webhook') || p.includes('.env')), false);
+
+    // 9. Sandbox demo rejects unauthenticated callers (401) and live keys (403)
+    const demoUnauth = createMockReqRes({ method: 'POST', url: '/api/sandbox-demo', body: {} });
+    await sandboxDemoHandler(demoUnauth.req, demoUnauth.res);
+    assert.equal(demoUnauth.res.statusCode, 401);
+
+    process.env.ADMIN_SECRET = 'test-live-check-secret';
+    process.env.STRIPE_SECRET_KEY = 'sk_live_blocked_check_12345';
+    const demoLiveBlocked = createMockReqRes({
+      method: 'POST',
+      url: '/api/sandbox-demo',
+      headers: { 'x-admin-token': 'test-live-check-secret' },
+      body: {}
+    });
+    await sandboxDemoHandler(demoLiveBlocked.req, demoLiveBlocked.res);
+    assert.equal(demoLiveBlocked.res.statusCode, 403);
+    assert.equal(demoLiveBlocked.getJson().error.code, 'SANDBOX_ONLY');
+    delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.ADMIN_SECRET;
   } finally {
     resetServerStoreForTests();
     if (prevStripeKey !== undefined) process.env.STRIPE_SECRET_KEY = prevStripeKey;

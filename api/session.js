@@ -23,6 +23,7 @@ import {
   safeEqual,
   verifySameOriginMutation
 } from './_lib/auth.js';
+import { isStripeSandboxMode } from './_lib/stripe.js';
 
 function clearCookie(res, name) {
   appendSetCookie(res, `${name}=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0`);
@@ -52,7 +53,8 @@ export default async function handler(req, res) {
       buyerEmail: actor.buyerEmail,
       authMethod: actor.authMethod,
       adminSecretConfigured: isAdminSecretConfigured(),
-      adminClaimed: Boolean(getAdminClaimHash())
+      adminClaimed: Boolean(getAdminClaimHash()),
+      stripeSandboxMode: isStripeSandboxMode()
     });
   }
 

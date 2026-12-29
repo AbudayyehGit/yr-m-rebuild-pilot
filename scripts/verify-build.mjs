@@ -55,7 +55,8 @@ const requiredApiEndpoints = [
   'api/stripe-webhook.js',
   'api/checkout-status.js',
   'api/charge-milestone-2.js',
-  'api/handoff-zip.js'
+  'api/handoff-zip.js',
+  'api/sandbox-demo.js'
 ];
 for (const ep of requiredApiEndpoints) {
   const full = path.join(ROOT, ep);
@@ -90,7 +91,7 @@ if (!zipBuilderSrc.includes('FORBIDDEN_ZIP_ENTRY_RE') || !zipBuilderSrc.includes
   failures.push('api/_lib/handoff-zip-builder.js must enforce zip entry and secret exclusion guards');
 }
 
-// Verify Vite dev/preview middleware mounts all 7 API routes
+// Verify Vite dev/preview middleware mounts all 8 API routes
 const viteSrc = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
 for (const route of [
   '/api/session',
@@ -99,7 +100,8 @@ for (const route of [
   '/api/stripe-webhook',
   '/api/checkout-status',
   '/api/charge-milestone-2',
-  '/api/handoff-zip'
+  '/api/handoff-zip',
+  '/api/sandbox-demo'
 ]) {
   if (!viteSrc.includes(route)) {
     failures.push(`vite.config.ts missing middleware route: ${route}`);

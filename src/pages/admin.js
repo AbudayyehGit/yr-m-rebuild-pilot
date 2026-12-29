@@ -541,6 +541,86 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  let lastSandboxBuildOrder = null;
+  const runDemoBtn = document.getElementById('adminRunSandboxDemoBtn');
+  const demoResultEl = document.getElementById('adminSandboxResult');
+  const demoStepsEl = document.getElementById('adminSandboxSteps');
+  const demoStripeLink = document.getElementById('adminSandboxStripeLink');
+  const demoZipBtn = document.getElementById('adminSandboxDownloadZipBtn');
+
+  if (demoZipBtn) {
+    demoZipBtn.addEventListener('click', () => {
+      if (lastSandboxBuildOrder) {
+        handlePreviewHandoffZip(lastSandboxBuildOrder, demoZipBtn);
+      }
+    });
+  }
+
+  if (runDemoBtn) {
+    runDemoBtn.addEventListener('click', async () => {
+      runDemoBtn.disabled = true;
+      runDemoBtn.textContent = 'Running Stripe Sandbox Cycle...';
+      setNodeText('adminActionStatus', 'Executing full-cycle Stripe Sandbox checkout & Milestone 2 capture...');
+      try {
+        const res = await fetch('/api/sandbox-demo', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAdminAuthHeaders()
+          },
+          body: JSON.stringify({})
+        });
+        const json = await res.json().catch(() => null);
+        const steps = (json && json.data && Array.isArray(json.data.steps)) ? json.data.steps : [];
+        if (demoStepsEl && steps.length > 0) {
+          const items = steps.map((s) => {
+            const li = document.createElement('li');
+            li.className = 'sandbox-step-row';
+            const titleEl = document.createElement('strong');
+            titleEl.textContent = `${s.step}. ${s.label}`;
+            const metaEl = document.createElement('span');
+            metaEl.className = 'yr-sku-mono';
+            const amt = typeof s.amountCents === 'number' ? ` · ${fmtUSDCents(s.amountCents)}` : '';
+            metaEl.textContent = [s.stripeId || '', amt ? amt.slice(3) : '', s.detail || ''].filter(Boolean).join(' · ');
+            li.append(titleEl, metaEl);
+            return li;
+          });
+          demoStepsEl.replaceChildren(...items);
+          if (demoResultEl) demoResultEl.hidden = false;
+        }
+        if (!res.ok || !json || !json.ok) {
+          const msg = (json && json.error && json.error.message) || 'Sandbox checkout cycle failed.';
+          setNodeText('adminActionStatus', msg);
+          return;
+        }
+        lastSandboxBuildOrder = json.data.buildOrder || null;
+        const safeStripeUrl = getSafeCheckoutUrl(json.data.checkoutUrl || '');
+        if (demoStripeLink) {
+          if (safeStripeUrl) {
+            demoStripeLink.href = safeStripeUrl;
+            demoStripeLink.hidden = false;
+          } else {
+            demoStripeLink.hidden = true;
+          }
+        }
+        if (demoZipBtn) {
+          demoZipBtn.hidden = !lastSandboxBuildOrder;
+        }
+        setNodeText(
+          'adminActionStatus',
+          `Full Stripe Sandbox cycle succeeded: Audit ${json.data.auditOrder.orderId} + Build ${json.data.buildOrder.orderId} settled and handoff .zip verified.`
+        );
+        await fetchAdminQueue();
+      } catch (_err) {
+        setNodeText('adminActionStatus', 'Network error while running Stripe Sandbox demonstration.');
+      } finally {
+        runDemoBtn.disabled = false;
+        runDemoBtn.textContent = 'Run Full Sandbox Cycle';
+      }
+    });
+  }
+
   renderCartDrawer();
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -550,6 +630,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   const sessionInfo = await fetchServerSession();
+  if (runDemoBtn && sessionInfo.stripeSandboxMode === false) {
+    runDemoBtn.disabled = true;
+    runDemoBtn.textContent = 'Requires Stripe Sandbox Key (sk_test_...)';
+    setNodeText(
+      'adminActionStatus',
+      'STRIPE_SECRET_KEY is currently a live key (sk_live_...). Swap in a Stripe Sandbox/Test secret key (sk_test_...) in Settings -> Secrets to run the automated sandbox demonstration safely.'
+    );
+  }
   if (sessionInfo.isAdmin) {
     await showAdminContent();
   } else {

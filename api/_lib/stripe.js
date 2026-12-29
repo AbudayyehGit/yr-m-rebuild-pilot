@@ -16,6 +16,11 @@ export function isStripePublishableKeyMisconfigured() {
   return /^pk_(?:test|live)_/i.test(secretKey);
 }
 
+export function isStripeSandboxMode() {
+  const secretKey = getStripeSecretKey();
+  return /^(?:sk|rk)_test_/i.test(secretKey);
+}
+
 export function getStripeClient() {
   const secretKey = getStripeSecretKey();
   if (!secretKey || !/^(?:sk|rk)_(?:test|live)_/i.test(secretKey)) return null;
