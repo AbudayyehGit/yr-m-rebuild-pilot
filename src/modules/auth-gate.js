@@ -343,7 +343,7 @@ export function buildAuthGateCard({
 
   // Hydrate preview context: Trade, Quote Scope, Audit Credit
   const ctxRow = document.createElement('div');
-  ctxRow.className = 'checkout-row-2';
+  ctxRow.className = 'yr-auth-ctx-stack';
 
   const tradeControl = createSegmentedRadioGroup({
     id: 'authTradeSelect',

@@ -174,13 +174,13 @@ export function mountShopWorkbench({
   privacyToggleBtn.setAttribute('data-btn', 'nav');
   privacyToggleBtn.setAttribute('aria-pressed', 'false');
   const privacyText = document.createElement('span');
-  privacyText.textContent = 'Hide Margin (H)';
+  privacyText.textContent = 'Hide Margin';
   privacyToggleBtn.append(privacyText, createKbd('H'));
 
   const togglePrivacyMask = () => {
     privacyMaskActive = !privacyMaskActive;
     privacyToggleBtn.setAttribute('aria-pressed', privacyMaskActive ? 'true' : 'false');
-    privacyText.textContent = privacyMaskActive ? 'Show Margin (H)' : 'Hide Margin (H)';
+    privacyText.textContent = privacyMaskActive ? 'Show Margin' : 'Hide Margin';
     updateAllOutputs();
   };
   privacyToggleBtn.addEventListener('click', togglePrivacyMask);
@@ -191,7 +191,7 @@ export function mountShopWorkbench({
   gbbBtn.className = 'yr-privacy-toggle';
   gbbBtn.setAttribute('data-btn', 'nav');
   const gbbText = document.createElement('span');
-  gbbText.textContent = 'Present Options (G)';
+  gbbText.textContent = 'Present Options';
   gbbBtn.append(gbbText, createKbd('G'));
 
   const openPresentationModal = () => {

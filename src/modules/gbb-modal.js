@@ -90,7 +90,11 @@ export function openGbbModal({ toolKey, state, result, onSelectTier }) {
     selectBtn.type = 'button';
     selectBtn.className = 'pkg-select-btn';
     selectBtn.setAttribute('data-btn', 'cta');
-    selectBtn.textContent = `Select ${t.badge.split(' / ')[0]}`;
+    selectBtn.textContent = t.key === 'good'
+      ? 'Select Standard'
+      : t.key === 'better'
+        ? 'Select Recommended'
+        : 'Select Ultimate';
     selectBtn.addEventListener('click', () => {
       if (typeof onSelectTier === 'function') {
         onSelectTier(t);
