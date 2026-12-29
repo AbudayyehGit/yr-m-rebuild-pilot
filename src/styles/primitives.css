@@ -218,12 +218,12 @@ summary:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
   width: 100%;
   max-width: 1440px;
-  min-height: 60px;
+  min-height: 52px;
   margin: 0 auto;
-  padding: 6px 12px;
+  padding: 6px 8px;
 }
 
 .yr-nav-list {
@@ -241,8 +241,19 @@ summary:focus-visible {
   align-items: center;
 }
 
-.yr-home-link {
-  width: 48px;
+.yr-site-header [data-btn] {
+  height: 38px;
+  min-height: 38px;
+  min-width: 36px;
+  padding: 0 10px;
+}
+
+.yr-site-header .yr-home-link,
+.yr-site-header .yr-account-link,
+.yr-site-header .yr-nav-toggle,
+.yr-site-header .yr-cart-trigger {
+  width: 36px;
+  min-width: 36px;
   padding: 0;
 }
 
@@ -250,8 +261,8 @@ summary:focus-visible {
 .yr-account-link svg,
 .yr-nav-toggle svg,
 .yr-cart-trigger svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -259,8 +270,8 @@ summary:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 48px;
-  min-height: 48px;
+  height: 38px;
+  min-height: 38px;
   padding: 0;
   border: none;
   border-radius: 0;
@@ -277,51 +288,37 @@ summary:focus-visible {
 }
 
 .yr-nav-logo-img {
-  height: auto;
-  max-height: 48px;
+  height: 38px;
+  max-height: 38px;
   width: auto;
   max-width: 100%;
   object-fit: contain;
   display: block;
 }
 
-@media (min-width: 480px) {
-  .yr-nav-logo-img {
-    height: 48px;
-  }
-}
-
 .yr-nav-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
-}
-
-.yr-account-link,
-.yr-nav-toggle {
-  width: 48px;
-  padding: 0;
 }
 
 .yr-cart-trigger {
   position: relative;
-  width: 48px;
-  padding: 0;
 }
 
 .yr-cart-badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  top: 1px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
   border-radius: 999px;
   background: var(--navy-deep);
   color: #FFFFFF;
   font-family: var(--font-digital);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -333,9 +330,88 @@ summary:focus-visible {
   display: none;
 }
 
+@media (min-width: 480px) {
+  .yr-nav {
+    gap: 8px;
+    min-height: 58px;
+    padding: 6px 12px;
+  }
+
+  .yr-site-header [data-btn] {
+    height: 44px;
+    min-height: 44px;
+    min-width: 42px;
+  }
+
+  .yr-site-header .yr-home-link,
+  .yr-site-header .yr-account-link,
+  .yr-site-header .yr-nav-toggle,
+  .yr-site-header .yr-cart-trigger {
+    width: 42px;
+    min-width: 42px;
+  }
+
+  .yr-home-link svg,
+  .yr-account-link svg,
+  .yr-nav-toggle svg,
+  .yr-cart-trigger svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .yr-nav-controls {
+    gap: 6px;
+  }
+
+  .yr-nav-logo {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .yr-nav-logo-img {
+    height: 44px;
+    max-height: 44px;
+  }
+
+  .yr-cart-badge {
+    top: 2px;
+    right: 2px;
+    min-width: 19px;
+    height: 19px;
+    font-size: 11px;
+  }
+}
+
 @media (min-width: 920px) {
   .yr-nav {
-    padding: 6px 20px;
+    gap: 10px;
+    min-height: 60px;
+    padding: 6px 16px;
+  }
+
+  .yr-site-header [data-btn] {
+    height: 48px;
+    min-height: 48px;
+    min-width: 44px;
+    padding: 0 11px;
+  }
+
+  .yr-site-header .yr-home-link,
+  .yr-site-header .yr-account-link,
+  .yr-site-header .yr-cart-trigger {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .yr-nav-logo {
+    height: 48px;
+    min-height: 48px;
+  }
+
+  .yr-nav-logo-img {
+    height: 48px;
+    max-height: 48px;
   }
 
   .yr-nav-list .yr-nav-secondary {
