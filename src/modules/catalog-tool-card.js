@@ -1,4 +1,4 @@
-// YouRadius.com — Demand-Ranked Catalog Tool Card (Pricing Menu + Live Preview)
+// YouRadius.com — Demand-Ranked Catalog Tool Card & Trial Overlay
 // AI_ENABLED = false | Strict Same-Origin CSP (zero innerHTML / zero inline styles)
 
 import { fmtUSDCents } from './dom-helpers.js';
@@ -25,11 +25,11 @@ function getNumericAffixMeta(field) {
   };
 }
 
-function buildFieldControl(field, values, onChange) {
+function buildFieldControl(field, values, onChange, idPrefix = 'pkg_field') {
   const wrap = document.createElement('div');
   wrap.className = 'field-group';
 
-  const id = `pkg_field_${field.toolId}_${field.key}`;
+  const id = `${idPrefix}_${field.toolId}_${field.key}`;
   const label = document.createElement('label');
   label.setAttribute('for', id);
   label.textContent = field.label;
@@ -108,39 +108,15 @@ function buildWorkOrderText(tool, engine, result) {
   return lines.join('\n');
 }
 
-/**
- * Creates a clean Pricing Menu card with Rank #, Tool Name, Tier badge,
- * Price ($199.00 / $149.00 / $129.00), "$49 credit · +5% each add'l" callout,
- * single "Select Tool" action button, and optional expandable live preview.
- */
-export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggleBuild, initialExpanded = false }) {
-  const card = document.createElement('article');
-  card.className = 'pkg-card is-wrapped';
-  if (tool.isCoreEssential) {
-    card.classList.add('is-core-essential');
-  }
-  card.id = `card-${tool.id}`;
-  card.setAttribute('data-tool-id', tool.id);
-  if (tool.sku) card.setAttribute('data-tool-sku', tool.sku);
-  card.setAttribute('data-tool-rank', String(tool.rank));
-  card.setAttribute('data-tool-tier', tool.tierKey);
-  card.setAttribute('data-tool-trade', tool.trade);
-
-  const values = {};
-  engine.fields.forEach((f) => {
-    values[f.key] = f.value;
-  });
-  let currentInBuild = Boolean(isInBuild);
-  let expanded = false;
-  let lastResult = null;
-  let firstControl = null;
-
-  // 1. Clean Pricing Menu Header: Rank #, Essential/Tier badges, Tool Name, Price, +5% add'l tool callout, Select Tool
+function buildCardHeader({ tool, currentInBuild, onToggleSelect, titleId = null, onTopClose = null }) {
   const header = document.createElement('header');
   header.className = 'pkg-header';
 
   const metaRow = document.createElement('div');
   metaRow.className = 'pkg-meta-row';
+
+  const metaLeft = document.createElement('div');
+  metaLeft.className = 'pkg-meta-left';
 
   const rankBadge = document.createElement('span');
   rankBadge.className = 'pkg-rank-badge';
@@ -161,15 +137,31 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   tierBadge.textContent = tool.tier;
   badgesWrap.appendChild(tierBadge);
 
-  metaRow.append(rankBadge, badgesWrap);
+  metaLeft.append(rankBadge, badgesWrap);
+  metaRow.appendChild(metaLeft);
+
+  if (typeof onTopClose === 'function') {
+    const topCloseBtn = document.createElement('button');
+    topCloseBtn.type = 'button';
+    topCloseBtn.className = 'pkg-trial-close';
+    topCloseBtn.setAttribute('data-btn', 'nav');
+    topCloseBtn.setAttribute('aria-label', `Close ${tool.name} preview`);
+    topCloseBtn.textContent = 'Done';
+    topCloseBtn.addEventListener('click', onTopClose);
+    metaRow.appendChild(topCloseBtn);
+  }
 
   const title = document.createElement('h3');
   title.className = 'pkg-title';
+  if (titleId) title.id = titleId;
   title.textContent = tool.name;
 
   const taxonomy = document.createElement('div');
   taxonomy.className = 'pkg-taxonomy';
   taxonomy.textContent = tool.trade;
+
+  const purchaseRow = document.createElement('div');
+  purchaseRow.className = 'pkg-purchase-row';
 
   const priceRow = document.createElement('div');
   priceRow.className = 'pkg-price-row';
@@ -191,34 +183,40 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   if (tool.sku) selectBtn.setAttribute('data-sku', tool.sku);
   selectBtn.setAttribute('aria-pressed', currentInBuild ? 'true' : 'false');
   selectBtn.textContent = currentInBuild ? 'Selected' : 'Select Tool';
+  selectBtn.addEventListener('click', onToggleSelect);
 
-  header.append(metaRow, title, taxonomy, priceRow, selectBtn);
+  purchaseRow.append(priceRow, selectBtn);
+  header.append(metaRow, title, taxonomy, purchaseRow);
 
-  // 2. Semantic figure with cropped interface preview + concise caption
+  return { header, selectBtn };
+}
+
+function buildCardFigure(tool, { lazy = true } = {}) {
   const mediaFigure = document.createElement('figure');
   mediaFigure.className = 'pkg-figure';
+
   const mediaFrame = document.createElement('div');
   mediaFrame.className = 'pkg-figure-frame';
+
   const img = document.createElement('img');
   img.src = tool.image;
   img.alt = tool.imageAlt;
   img.className = 'pkg-figure-img';
-  img.loading = 'lazy';
+  if (lazy) img.loading = 'lazy';
   img.decoding = 'async';
   mediaFrame.appendChild(img);
+
   const figcaption = document.createElement('figcaption');
   figcaption.className = 'pkg-figure-cap';
   figcaption.textContent = tool.caption;
+
   mediaFigure.append(mediaFrame, figcaption);
+  return mediaFigure;
+}
 
-  // 3. Stage housing the live interactive calculator preview + sealed overlay
-  const stage = document.createElement('div');
-  stage.className = 'pkg-stage';
-
+function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValuesChange, onDone, showBuildBarDone = true }) {
   const toolBody = document.createElement('div');
   toolBody.className = 'pkg-tool-body';
-  toolBody.setAttribute('aria-hidden', 'true');
-  if ('inert' in toolBody) toolBody.inert = true;
 
   const buildBar = document.createElement('div');
   buildBar.className = 'pkg-build-bar';
@@ -227,15 +225,18 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   summaryEl.className = 'pkg-summary';
   summaryEl.textContent = tool.summary;
 
-  const doneBtn = document.createElement('button');
-  doneBtn.type = 'button';
-  doneBtn.className = 'pkg-done-btn';
-  doneBtn.setAttribute('data-btn', 'nav');
-  doneBtn.textContent = 'Done';
+  buildBar.appendChild(summaryEl);
 
-  buildBar.append(summaryEl, doneBtn);
+  let doneBtn = null;
+  if (showBuildBarDone) {
+    doneBtn = document.createElement('button');
+    doneBtn.type = 'button';
+    doneBtn.className = 'pkg-done-btn';
+    doneBtn.setAttribute('data-btn', 'nav');
+    doneBtn.textContent = 'Done';
+    buildBar.appendChild(doneBtn);
+  }
 
-  // LCD readout at TOP of calculator body
   const calcChassis = document.createElement('div');
   calcChassis.className = 'pkg-calc-chassis';
 
@@ -291,6 +292,9 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
 
   utilityRow.append(copyBtn, bottomDoneBtn, copyNote);
 
+  let lastResult = null;
+  let firstControl = null;
+
   function renderComputation() {
     const res = engine.compute(values);
     lastResult = res;
@@ -314,7 +318,17 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   }
 
   engine.fields.forEach((field, idx) => {
-    const built = buildFieldControl({ ...field, toolId: tool.id }, values, renderComputation);
+    const built = buildFieldControl(
+      { ...field, toolId: tool.id },
+      values,
+      () => {
+        renderComputation();
+        if (typeof onValuesChange === 'function') {
+          onValuesChange();
+        }
+      },
+      idPrefix
+    );
     inputsGrid.appendChild(built.wrap);
     if (idx === 0) firstControl = built.control;
   });
@@ -322,74 +336,10 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   calcChassis.append(calcTop, lcd, inputsGrid, formulaDetails);
   toolBody.append(buildBar, calcChassis, utilityRow);
 
-  // 4. Sealed preview overlay with "Try this tool." toggle
-  const wrapOverlay = document.createElement('div');
-  wrapOverlay.className = 'pkg-wrap-overlay';
-
-  const sheenBanner = document.createElement('div');
-  sheenBanner.className = 'pkg-wrap-seal';
-  const sealCaption = document.createElement('span');
-  sealCaption.className = 'pkg-wrap-tag';
-  sealCaption.textContent = 'Live Browser Preview';
-
-  const tryBtn = document.createElement('button');
-  tryBtn.type = 'button';
-  tryBtn.className = 'pkg-try-btn';
-  tryBtn.setAttribute('data-btn', 'nav');
-  tryBtn.textContent = 'Try this tool.';
-  tryBtn.setAttribute('aria-expanded', 'false');
-
-  sheenBanner.append(sealCaption, tryBtn);
-  wrapOverlay.appendChild(sheenBanner);
-
-  stage.append(toolBody, wrapOverlay);
-  card.append(header, mediaFigure, stage);
-
-  function applyInBuildVisual(flag) {
-    currentInBuild = Boolean(flag);
-    selectBtn.setAttribute('aria-pressed', currentInBuild ? 'true' : 'false');
-    selectBtn.textContent = currentInBuild ? 'Selected' : 'Select Tool';
-    card.classList.toggle('is-in-build', currentInBuild);
+  if (typeof onDone === 'function') {
+    if (doneBtn) doneBtn.addEventListener('click', onDone);
+    bottomDoneBtn.addEventListener('click', onDone);
   }
-
-  function setExpanded(nextOpen, shouldFocus = false) {
-    expanded = Boolean(nextOpen);
-    card.classList.toggle('is-wrapped', !expanded);
-    card.classList.toggle('is-expanded', expanded);
-    wrapOverlay.hidden = expanded;
-    tryBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    if (expanded) {
-      toolBody.removeAttribute('aria-hidden');
-      if ('inert' in toolBody) toolBody.inert = false;
-      if (shouldFocus && firstControl) {
-        window.setTimeout(() => {
-          firstControl.focus({ preventScroll: true });
-        }, 40);
-      }
-      if (shouldFocus) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    } else {
-      toolBody.setAttribute('aria-hidden', 'true');
-      if ('inert' in toolBody) toolBody.inert = true;
-      copyNote.textContent = '';
-      if (shouldFocus) {
-        tryBtn.focus({ preventScroll: true });
-      }
-    }
-  }
-
-  selectBtn.addEventListener('click', () => {
-    const nextState = !currentInBuild;
-    applyInBuildVisual(nextState);
-    if (typeof onToggleBuild === 'function') {
-      onToggleBuild(tool, nextState);
-    }
-  });
-
-  tryBtn.addEventListener('click', () => setExpanded(true, true));
-  doneBtn.addEventListener('click', () => setExpanded(false, true));
-  bottomDoneBtn.addEventListener('click', () => setExpanded(false, true));
 
   copyBtn.addEventListener('click', async () => {
     if (!lastResult) return;
@@ -407,14 +357,193 @@ export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggl
   });
 
   renderComputation();
-  applyInBuildVisual(currentInBuild);
-  if (initialExpanded) {
-    setExpanded(true, false);
+
+  return {
+    toolBody,
+    firstControl,
+    renderComputation,
+    clearCopyNote: () => {
+      copyNote.textContent = '';
+    }
+  };
+}
+
+/**
+ * Creates a wrapped Pricing Menu card that stays permanently in its catalog grid slot.
+ * Clicking "Try this tool." opens an overlay without displacing or vacating the grid card.
+ */
+export function createCatalogToolCard({ tool, engine, isInBuild = false, onToggleBuild, onOpenTrial }) {
+  const card = document.createElement('article');
+  card.className = 'pkg-card is-wrapped';
+  if (tool.isCoreEssential) {
+    card.classList.add('is-core-essential');
   }
+  card.id = `card-${tool.id}`;
+  card.setAttribute('data-tool-id', tool.id);
+  if (tool.sku) card.setAttribute('data-tool-sku', tool.sku);
+  card.setAttribute('data-tool-rank', String(tool.rank));
+  card.setAttribute('data-tool-tier', tool.tierKey);
+  card.setAttribute('data-tool-trade', tool.trade);
+
+  const values = {};
+  engine.fields.forEach((f) => {
+    values[f.key] = f.value;
+  });
+  let currentInBuild = Boolean(isInBuild);
+
+  const { header, selectBtn } = buildCardHeader({
+    tool,
+    currentInBuild,
+    onToggleSelect: () => {
+      const nextState = !currentInBuild;
+      applyInBuildVisual(nextState);
+      if (typeof onToggleBuild === 'function') {
+        onToggleBuild(tool, nextState);
+      }
+    }
+  });
+
+  const mediaFigure = buildCardFigure(tool, { lazy: true });
+
+  const stage = document.createElement('div');
+  stage.className = 'pkg-stage';
+
+  const wrappedCalc = buildInteractiveCalculatorBody({
+    tool,
+    engine,
+    values,
+    idPrefix: 'pkg_wrap_field'
+  });
+  wrappedCalc.toolBody.setAttribute('aria-hidden', 'true');
+  if ('inert' in wrappedCalc.toolBody) wrappedCalc.toolBody.inert = true;
+
+  const wrapOverlay = document.createElement('div');
+  wrapOverlay.className = 'pkg-wrap-overlay';
+
+  const sheenBanner = document.createElement('div');
+  sheenBanner.className = 'pkg-wrap-seal';
+  const sealCaption = document.createElement('span');
+  sealCaption.className = 'pkg-wrap-tag';
+  sealCaption.textContent = 'Live Browser Preview';
+
+  const tryBtn = document.createElement('button');
+  tryBtn.type = 'button';
+  tryBtn.className = 'pkg-try-btn';
+  tryBtn.setAttribute('data-btn', 'nav');
+  tryBtn.textContent = 'Try this tool.';
+  tryBtn.setAttribute('aria-expanded', 'false');
+  tryBtn.setAttribute('aria-haspopup', 'dialog');
+
+  sheenBanner.append(sealCaption, tryBtn);
+  wrapOverlay.appendChild(sheenBanner);
+
+  stage.append(wrappedCalc.toolBody, wrapOverlay);
+  card.append(header, mediaFigure, stage);
+
+  function applyInBuildVisual(flag) {
+    currentInBuild = Boolean(flag);
+    selectBtn.setAttribute('aria-pressed', currentInBuild ? 'true' : 'false');
+    selectBtn.textContent = currentInBuild ? 'Selected' : 'Select Tool';
+    card.classList.toggle('is-in-build', currentInBuild);
+  }
+
+  function setTrialActive(isActive) {
+    tryBtn.setAttribute('aria-expanded', isActive ? 'true' : 'false');
+  }
+
+  tryBtn.addEventListener('click', () => {
+    if (typeof onOpenTrial === 'function') {
+      onOpenTrial(tool.id, tryBtn);
+    }
+  });
+
+  applyInBuildVisual(currentInBuild);
 
   return {
     element: card,
+    tool,
+    engine,
+    values,
+    isInBuild: () => currentInBuild,
     setInBuild: applyInBuildVisual,
-    setExpanded
+    setTrialActive,
+    syncPreview: wrappedCalc.renderComputation,
+    focusTryButton: () => {
+      tryBtn.focus({ preventScroll: true });
+    }
+  };
+}
+
+/**
+ * Builds the normal-size expanded calculator modal dialog displayed as a floating overlay.
+ */
+export function createCatalogToolTrialModal({
+  tool,
+  engine,
+  values,
+  isInBuild = false,
+  onToggleBuild,
+  onValuesChange,
+  onClose
+}) {
+  const dialog = document.createElement('article');
+  dialog.className = 'pkg-card is-expanded pkg-trial-dialog';
+  if (tool.isCoreEssential) {
+    dialog.classList.add('is-core-essential');
+  }
+  const titleId = `pkg_trial_title_${tool.id}`;
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', titleId);
+  dialog.setAttribute('data-tool-id', tool.id);
+  if (tool.sku) dialog.setAttribute('data-tool-sku', tool.sku);
+
+  let currentInBuild = Boolean(isInBuild);
+
+  const { header, selectBtn } = buildCardHeader({
+    tool,
+    currentInBuild,
+    titleId,
+    onTopClose: onClose,
+    onToggleSelect: () => {
+      const nextState = !currentInBuild;
+      applyInBuildVisual(nextState);
+      if (typeof onToggleBuild === 'function') {
+        onToggleBuild(tool, nextState);
+      }
+    }
+  });
+
+  const mediaFigure = buildCardFigure(tool, { lazy: false });
+
+  const body = buildInteractiveCalculatorBody({
+    tool,
+    engine,
+    values,
+    idPrefix: 'pkg_field',
+    onValuesChange,
+    onDone: onClose,
+    showBuildBarDone: false
+  });
+
+  dialog.append(header, mediaFigure, body.toolBody);
+
+  function applyInBuildVisual(flag) {
+    currentInBuild = Boolean(flag);
+    selectBtn.setAttribute('aria-pressed', currentInBuild ? 'true' : 'false');
+    selectBtn.textContent = currentInBuild ? 'Selected' : 'Select Tool';
+    dialog.classList.toggle('is-in-build', currentInBuild);
+  }
+
+  applyInBuildVisual(currentInBuild);
+
+  return {
+    element: dialog,
+    setInBuild: applyInBuildVisual,
+    focusInitial: () => {
+      if (body.firstControl) {
+        body.firstControl.focus({ preventScroll: true });
+      }
+    }
   };
 }

@@ -17,7 +17,7 @@ import {
   getCatalogItemBySku
 } from '../data/catalog-data.js';
 import { TOOL_ENGINES } from '../engines/tool-engines.js';
-import { createCatalogToolCard } from '../modules/catalog-tool-card.js';
+import { createCatalogToolCard, createCatalogToolTrialModal } from '../modules/catalog-tool-card.js';
 import {
   loadCartState,
   openCartDrawer,
@@ -39,6 +39,9 @@ let activeTier = 'all';
 let activeTrade = 'all';
 let activeSort = 'rank';
 const cardControllers = new Map();
+let activeTrialToolId = null;
+let activeTrialModalCtrl = null;
+let activeTrialTriggerEl = null;
 
 const TIER_LABELS = Object.freeze({
   flagship: 'Flagship',
@@ -53,6 +56,91 @@ function isToolSelectedInCart(toolId) {
 function syncCardCheckboxes() {
   for (const [toolId, ctrl] of cardControllers.entries()) {
     ctrl.setInBuild(isToolSelectedInCart(toolId));
+  }
+  if (activeTrialToolId && activeTrialModalCtrl) {
+    activeTrialModalCtrl.setInBuild(isToolSelectedInCart(activeTrialToolId));
+  }
+}
+
+function closeToolTrial({ restoreFocus = true } = {}) {
+  const backdrop = document.getElementById('catalogTrialBackdrop');
+  if (backdrop) {
+    backdrop.hidden = true;
+    backdrop.replaceChildren();
+  }
+  document.body.classList.remove('is-modal-open');
+
+  const closedToolId = activeTrialToolId;
+  const triggerEl = activeTrialTriggerEl;
+  if (closedToolId) {
+    const cardCtrl = cardControllers.get(closedToolId);
+    if (cardCtrl) cardCtrl.setTrialActive(false);
+  }
+
+  activeTrialToolId = null;
+  activeTrialModalCtrl = null;
+  activeTrialTriggerEl = null;
+
+  if (restoreFocus) {
+    if (triggerEl && triggerEl.isConnected) {
+      triggerEl.focus({ preventScroll: true });
+    } else if (closedToolId) {
+      const cardCtrl = cardControllers.get(closedToolId);
+      if (cardCtrl) cardCtrl.focusTryButton();
+    }
+  }
+}
+
+function openToolTrial(toolId, triggerEl = null, { focusFirst = true } = {}) {
+  const cardCtrl = cardControllers.get(toolId);
+  const backdrop = document.getElementById('catalogTrialBackdrop');
+  if (!cardCtrl || !backdrop) return;
+
+  closeMobileMenu();
+  closeCartDrawer();
+
+  if (activeTrialToolId && activeTrialToolId !== toolId) {
+    const prevCtrl = cardControllers.get(activeTrialToolId);
+    if (prevCtrl) prevCtrl.setTrialActive(false);
+  }
+
+  const state = {
+    tool: cardCtrl.tool,
+    engine: cardCtrl.engine,
+    values: cardCtrl.values,
+    isInBuild: isToolSelectedInCart(toolId)
+  };
+
+  activeTrialToolId = toolId;
+  activeTrialTriggerEl = triggerEl || null;
+  cardCtrl.setTrialActive(true);
+
+  const modalCtrl = createCatalogToolTrialModal({
+    tool: state.tool,
+    engine: state.engine,
+    values: state.values,
+    isInBuild: state.isInBuild,
+    onToggleBuild: (tool, shouldInclude) => {
+      handleToggleBuild(tool, shouldInclude);
+      cardCtrl.setInBuild(shouldInclude);
+    },
+    onValuesChange: () => {
+      cardCtrl.syncPreview();
+    },
+    onClose: () => closeToolTrial({ restoreFocus: true })
+  });
+
+  activeTrialModalCtrl = modalCtrl;
+  backdrop.replaceChildren(modalCtrl.element);
+  backdrop.hidden = false;
+  document.body.classList.add('is-modal-open');
+
+  if (focusFirst) {
+    window.setTimeout(() => {
+      if (activeTrialModalCtrl === modalCtrl) {
+        modalCtrl.focusInitial();
+      }
+    }, 30);
   }
 }
 
@@ -216,6 +304,9 @@ function formatCatalogStatus(visibleCount) {
 function renderCatalogGrid(expandToolId = null) {
   const host = document.getElementById('tradeShelvesHost');
   if (!host) return;
+  if (activeTrialToolId) {
+    closeToolTrial({ restoreFocus: false });
+  }
   cardControllers.clear();
 
   const visible = queryCatalogTools(
@@ -243,7 +334,7 @@ function renderCatalogGrid(expandToolId = null) {
         engine,
         isInBuild: isToolSelectedInCart(tool.id),
         onToggleBuild: handleToggleBuild,
-        initialExpanded: Boolean(expandToolId && tool.id === expandToolId)
+        onOpenTrial: (id, triggerBtn) => openToolTrial(id, triggerBtn, { focusFirst: true })
       });
       cardControllers.set(tool.id, ctrl);
       return ctrl.element;
@@ -252,6 +343,10 @@ function renderCatalogGrid(expandToolId = null) {
   }
 
   setNodeText('catalogCountOut', formatCatalogStatus(visible.length));
+
+  if (expandToolId && cardControllers.has(expandToolId)) {
+    openToolTrial(expandToolId, null, { focusFirst: false });
+  }
 }
 
 function bindListeners() {
@@ -330,8 +425,21 @@ function bindListeners() {
     }
   });
 
+  const trialBackdrop = document.getElementById('catalogTrialBackdrop');
+  if (trialBackdrop) {
+    trialBackdrop.addEventListener('click', (event) => {
+      if (event.target === trialBackdrop) {
+        closeToolTrial({ restoreFocus: true });
+      }
+    });
+  }
+
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      if (activeTrialToolId) {
+        closeToolTrial({ restoreFocus: true });
+        return;
+      }
       closeCartDrawer();
       closeMobileMenu();
     }
