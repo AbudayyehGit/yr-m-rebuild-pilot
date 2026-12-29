@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /portal
+Disallow: /admin
 
 Sitemap: https://youradius.com/sitemap.xml

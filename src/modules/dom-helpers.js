@@ -108,3 +108,31 @@ export function bindCartDrawerShell({ onOpen, onClose, onReset, onCheckout, onCo
     cartCheckoutBtn.addEventListener('click', onCheckout);
   }
 }
+
+export function syncRobotsAndCanonicalMeta({ isPmView = false } = {}) {
+  if (typeof document === 'undefined' || !document.head) return;
+  const rawPath = window.location.pathname || '/';
+  const normalizedPath = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : '/';
+  const params = new URLSearchParams(window.location.search || '');
+  const hasPmQuery = params.get('view') === 'pm';
+  const blockIndexing = Boolean(isPmView || hasPmQuery || normalizedPath === '/admin' || normalizedPath === '/portal');
+
+  let robotsMeta = document.querySelector('meta[name="robots"]');
+  if (!robotsMeta) {
+    robotsMeta = document.createElement('meta');
+    robotsMeta.setAttribute('name', 'robots');
+    document.head.appendChild(robotsMeta);
+  }
+  robotsMeta.setAttribute('content', blockIndexing ? 'noindex, nofollow' : 'index, follow');
+
+  if (!blockIndexing) {
+    const cleanHref = `https://youradius.com${normalizedPath === '/' ? '/' : normalizedPath}`;
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', cleanHref);
+  }
+}

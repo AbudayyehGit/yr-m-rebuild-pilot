@@ -35,7 +35,8 @@ import {
   getSafeCheckoutUrl,
   closeMobileMenu,
   bindMobileMenuToggle,
-  bindCartDrawerShell
+  bindCartDrawerShell,
+  syncRobotsAndCanonicalMeta
 } from '../modules/dom-helpers.js';
 import { readSwitchState, writeSwitchState } from '../modules/ergonomic-controls.js';
 import { mountShopWorkbench } from '../modules/shop-workbench.js';
@@ -601,6 +602,7 @@ function bindListeners() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  syncRobotsAndCanonicalMeta();
   const canvas = document.getElementById('yrCanvas');
   const attrRoute = canvas ? canvas.getAttribute('data-initial-route') : '/';
   const normalizedPath = normalizeRoutePath(window.location.pathname);

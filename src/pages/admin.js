@@ -20,7 +20,8 @@ import {
   getSafeCheckoutUrl,
   closeMobileMenu,
   bindMobileMenuToggle,
-  bindCartDrawerShell
+  bindCartDrawerShell,
+  syncRobotsAndCanonicalMeta
 } from '../modules/dom-helpers.js';
 import { mountShopWorkbench } from '../modules/shop-workbench.js';
 
@@ -477,6 +478,7 @@ function renderAdminQueue() {
 }
 
 async function showAdminContent() {
+  syncRobotsAndCanonicalMeta({ isPmView: true });
   const result = await fetchAdminQueue();
   if (result.unauthorized) {
     clearAdminSessionToken();
@@ -515,6 +517,7 @@ async function showAdminContent() {
 }
 
 function showAdminGate(sessionInfo, noticeMessage = '') {
+  syncRobotsAndCanonicalMeta({ isPmView: true });
   if (sessionInfo && typeof sessionInfo === 'object') {
     currentSessionInfo = { ...currentSessionInfo, ...sessionInfo };
   }
@@ -810,6 +813,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  syncRobotsAndCanonicalMeta({ isPmView: true });
   const sessionInfo = await fetchServerSession();
   syncSandboxModeUi(sessionInfo);
   if (sessionInfo.isAdmin) {

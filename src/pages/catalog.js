@@ -30,7 +30,8 @@ import {
   setNodeText,
   closeMobileMenu,
   bindMobileMenuToggle,
-  bindCartDrawerShell
+  bindCartDrawerShell,
+  syncRobotsAndCanonicalMeta
 } from '../modules/dom-helpers.js';
 import { createSegmentedRadioGroup, attachToolShortcuts } from '../modules/ergonomic-controls.js';
 import '../modules/num-formatter.js';
@@ -457,6 +458,7 @@ function bindListeners() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  syncRobotsAndCanonicalMeta();
   const params = new URLSearchParams(window.location.search);
   const tierParam = params.get('tier');
   const tradeParam = params.get('trade');
