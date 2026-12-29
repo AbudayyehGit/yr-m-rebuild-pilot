@@ -1,5 +1,7 @@
-import { AUDIT_ITEM, BUILD_OFFERS } from '../src/core/core-engine.js';
+import { AUDIT_ITEM } from '../src/core/core-engine.js';
 import { resolveActor, verifySameOriginMutation } from './_lib/auth.js';
+import { syncOrderFromStripeSession } from './checkout-status.js';
+import { getStripeClient } from './_lib/stripe.js';
 import {
   getQueryParams,
   parseJsonBody,
@@ -14,12 +16,40 @@ import {
   extendAuditCreditWindow,
   findEligibleAuditOrderForEmail,
   getServerOrder,
+  getServerOrderBySessionId,
   listAllOrders,
   listOrdersByEmail,
   sanitizeOrderForActor,
   saveServerOrder,
+  seedDemoOrdersInStore,
   updateOrderIntake
 } from './_lib/store.js';
+
+async function syncRecentStripeOrdersIfNeeded() {
+  const now = Date.now();
+  if (globalThis.__yrLastStripeQueueSyncMs && now - globalThis.__yrLastStripeQueueSyncMs < 30000) {
+    return;
+  }
+  const stripe = getStripeClient();
+  if (!stripe) return;
+  globalThis.__yrLastStripeQueueSyncMs = now;
+  try {
+    const listed = await stripe.checkout.sessions.list({
+      limit: 25,
+      expand: ['data.payment_intent']
+    });
+    const sessions = listed && Array.isArray(listed.data) ? listed.data : [];
+    for (const s of sessions) {
+      if (!s || s.payment_status !== 'paid') continue;
+      const meta = s.metadata || {};
+      if (!meta.order_id && !meta.sku) continue;
+      const existing = getServerOrderBySessionId(s.id) || (meta.order_id ? getServerOrder(meta.order_id) : null);
+      await syncOrderFromStripeSession(s, existing);
+    }
+  } catch (_err) {
+    // Ignore transient or offline Stripe list failures
+  }
+}
 
 const ACTIVE_BUILD_STATES = new Set([
   'pending_payment',
@@ -54,6 +84,7 @@ export default async function handler(req, res) {
       if (!actor.isAdmin) {
         return sendError(res, 403, 'FORBIDDEN', 'Admin authorization required');
       }
+      await syncRecentStripeOrdersIfNeeded();
       const all = listAllOrders();
       const sanitized = all.map((order) => sanitizeOrderForActor(order, actor));
       const buildSlotLocked = all.some(
@@ -119,84 +150,8 @@ export default async function handler(req, res) {
       const removed = deleteDemoOrders();
       return sendOk(res, { removed });
     }
-    const buildOffer = BUILD_OFFERS[0];
-    const creditCents = AUDIT_ITEM.amountCents;
-    const depositAfterCredit = Math.max(0, buildOffer.depositCents - creditCents);
-    const nowIso = new Date().toISOString();
-    const auditDemo = saveServerOrder({
-      orderId: 'DEMO-AUD-001',
-      sku: AUDIT_ITEM.sku,
-      order_tier: 'audit',
-      trade: 'HVAC',
-      tradeRoute: '/hvac',
-      shopName: 'Valley Air Demo (Sample)',
-      buyer_email: 'demo-hvac@valleyair.example',
-      attachmentName: 'sample-hvac-rate-sheet.csv',
-      subtotal_cents: AUDIT_ITEM.amountCents,
-      credit_applied_cents: 0,
-      milestone_1_cents: AUDIT_ITEM.amountCents,
-      amount_paid_cents: AUDIT_ITEM.amountCents,
-      balance_due_cents: 0,
-      milestone_1_status: 'PAID',
-      milestone_2_status: 'NONE',
-      credit_status: 'ACTIVE',
-      sla_due_at: computeAuditSlaDueAt(),
-      status: 'AUDIT_IN_PROGRESS',
-      state: 'AUDIT_IN_PROGRESS',
-      is_demo: true,
-      timestamp: nowIso
-    });
-    const activeBuildDemo = saveServerOrder({
-      orderId: 'DEMO-BLD-001',
-      sku: buildOffer.sku,
-      order_tier: 'build',
-      trade: 'Electrical',
-      tradeRoute: '/electrical',
-      shopName: 'Apex Panel Demo (Sample)',
-      buyer_email: 'demo-electrical@apexpanel.example',
-      attachmentName: 'sample-electrical-sheet.xlsx',
-      subtotal_cents: buildOffer.amountCents,
-      credit_applied_cents: creditCents,
-      milestone_1_cents: depositAfterCredit,
-      amount_paid_cents: depositAfterCredit,
-      balance_due_cents: buildOffer.balanceCents,
-      milestone_1_status: 'PAID',
-      milestone_2_status: 'UNPAID',
-      credit_status: 'APPLIED',
-      status: 'IN_BUILD',
-      state: 'IN_BUILD',
-      is_demo: true,
-      timestamp: nowIso
-    });
-    const handedOffDemo = saveServerOrder({
-      orderId: 'DEMO-BLD-002',
-      sku: buildOffer.sku,
-      order_tier: 'build',
-      trade: 'Plumbing',
-      tradeRoute: '/plumbing',
-      shopName: 'Pacific Pipe Demo (Sample)',
-      buyer_email: 'demo-plumbing@pacificpipe.example',
-      attachmentName: 'sample-plumbing-repipe.csv',
-      subtotal_cents: buildOffer.amountCents,
-      credit_applied_cents: 0,
-      milestone_1_cents: buildOffer.depositCents,
-      amount_paid_cents: buildOffer.amountCents,
-      balance_due_cents: 0,
-      milestone_1_status: 'PAID',
-      milestone_2_status: 'PAID',
-      credit_status: 'NONE',
-      status: 'HANDED_OFF',
-      state: 'HANDED_OFF',
-      is_demo: true,
-      timestamp: nowIso
-    });
-    return sendOk(res, {
-      seeded: [
-        sanitizeOrderForActor(auditDemo, actor),
-        sanitizeOrderForActor(activeBuildDemo, actor),
-        sanitizeOrderForActor(handedOffDemo, actor)
-      ]
-    });
+    const seeded = seedDemoOrdersInStore().map((o) => sanitizeOrderForActor(o, actor));
+    return sendOk(res, { seeded });
   }
 
   const orderId = String(body.orderId || '').trim();

@@ -16,14 +16,16 @@ import {
 import {
   ADMIN_COOKIE_NAME,
   PORTAL_COOKIE_NAME,
+  hasStableSigningSecret,
   isAdminSecretConfigured,
+  isServerlessRuntime,
   issueAdminSessionCookie,
   issuePortalSessionCookie,
   resolveActor,
   safeEqual,
   verifySameOriginMutation
 } from './_lib/auth.js';
-import { isStripeSandboxMode } from './_lib/stripe.js';
+import { getStripeClient, isStripeSandboxMode } from './_lib/stripe.js';
 
 function clearCookie(res, name, req) {
   const headers = req && req.headers ? req.headers : {};
@@ -52,6 +54,17 @@ function verifyPasswordHash(password, storedHash) {
   return safeEqual(derivedHex, expectedHex);
 }
 
+function getServerlessSetupNotice() {
+  if (!isServerlessRuntime()) return '';
+  if (!hasStableSigningSecret()) {
+    return 'Hosting environment secrets are missing. Add ADMIN_SECRET and STRIPE_SECRET_KEY in your Vercel Project Settings -> Environment Variables and redeploy.';
+  }
+  if (!isAdminSecretConfigured()) {
+    return 'ADMIN_SECRET is not set in Vercel Environment Variables. Configure ADMIN_SECRET in Project Settings -> Environment Variables for consistent multi-function admin sign-in.';
+  }
+  return '';
+}
+
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     const actor = resolveActor(req);
@@ -61,7 +74,10 @@ export default async function handler(req, res) {
       authMethod: actor.authMethod,
       adminSecretConfigured: isAdminSecretConfigured(),
       adminClaimed: Boolean(getAdminClaimHash()),
-      stripeSandboxMode: isStripeSandboxMode()
+      stripeConfigured: Boolean(getStripeClient()),
+      stripeSandboxMode: isStripeSandboxMode(),
+      stableSigningSecret: hasStableSigningSecret(),
+      setupNotice: getServerlessSetupNotice()
     });
   }
 
@@ -101,6 +117,14 @@ export default async function handler(req, res) {
   }
 
   if (action === 'admin_claim') {
+    if (isServerlessRuntime() && !hasStableSigningSecret()) {
+      return sendError(
+        res,
+        503,
+        'ENV_SECRETS_MISSING',
+        'Add ADMIN_SECRET and STRIPE_SECRET_KEY in Vercel Project Settings -> Environment Variables and redeploy before signing in to /admin.'
+      );
+    }
     if (isAdminSecretConfigured()) {
       return sendError(res, 409, 'ADMIN_SECRET_SET', 'ADMIN_SECRET is configured via environment; use Admin Sign-In instead.');
     }
@@ -122,6 +146,14 @@ export default async function handler(req, res) {
   }
 
   if (action === 'admin_login') {
+    if (isServerlessRuntime() && !hasStableSigningSecret()) {
+      return sendError(
+        res,
+        503,
+        'ENV_SECRETS_MISSING',
+        'Add ADMIN_SECRET and STRIPE_SECRET_KEY in Vercel Project Settings -> Environment Variables and redeploy before signing in to /admin.'
+      );
+    }
     const supplied = String(body.secret ?? body.password ?? '').trim();
     if (!supplied) {
       return sendError(res, 400, 'MISSING_CREDENTIALS', 'Enter the admin password or token.');

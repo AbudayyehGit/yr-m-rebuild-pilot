@@ -29,6 +29,18 @@ export function isAdminSecretConfigured() {
   return getAdminSecret().length > 0;
 }
 
+export function hasStableSigningSecret() {
+  return Boolean(
+    (process.env.SESSION_SECRET && String(process.env.SESSION_SECRET).trim())
+    || (process.env.ADMIN_SECRET && String(process.env.ADMIN_SECRET).trim())
+    || (process.env.STRIPE_SECRET_KEY && String(process.env.STRIPE_SECRET_KEY).trim())
+  );
+}
+
+export function isServerlessRuntime() {
+  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+}
+
 export function safeEqual(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
   const hashA = crypto.createHash('sha256').update(a).digest();

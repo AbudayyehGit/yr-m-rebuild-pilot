@@ -13,25 +13,29 @@ import {
   upsertUserIdentity
 } from './_lib/store.js';
 
-async function syncOrderFromStripeSession(sessionId, existingOrder) {
-  if (!sessionId.startsWith('cs_')) return existingOrder;
-  const stripe = getStripeClient();
-  if (!stripe) return existingOrder;
-  if (
-    existingOrder
-    && existingOrder.milestone_1_status === 'PAID'
-    && (existingOrder.milestone_2_status === 'PAID' || existingOrder.milestone_2_status === 'NONE')
-  ) {
-    return existingOrder;
-  }
-
-  let session;
-  try {
-    session = await stripe.checkout.sessions.retrieve(sessionId, {
-      expand: ['payment_intent']
-    });
-  } catch (_err) {
-    return existingOrder;
+export async function syncOrderFromStripeSession(sessionOrId, existingOrder) {
+  let session = null;
+  if (sessionOrId && typeof sessionOrId === 'object' && sessionOrId.id) {
+    session = sessionOrId;
+  } else {
+    const sessionId = String(sessionOrId || '').trim();
+    if (!sessionId.startsWith('cs_')) return existingOrder;
+    const stripe = getStripeClient();
+    if (!stripe) return existingOrder;
+    if (
+      existingOrder
+      && existingOrder.milestone_1_status === 'PAID'
+      && (existingOrder.milestone_2_status === 'PAID' || existingOrder.milestone_2_status === 'NONE')
+    ) {
+      return existingOrder;
+    }
+    try {
+      session = await stripe.checkout.sessions.retrieve(sessionId, {
+        expand: ['payment_intent']
+      });
+    } catch (_err) {
+      return existingOrder;
+    }
   }
 
   if (!session || session.payment_status !== 'paid') {

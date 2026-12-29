@@ -548,8 +548,9 @@ function showAdminGate(sessionInfo, noticeMessage = '') {
   const errorEl = document.createElement('p');
   errorEl.className = 'auth-error';
   errorEl.setAttribute('role', 'alert');
-  if (noticeMessage) {
-    errorEl.textContent = noticeMessage;
+  const initialNotice = noticeMessage || (sessionInfo && sessionInfo.setupNotice) || '';
+  if (initialNotice) {
+    errorEl.textContent = initialNotice;
     errorEl.hidden = false;
   } else {
     errorEl.hidden = true;

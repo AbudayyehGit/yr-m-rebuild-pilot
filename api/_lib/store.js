@@ -1,4 +1,4 @@
-import { AUDIT_ITEM } from '../../src/core/core-engine.js';
+import { AUDIT_ITEM, BUILD_OFFERS } from '../../src/core/core-engine.js';
 import { normalizeEmail } from './http.js';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -188,6 +188,81 @@ export function deleteDemoOrders() {
     removed += 1;
   }
   return removed;
+}
+
+export function seedDemoOrdersInStore() {
+  const buildOffer = BUILD_OFFERS[0];
+  const creditCents = AUDIT_ITEM.amountCents;
+  const depositAfterCredit = Math.max(0, buildOffer.depositCents - creditCents);
+  const nowIso = new Date().toISOString();
+  const auditDemo = saveServerOrder({
+    orderId: 'DEMO-AUD-001',
+    sku: AUDIT_ITEM.sku,
+    order_tier: 'audit',
+    trade: 'HVAC',
+    tradeRoute: '/hvac',
+    shopName: 'Valley Air Demo (Sample)',
+    buyer_email: 'demo-hvac@valleyair.example',
+    attachmentName: 'sample-hvac-rate-sheet.csv',
+    subtotal_cents: AUDIT_ITEM.amountCents,
+    credit_applied_cents: 0,
+    milestone_1_cents: AUDIT_ITEM.amountCents,
+    amount_paid_cents: AUDIT_ITEM.amountCents,
+    balance_due_cents: 0,
+    milestone_1_status: 'PAID',
+    milestone_2_status: 'NONE',
+    credit_status: 'ACTIVE',
+    sla_due_at: computeAuditSlaDueAt(),
+    status: 'AUDIT_IN_PROGRESS',
+    state: 'AUDIT_IN_PROGRESS',
+    is_demo: true,
+    timestamp: nowIso
+  });
+  const activeBuildDemo = saveServerOrder({
+    orderId: 'DEMO-BLD-001',
+    sku: buildOffer.sku,
+    order_tier: 'build',
+    trade: 'Electrical',
+    tradeRoute: '/electrical',
+    shopName: 'Apex Panel Demo (Sample)',
+    buyer_email: 'demo-electrical@apexpanel.example',
+    attachmentName: 'sample-electrical-sheet.xlsx',
+    subtotal_cents: buildOffer.amountCents,
+    credit_applied_cents: creditCents,
+    milestone_1_cents: depositAfterCredit,
+    amount_paid_cents: depositAfterCredit,
+    balance_due_cents: buildOffer.balanceCents,
+    milestone_1_status: 'PAID',
+    milestone_2_status: 'UNPAID',
+    credit_status: 'APPLIED',
+    status: 'IN_BUILD',
+    state: 'IN_BUILD',
+    is_demo: true,
+    timestamp: nowIso
+  });
+  const handedOffDemo = saveServerOrder({
+    orderId: 'DEMO-BLD-002',
+    sku: buildOffer.sku,
+    order_tier: 'build',
+    trade: 'Plumbing',
+    tradeRoute: '/plumbing',
+    shopName: 'Pacific Pipe Demo (Sample)',
+    buyer_email: 'demo-plumbing@pacificpipe.example',
+    attachmentName: 'sample-plumbing-repipe.csv',
+    subtotal_cents: buildOffer.amountCents,
+    credit_applied_cents: 0,
+    milestone_1_cents: buildOffer.depositCents,
+    amount_paid_cents: buildOffer.amountCents,
+    balance_due_cents: 0,
+    milestone_1_status: 'PAID',
+    milestone_2_status: 'PAID',
+    credit_status: 'NONE',
+    status: 'HANDED_OFF',
+    state: 'HANDED_OFF',
+    is_demo: true,
+    timestamp: nowIso
+  });
+  return [auditDemo, activeBuildDemo, handedOffDemo];
 }
 
 export function updateOrderIntake(orderId, { attachmentName, intake } = {}) {

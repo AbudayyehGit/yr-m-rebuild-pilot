@@ -863,8 +863,29 @@ test('admin login token, adaptive cookies, and sample queue seed/clear enforce s
     await ordersHandler(queueAfter.req, queueAfter.res);
     assert.equal(queueAfter.res.statusCode, 200);
     assert.deepEqual(queueAfter.getJson().data.orders.map((o) => o.orderId), ['REAL-ORD-100']);
+
+    // Simulate Vercel serverless container missing env secrets
+    resetServerStoreForTests();
+    delete process.env.ADMIN_SECRET;
+    process.env.VERCEL = '1';
+    const vercelGet = createMockReqRes({ method: 'GET', url: '/api/session' });
+    await sessionHandler(vercelGet.req, vercelGet.res);
+    assert.equal(vercelGet.res.statusCode, 200);
+    assert.equal(vercelGet.getJson().data.stableSigningSecret, false);
+    assert.ok(vercelGet.getJson().data.setupNotice.includes('Vercel'));
+
+    const vercelClaim = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      headers: { 'x-requested-with': 'XMLHttpRequest' },
+      body: { action: 'admin_claim', password: 'claim-password-123' }
+    });
+    await sessionHandler(vercelClaim.req, vercelClaim.res);
+    assert.equal(vercelClaim.res.statusCode, 503);
+    assert.equal(vercelClaim.getJson().error.code, 'ENV_SECRETS_MISSING');
   } finally {
     resetServerStoreForTests();
+    delete process.env.VERCEL;
     if (prevAdminSecret !== undefined) process.env.ADMIN_SECRET = prevAdminSecret;
     else delete process.env.ADMIN_SECRET;
   }

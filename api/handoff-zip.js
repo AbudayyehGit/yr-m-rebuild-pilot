@@ -1,7 +1,7 @@
 import { resolveActor } from './_lib/auth.js';
 import { getQueryParams, sendError } from './_lib/http.js';
 import { buildHandoffZipBuffer } from './_lib/handoff-zip-builder.js';
-import { getServerOrder } from './_lib/store.js';
+import { getServerOrder, seedDemoOrdersInStore } from './_lib/store.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -19,7 +19,11 @@ export default async function handler(req, res) {
     return sendError(res, 400, 'MISSING_ORDER_ID', 'Query parameter orderId is required');
   }
 
-  const order = getServerOrder(orderId);
+  let order = getServerOrder(orderId);
+  if (!order && actor.isAdmin && orderId.startsWith('DEMO-')) {
+    seedDemoOrdersInStore();
+    order = getServerOrder(orderId);
+  }
   if (!order) {
     return sendError(res, 404, 'ORDER_NOT_FOUND', 'Order not found');
   }
