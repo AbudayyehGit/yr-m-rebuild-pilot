@@ -342,6 +342,14 @@ export function computeQuoteWorkbench(state = {}) {
     overrideSummaryParts.push('Notes Saved');
   }
 
+  const diagExpr = scope !== 'Diagnostic' && state.waiveDiagnostic
+    ? '$0.00 waived'
+    : fmtUSDCents(diagnosticFeeCents);
+  const taxBaseTag = taxMode === 'exempt'
+    ? '$0.00 exempt'
+    : `${fmtUSDCents(taxableCents)} ${taxMode === 'lump-sum' ? 'cost base' : 'parts base'}`;
+  const formulaLine = `${fmtUSDCents(partsSellCents)} parts + ${fmtUSDCents(laborSellCents)} labor + ${diagExpr} diag + ${fmtUSDCents(permitCents)} permit + ${fmtUSDCents(taxCents)} tax (${taxBaseTag}) = ${fmtUSDCents(totalCents)}`;
+
   return {
     toolKey: 'quote',
     trade,
@@ -352,6 +360,15 @@ export function computeQuoteWorkbench(state = {}) {
     statusText: grossMarginPct >= 42 ? 'HEALTHY MARGIN' : 'REVIEW MARKUP',
     statusTone: grossMarginPct >= 42 ? 'verified' : 'warn',
     totalCents,
+    partsSellCents,
+    rawPartsCostCents,
+    laborSellCents,
+    diagnosticFeeCents,
+    permitCents,
+    taxableCents,
+    taxCents,
+    taxMode,
+    formulaLine,
     rows: [
       { label: `Parts & Spec (${specSummary})`, value: fmtUSDCents(partsSellCents) },
       { label: `Labor (${laborHours.toFixed(1)}h · $0 Tax)`, value: fmtUSDCents(laborSellCents) },
@@ -541,4 +558,31 @@ export function saveWorkbenchSnapshot(entry) {
     // Ignore storage restrictions
   }
   return { record, list: next };
+}
+
+function escapeCsvCell(raw) {
+  const str = String(raw ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+export function exportSnapshotsAsJson(list = loadWorkbenchSnapshots()) {
+  const safeList = Array.isArray(list) ? list : [];
+  return JSON.stringify(safeList, null, 2);
+}
+
+export function exportSnapshotsAsCsv(list = loadWorkbenchSnapshots()) {
+  const safeList = Array.isArray(list) ? list : [];
+  const header = ['id', 'timestamp', 'tool', 'summary', 'value'].join(',');
+  const lines = safeList.map((entry) => [
+    escapeCsvCell(entry?.id),
+    escapeCsvCell(entry?.timestamp),
+    escapeCsvCell(entry?.tool),
+    escapeCsvCell(entry?.summary),
+    escapeCsvCell(entry?.value)
+  ].join(','));
+  return [header, ...lines].join('\n');
 }

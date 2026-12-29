@@ -17,7 +17,9 @@ import {
   computeDispatchWorkbench,
   computeJobCostingWorkbench,
   loadWorkbenchSnapshots,
-  saveWorkbenchSnapshot
+  saveWorkbenchSnapshot,
+  exportSnapshotsAsJson,
+  exportSnapshotsAsCsv
 } from '../engines/workbench-engines.js';
 import {
   createKbd,
@@ -278,6 +280,11 @@ export function mountShopWorkbench({
   const kpiRowsHost = document.createElement('div');
   kpiRowsHost.className = 'yr-workbench-rows';
 
+  const kpiFormulaNote = document.createElement('p');
+  kpiFormulaNote.id = 'yrWorkbenchFormulaLine';
+  kpiFormulaNote.className = 'yr-workbench-formula yr-tabular-nums';
+  kpiFormulaNote.hidden = true;
+
   const railActionsRow = document.createElement('div');
   railActionsRow.className = 'yr-workbench-rail-actions';
 
@@ -311,9 +318,55 @@ export function mountShopWorkbench({
   snapTitle.textContent = 'Recent Saved Snapshots';
   const snapList = document.createElement('ul');
   snapList.className = 'yr-snapshot-list';
-  snapListWrap.append(snapTitle, snapList);
 
-  kpiCard.append(kpiHead, kpiValue, kpiMarginBadge, kpiRowsHost, railActionsRow, commitNote, snapListWrap);
+  const snapExportRow = document.createElement('div');
+  snapExportRow.className = 'yr-snapshot-actions';
+
+  const triggerDownload = (filename, content, mimeType) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const exportJsonBtn = document.createElement('button');
+  exportJsonBtn.type = 'button';
+  exportJsonBtn.id = 'yrExportSnapshotsJson';
+  exportJsonBtn.className = 'yr-snapshot-export-btn';
+  exportJsonBtn.setAttribute('data-btn', 'nav');
+  exportJsonBtn.textContent = 'Export JSON';
+  exportJsonBtn.addEventListener('click', () => {
+    triggerDownload('youradius-snapshots.json', exportSnapshotsAsJson(snapshots), 'application/json;charset=utf-8');
+    commitStatusText = `Exported ${snapshots.length} snapshot${snapshots.length === 1 ? '' : 's'} (JSON)`;
+    commitNote.textContent = commitStatusText;
+  });
+
+  const exportCsvBtn = document.createElement('button');
+  exportCsvBtn.type = 'button';
+  exportCsvBtn.id = 'yrExportSnapshotsCsv';
+  exportCsvBtn.className = 'yr-snapshot-export-btn';
+  exportCsvBtn.setAttribute('data-btn', 'nav');
+  exportCsvBtn.textContent = 'Export CSV';
+  exportCsvBtn.addEventListener('click', () => {
+    triggerDownload('youradius-snapshots.csv', exportSnapshotsAsCsv(snapshots), 'text/csv;charset=utf-8');
+    commitStatusText = `Exported ${snapshots.length} snapshot${snapshots.length === 1 ? '' : 's'} (CSV)`;
+    commitNote.textContent = commitStatusText;
+  });
+
+  snapExportRow.append(exportJsonBtn, exportCsvBtn);
+
+  const snapStorageNote = document.createElement('p');
+  snapStorageNote.className = 'yr-snapshot-note';
+  snapStorageNote.textContent = 'Browser-only localStorage (yr_workbench_snapshots_v1 · max 12). Does not auto-sync to Client Portal.';
+
+  snapListWrap.append(snapTitle, snapList, snapExportRow, snapStorageNote);
+
+  kpiCard.append(kpiHead, kpiValue, kpiMarginBadge, kpiRowsHost, kpiFormulaNote, railActionsRow, commitNote, snapListWrap);
   rail.appendChild(kpiCard);
 
   layout.append(controlsHost, rail);
@@ -419,6 +472,14 @@ export function mountShopWorkbench({
       return row;
     });
     kpiRowsHost.replaceChildren(...rowNodes);
+
+    if (res.formulaLine) {
+      kpiFormulaNote.hidden = false;
+      kpiFormulaNote.textContent = `Reconcile: ${res.formulaLine}`;
+    } else {
+      kpiFormulaNote.hidden = true;
+      kpiFormulaNote.textContent = '';
+    }
 
     railCommitText.textContent = activeTabMeta.cta;
     railLoopText.textContent = activeTabMeta.loopCta;

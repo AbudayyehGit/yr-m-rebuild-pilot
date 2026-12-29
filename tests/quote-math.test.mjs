@@ -1,5 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { divRoundHalfUp, computeTaxCents, computeBuildBundleSummary } from "../src/core/core-engine.js";
+import {
+  createInitialQuoteState,
+  computeQuoteWorkbench,
+  exportSnapshotsAsJson,
+  exportSnapshotsAsCsv
+} from "../src/engines/workbench-engines.js";
 
 /**
  * Reference integer-cent ROUND_HALF_UP helper (rounds away from zero on exact half-steps).
@@ -97,4 +104,101 @@ test("TC-04: zero and empty inputs stay safe with no NaN/Infinity", () => {
     taxCents: 0,
     totalCents: 0
   });
+});
+
+test("TC-05: Reg 1521 parts-only vs lump-sum vs 0% exempt reconcile formulaLine exactly", () => {
+  const base = {
+    ...createInitialQuoteState("HVAC"),
+    scope: "Repair",
+    laborHours: 2.5,
+    materialDollars: 640,
+    partsMarkupPct: 35,
+    taxPct: 9.5,
+    permitFee: true,
+    waiveDiagnostic: true
+  };
+
+  const partsOnly = computeQuoteWorkbench({ ...base, taxMode: "parts-only" });
+  const lumpSum = computeQuoteWorkbench({ ...base, taxMode: "lump-sum" });
+  const exempt = computeQuoteWorkbench({ ...base, taxMode: "exempt" });
+
+  assert.equal(partsOnly.taxableCents, partsOnly.partsSellCents);
+  assert.equal(lumpSum.taxableCents, lumpSum.rawPartsCostCents);
+  assert.ok(lumpSum.taxCents < partsOnly.taxCents, "lump-sum taxes cost base, lower than retail parts sell");
+  assert.equal(exempt.taxableCents, 0);
+  assert.equal(exempt.taxCents, 0);
+
+  for (const res of [partsOnly, lumpSum, exempt]) {
+    assert.equal(
+      res.partsSellCents + res.laborSellCents + res.diagnosticFeeCents + res.permitCents + res.taxCents,
+      res.totalCents
+    );
+    assert.ok(res.formulaLine.includes(res.headlineValue));
+  }
+});
+
+test("TC-06: waived diagnostic zeros fee on Repair/Replace but stays included on Diagnostic scope", () => {
+  const repairWaived = computeQuoteWorkbench({
+    ...createInitialQuoteState("Plumbing"),
+    scope: "Repair",
+    waiveDiagnostic: true
+  });
+  const repairCharged = computeQuoteWorkbench({
+    ...createInitialQuoteState("Plumbing"),
+    scope: "Repair",
+    waiveDiagnostic: false
+  });
+  const diagScope = computeQuoteWorkbench({
+    ...createInitialQuoteState("Plumbing"),
+    scope: "Diagnostic",
+    waiveDiagnostic: true
+  });
+
+  assert.equal(repairWaived.diagnosticFeeCents, 0);
+  assert.ok(repairWaived.formulaLine.includes("$0.00 waived"));
+  assert.ok(repairCharged.diagnosticFeeCents > 0);
+  assert.equal(repairCharged.totalCents - repairWaived.totalCents, repairCharged.diagnosticFeeCents);
+  assert.equal(diagScope.diagnosticFeeCents, repairCharged.diagnosticFeeCents);
+});
+
+test("TC-07: ROUND_HALF_UP tax ties and Founder 2-tool example match exact integer cents", () => {
+  assert.equal(divRoundHalfUp(1, 2), 1);
+  assert.equal(divRoundHalfUp(-1, 2), -1);
+  assert.equal(computeTaxCents(105, 950), 10); // 105 * 0.095 = 9.975 -> 10
+  assert.equal(computeTaxCents(100, 950), 10); // 100 * 0.095 = 9.5 -> 10 (exact half-cent)
+  assert.equal(computeTaxCents(0, 950), 0);
+
+  const founderExample = computeBuildBundleSummary(
+    [
+      { id: "flagship", sku: "YR-TOOL-01", quantity: 1, amountCents: 19900 },
+      { id: "trade", sku: "YR-TOOL-02", quantity: 1, amountCents: 14900 }
+    ],
+    { applyFounderCredit: true }
+  );
+  assert.equal(founderExample.rawGrandTotalCents, 34800);
+  assert.equal(founderExample.multiToolDiscountCents, 1740);
+  assert.equal(founderExample.auditCreditCents, 4900);
+  assert.equal(founderExample.grandTotalCents, 28160);
+});
+
+test("TC-08: snapshot JSON/CSV export helpers escape quotes, commas, and formulas safely", () => {
+  const sample = [
+    {
+      id: "SNAP-1",
+      timestamp: "2026-12-29T12:00:00.000Z",
+      tool: "quote",
+      summary: '=SUM(A1), "HVAC" Repair',
+      value: "$1,489.73"
+    }
+  ];
+  const parsed = JSON.parse(exportSnapshotsAsJson(sample));
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].id, "SNAP-1");
+
+  const csv = exportSnapshotsAsCsv(sample);
+  const lines = csv.split("\n");
+  assert.equal(lines[0], "id,timestamp,tool,summary,value");
+  assert.ok(lines[1].includes(`"'=SUM(A1), ""HVAC"" Repair"`));
+  assert.ok(lines[1].includes(`"$1,489.73"`));
+  assert.equal(exportSnapshotsAsCsv([]), "id,timestamp,tool,summary,value");
 });
