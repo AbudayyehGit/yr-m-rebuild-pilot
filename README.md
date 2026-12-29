@@ -13,17 +13,17 @@ Trade quoting, dispatch, and shop-ops browser tools for 3–10 truck Los Angeles
 - **Tax & rounding:** `taxBps: 950` (9.50% LA CDTFA Reg 1521 parts-only tax; `$0.00` installation labor tax) using integer-cent `ROUND_HALF_UP` arithmetic (`divRoundHalfUp`, `calculateQuote`) with `Number.isSafeInteger` guards.
 - **Safe DOM & CSP:** External ES modules and stylesheets under `/src/`; `textContent` and explicit DOM node creation (`replaceChildren`, `createElement`, `createElementNS`) only; zero inline `<script>`, zero inline `<style>`, zero `on*` / `style=` attributes, zero `innerHTML`, zero `window.alert` / `window.open`.
 - **UI & palette:** Light-mode only (`#F5F2EB` background, `#1B365D` navy text, `#4A7C59` forest green, `#C2410C` burnt-orange primary CTAs), WCAG 2.2 AA contrast, minimum `48×48px` touch targets, sticky header (`z-index: 80`) visible above the Cart drawer and Build Summary Bar, and local preview-gated `/portal` (`noindex, nofollow`).
-- **Routes & redirects:** `/`, `/catalog`, `/la`, `/hvac`, `/electrical`, `/plumbing` (listed in `public/sitemap.xml`), plus `/portal` (disallowed in `public/robots.txt`), and 301 redirect from `/los-angeles-trade-shops` to `/la`.
+- **Routes & redirects:** `/`, `/catalog`, `/la`, `/hvac`, `/electrical`, `/plumbing`, `/examples` (listed in `public/sitemap.xml`), plus gated `/portal` (disallowed in `public/robots.txt`) and `/admin`, and 301 redirect from `/los-angeles-trade-shops` to `/la`.
 
 ## Project Structure
 ```text
-├── index.html, la/, hvac/, electrical/, plumbing/, catalog/, portal/   # Static HTML routes
+├── index.html, la/, hvac/, electrical/, plumbing/, examples/, catalog/, portal/, admin/
 ├── src/
 │   ├── core/core-engine.js          # Integer-cent quote, tax, PRICING_TIERS & audit credit math
 │   ├── data/catalog-data.js         # 16-tool demand-sorted pricing table (ranks 1–16) & previews
-│   ├── engines/tool-engines.js      # 16 local browser trade calculation engines
-│   ├── modules/                     # catalog-tool-card, cart-ui, auth-gate, dom-helpers
-│   ├── pages/                       # Route controllers (app.js, catalog.js, portal.js)
+│   ├── engines/                     # tool-engines.js (16 calculators) & workbench-engines.js (Quote/Dispatch/Costing)
+│   ├── modules/                     # ergonomic-controls, shop-workbench, catalog-tool-card, cart-ui, auth-gate, dom-helpers
+│   ├── pages/                       # Route controllers (app.js, catalog.js, portal.js, admin.js)
 │   └── styles/                      # tokens.css & primitives.css
 ├── schemas/quote.schema.json        # JSON Schema Draft 2020-12 contract (9900c audit)
 ├── public/
@@ -31,7 +31,7 @@ Trade quoting, dispatch, and shop-ops browser tools for 3–10 truck Los Angeles
 │   ├── assets/tool-previews/        # 16 unique cropped live tool interface previews (PNG)
 │   ├── robots.txt
 │   └── sitemap.xml
-└── tests/core-engine.test.mjs       # Node unit & SSOT tests (9 tests)
+└── tests/core-engine.test.mjs       # Node unit, API & SSOT tests (15 tests)
 ```
 
 ## Scripts

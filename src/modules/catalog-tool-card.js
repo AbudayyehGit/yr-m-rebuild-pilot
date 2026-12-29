@@ -3,6 +3,7 @@
 
 import { fmtUSDCents } from './dom-helpers.js';
 import { parseRawNumber, formatDisplayNumber } from './num-formatter.js';
+import { createSegmentedRadioGroup, createHybridStepper } from './ergonomic-controls.js';
 
 function getNumericAffixMeta(field) {
   const lbl = String(field.label || '');
@@ -25,18 +26,75 @@ function getNumericAffixMeta(field) {
   };
 }
 
+function getNumericPresets(field, meta) {
+  const key = String(field.key || '').toLowerCase();
+  if (key.includes('hour')) {
+    return [
+      { label: '+0.5h', value: 0.5, mode: 'add' },
+      { label: '+1h', value: 1, mode: 'add' },
+      { label: '+2h', value: 2, mode: 'add' }
+    ];
+  }
+  if (key.includes('margin') || key.includes('markup') || key.includes('overhead') || meta.suffix === '%') {
+    return [
+      { label: '+5%', value: 5, mode: 'add' },
+      { label: '+10%', value: 10, mode: 'add' }
+    ];
+  }
+  if (meta.prefix === '$') {
+    const base = parseRawNumber(field.value);
+    if (base >= 500) {
+      return [
+        { label: '+$100', value: 100, mode: 'add' },
+        { label: '+$250', value: 250, mode: 'add' },
+        { label: '+$500', value: 500, mode: 'add' }
+      ];
+    }
+    return [
+      { label: '+$25', value: 25, mode: 'add' },
+      { label: '+$50', value: 50, mode: 'add' },
+      { label: '+$100', value: 100, mode: 'add' }
+    ];
+  }
+  const stepNum = parseRawNumber(field.step) || 1;
+  return [
+    { label: `+${formatDisplayNumber(stepNum, meta.decimals)}`, value: stepNum, mode: 'add' },
+    { label: `+${formatDisplayNumber(stepNum * 2, meta.decimals)}`, value: stepNum * 2, mode: 'add' }
+  ];
+}
+
 function buildFieldControl(field, values, onChange, idPrefix = 'pkg_field') {
-  const wrap = document.createElement('div');
-  wrap.className = 'field-group';
-
   const id = `${idPrefix}_${field.toolId}_${field.key}`;
-  const label = document.createElement('label');
-  label.setAttribute('for', id);
-  label.textContent = field.label;
 
-  let control;
-  if (field.type === 'select') {
-    control = document.createElement('select');
+  if (field.type === 'select' && Array.isArray(field.options)) {
+    if (field.options.length <= 5) {
+      const radioCtrl = createSegmentedRadioGroup({
+        id,
+        label: field.label,
+        options: field.options,
+        value: values[field.key],
+        onChange: (nextVal) => {
+          values[field.key] = nextVal;
+          onChange();
+        }
+      });
+      return {
+        wrap: radioCtrl.element,
+        control: radioCtrl.getButtons()[0] || radioCtrl.groupEl,
+        syncValue: (nextVal) => radioCtrl.setValue(nextVal, false),
+        isSegmented: true,
+        isStepper: false,
+        selectIndex: (idx) => radioCtrl.selectIndex(idx, true)
+      };
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'field-group';
+    const label = document.createElement('label');
+    label.setAttribute('for', id);
+    label.textContent = field.label;
+
+    const control = document.createElement('select');
     control.id = id;
     control.className = 'bench-select';
     field.options.forEach((opt) => {
@@ -51,46 +109,46 @@ function buildFieldControl(field, values, onChange, idPrefix = 'pkg_field') {
       onChange();
     });
     wrap.append(label, control);
-  } else {
-    const meta = getNumericAffixMeta(field);
-    const rawNum = parseRawNumber(values[field.key]);
-    control = document.createElement('input');
-    control.id = id;
-    control.type = 'text';
-    control.inputMode = 'decimal';
-    control.className = 'yr-num-input';
-    control.dataset.decimals = String(meta.decimals);
-    control.dataset.cents = String(Math.round(rawNum * 100));
-    if (field.min !== undefined) control.dataset.min = String(field.min);
-    control.value = formatDisplayNumber(rawNum, meta.decimals);
-    control.addEventListener('input', () => {
-      values[field.key] = control.value;
-      onChange();
-    });
-
-    const affixWrap = document.createElement('div');
-    affixWrap.className = 'yr-input-affix';
-    if (meta.prefix) {
-      affixWrap.classList.add('yr-input-affix--prefix');
-      const pre = document.createElement('span');
-      pre.className = 'yr-input-affix__prefix';
-      pre.setAttribute('aria-hidden', 'true');
-      pre.textContent = meta.prefix;
-      affixWrap.appendChild(pre);
-    }
-    affixWrap.appendChild(control);
-    if (meta.suffix) {
-      affixWrap.classList.add('yr-input-affix--suffix');
-      const suf = document.createElement('span');
-      suf.className = 'yr-input-affix__suffix';
-      suf.setAttribute('aria-hidden', 'true');
-      suf.textContent = meta.suffix;
-      affixWrap.appendChild(suf);
-    }
-    wrap.append(label, affixWrap);
+    return {
+      wrap,
+      control,
+      syncValue: (nextVal) => {
+        control.value = nextVal;
+      },
+      isSegmented: false,
+      isStepper: false
+    };
   }
 
-  return { wrap, control };
+  const meta = getNumericAffixMeta(field);
+  const stepNum = parseRawNumber(field.step) || (meta.decimals === 0 ? 1 : 0.5);
+  const minNum = field.min !== undefined ? Number(field.min) : 0;
+  const stepperCtrl = createHybridStepper({
+    id,
+    label: field.label,
+    value: values[field.key],
+    min: Number.isFinite(minNum) ? minNum : 0,
+    max: 1000000,
+    step: stepNum,
+    decimals: meta.decimals,
+    inputMode: meta.decimals === 0 && Number.isInteger(stepNum) ? 'numeric' : 'decimal',
+    prefix: meta.prefix,
+    suffix: meta.suffix,
+    presets: getNumericPresets(field, meta),
+    onChange: (nextNum) => {
+      values[field.key] = String(nextNum);
+      onChange();
+    }
+  });
+
+  return {
+    wrap: stepperCtrl.element,
+    control: stepperCtrl.input,
+    syncValue: (nextVal) => stepperCtrl.setValue(nextVal, false),
+    isSegmented: false,
+    isStepper: true,
+    stepBy: (delta) => stepperCtrl.stepBy(delta, true)
+  };
 }
 
 function buildWorkOrderText(tool, engine, result) {
@@ -119,7 +177,7 @@ function buildCardHeader({ tool, currentInBuild, onToggleSelect, titleId = null,
   metaLeft.className = 'pkg-meta-left';
 
   const rankBadge = document.createElement('span');
-  rankBadge.className = 'pkg-rank-badge';
+  rankBadge.className = 'pkg-rank-badge yr-tabular-nums';
   rankBadge.textContent = `Rank #${tool.rank}`;
 
   const badgesWrap = document.createElement('div');
@@ -250,13 +308,14 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
   calcTop.append(docLabel, stampEl);
 
   const lcd = document.createElement('div');
-  lcd.className = 'lcd-readout';
+  lcd.className = 'lcd-readout yr-tabular-nums';
   lcd.setAttribute('aria-live', 'polite');
 
   const totalRow = document.createElement('div');
   totalRow.className = 'lcd-row lcd-total pkg-lcd-top-total';
   const totalLabelEl = document.createElement('span');
   const totalValueEl = document.createElement('span');
+  totalValueEl.className = 'yr-tabular-nums';
   totalRow.append(totalLabelEl, totalValueEl);
 
   const rowsHost = document.createElement('div');
@@ -294,8 +353,12 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
 
   let lastResult = null;
   let firstControl = null;
+  const fieldHandles = [];
 
   function renderComputation() {
+    fieldHandles.forEach(({ key, syncValue }) => {
+      syncValue(values[key]);
+    });
     const res = engine.compute(values);
     lastResult = res;
     totalLabelEl.textContent = res.totalLabel;
@@ -310,6 +373,7 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
       const k = document.createElement('span');
       k.textContent = r.label;
       const v = document.createElement('span');
+      v.className = 'yr-tabular-nums';
       v.textContent = r.value;
       row.append(k, v);
       return row;
@@ -329,6 +393,7 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
       },
       idPrefix
     );
+    fieldHandles.push({ key: field.key, ...built });
     inputsGrid.appendChild(built.wrap);
     if (idx === 0) firstControl = built.control;
   });
@@ -361,10 +426,9 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
   return {
     toolBody,
     firstControl,
-    renderComputation,
-    clearCopyNote: () => {
-      copyNote.textContent = '';
-    }
+    firstSegmented: fieldHandles.find((h) => h.isSegmented) || null,
+    firstStepper: fieldHandles.find((h) => h.isStepper) || null,
+    renderComputation
   };
 }
 
@@ -540,6 +604,9 @@ export function createCatalogToolTrialModal({
   return {
     element: dialog,
     setInBuild: applyInBuildVisual,
+    toggleInBuild: () => selectBtn.click(),
+    selectSegmentedIndex: (idx) => (body.firstSegmented ? body.firstSegmented.selectIndex(idx) : false),
+    stepPrimary: (delta) => (body.firstStepper ? body.firstStepper.stepBy(delta) : false),
     focusInitial: () => {
       if (body.firstControl) {
         body.firstControl.focus({ preventScroll: true });

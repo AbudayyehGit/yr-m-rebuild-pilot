@@ -37,6 +37,14 @@ import {
   getCatalogItemBySku
 } from '../src/data/catalog-data.js';
 import { TOOL_ENGINES } from '../src/engines/tool-engines.js';
+import {
+  createInitialQuoteState,
+  createInitialDispatchState,
+  createInitialCostingState,
+  computeQuoteWorkbench,
+  computeDispatchWorkbench,
+  computeJobCostingWorkbench
+} from '../src/engines/workbench-engines.js';
 import JSZip from 'jszip';
 import sessionHandler from '../api/session.js';
 import createCheckoutHandler from '../api/create-checkout-session.js';
@@ -340,7 +348,7 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP/cart invari
     }
     return out;
   };
-  const htmlFiles = ['../index.html', '../la/index.html', '../hvac/index.html', '../electrical/index.html', '../plumbing/index.html', '../catalog/index.html', '../portal/index.html'];
+  const htmlFiles = ['../index.html', '../la/index.html', '../hvac/index.html', '../electrical/index.html', '../plumbing/index.html', '../examples/index.html', '../catalog/index.html', '../portal/index.html'];
   const srcFiles = walk(new URL('../src/', import.meta.url)).filter((u) => u.pathname.endsWith('.js') || u.pathname.endsWith('.css'));
   const allHtml = htmlFiles.map((f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   const allCode = [allHtml, ...srcFiles.map((u) => fs.readFileSync(u, 'utf8'))].join('\n');
@@ -889,4 +897,60 @@ test('admin login token, adaptive cookies, and sample queue seed/clear enforce s
     if (prevAdminSecret !== undefined) process.env.ADMIN_SECRET = prevAdminSecret;
     else delete process.env.ADMIN_SECRET;
   }
+});
+
+test('shop workbench engines preserve integer-cent Reg 1521, dispatch capacity, and job-costing math', () => {
+  const hvacQuote = computeQuoteWorkbench({
+    ...createInitialQuoteState('HVAC'),
+    scope: 'Replace',
+    tonnage: '4T',
+    refrigerant: 'R-454B',
+    laborHours: 6,
+    materialDollars: 1800,
+    afterHours: true,
+    permitFee: true,
+    waiveDiagnostic: true
+  });
+  assert.ok(Number.isSafeInteger(hvacQuote.totalCents) && hvacQuote.totalCents > 0);
+  assert.equal(hvacQuote.specSummary, '4T · R-454B');
+  assert.equal(hvacQuote.toggleBadges.waiveDiagnostic.text, '-$99.00');
+
+  const exemptQuote = computeQuoteWorkbench({
+    ...createInitialQuoteState('Plumbing'),
+    pipeId: '1"',
+    waterHeater: 'Tankless',
+    taxMode: 'exempt'
+  });
+  assert.equal(exemptQuote.specSummary, '1" Pipe · Tankless');
+  assert.ok(exemptQuote.rows.some((r) => r.label.includes('0%') && r.value === '$0.00'));
+
+  const elecQuote = computeQuoteWorkbench({
+    ...createInitialQuoteState('Electrical'),
+    scope: 'Replace',
+    serviceAmps: '200A',
+    circuit: '240V EV'
+  });
+  assert.equal(elecQuote.specSummary, '200A · 240V EV');
+
+  const dispatchNeedPull = computeDispatchWorkbench({
+    ...createInitialDispatchState('HVAC'),
+    durationHours: 4,
+    partsConfirmed: false,
+    twoTechAssist: true
+  });
+  assert.ok(dispatchNeedPull.rows.some((r) => r.label === 'Wrench + Drive + Pull' && r.value.includes('+ 20m')));
+  assert.equal(dispatchNeedPull.toggleBadges.partsConfirmed.text, '+20m Parts Run');
+
+  const costing = computeJobCostingWorkbench({
+    ...createInitialCostingState(),
+    targetMarginPct: 55,
+    actualHours: 4,
+    materialDollars: 1000,
+    burdenedLabor: true,
+    salesCommission: true,
+    warrantyReserve: true
+  });
+  assert.ok(Number.isSafeInteger(costing.recommendedSellCents));
+  assert.ok(Number.isSafeInteger(costing.netProfitCents));
+  assert.ok(costing.recommendedSellCents > 250000);
 });

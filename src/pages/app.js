@@ -1,5 +1,5 @@
 // YouRadius.com — Landing & Trade Hub Route Controller
-// AI_ENABLED = false | Live interactive tools live exclusively on /catalog
+// AI_ENABLED = false | Unified 3-Tool Shop Workbench & Catalog Directory Links
 
 import {
   DEFAULT_TAX_BPS,
@@ -37,38 +37,52 @@ import {
   bindMobileMenuToggle,
   bindCartDrawerShell
 } from '../modules/dom-helpers.js';
+import { readSwitchState, writeSwitchState } from '../modules/ergonomic-controls.js';
+import { mountShopWorkbench } from '../modules/shop-workbench.js';
 import '../modules/num-formatter.js';
 
 const routeConfigs = {
   '/': {
     defaultTrade: 'HVAC',
+    routeLabel: 'Home Overview',
     sampleTitle: 'LA HVAC Sample Proposal — Good',
     samplePartsCents: 148000,
     sampleLaborCents: 108621
   },
   '/la': {
     defaultTrade: 'HVAC',
+    routeLabel: 'Greater LA Reg 1521',
     sampleTitle: 'LA County Reg 1521 Proposal — Good',
     samplePartsCents: 148000,
     sampleLaborCents: 108621
   },
   '/hvac': {
     defaultTrade: 'HVAC',
+    routeLabel: 'HVAC Trade Hub',
     sampleTitle: 'LA HVAC Proposal — Good',
     samplePartsCents: 148000,
     sampleLaborCents: 108621
   },
   '/electrical': {
     defaultTrade: 'Electrical',
+    routeLabel: 'Electrical Trade Hub',
     sampleTitle: 'LA Electrical Proposal — Good',
     samplePartsCents: 192000,
     sampleLaborCents: 169000
   },
   '/plumbing': {
     defaultTrade: 'Plumbing',
+    routeLabel: 'Plumbing Trade Hub',
     sampleTitle: 'LA Plumbing Proposal — Good',
     samplePartsCents: 164000,
     sampleLaborCents: 210151
+  },
+  '/examples': {
+    defaultTrade: 'HVAC',
+    routeLabel: 'Live Trade Examples',
+    sampleTitle: 'LA Multi-Trade Example Proposal — Good',
+    samplePartsCents: 148000,
+    sampleLaborCents: 108621
   }
 };
 
@@ -226,14 +240,24 @@ function downloadSampleSummary() {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function syncApplyCreditBadge(el, active) {
+  if (!el) return;
+  writeSwitchState(el, active);
+  const badgeEl = el.querySelector('.yr-toggle-card__badge');
+  if (badgeEl) {
+    badgeEl.textContent = active ? '-$49.00 tools' : '$0.00';
+    badgeEl.classList.toggle('is-positive', active);
+  }
+}
+
 function renderCartDrawer() {
   const applyCreditEl = document.getElementById('applyCredit');
-  const applyCredit = applyCreditEl ? Boolean(applyCreditEl.checked) : readPortalContext().auditCreditActive;
+  const applyCredit = applyCreditEl ? readSwitchState(applyCreditEl) : readPortalContext().auditCreditActive;
   renderCartDrawerUI(cartState, {
     emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: applyCredit,
     onToggleCredit: (nextChecked) => {
-      if (applyCreditEl) applyCreditEl.checked = nextChecked;
+      syncApplyCreditBadge(applyCreditEl, nextChecked);
       renderCartDrawer();
       updateCheckoutSummary();
     },
@@ -265,7 +289,7 @@ function isValidEmail(email) {
 
 function updateCheckoutSummary(showErrors = false) {
   const applyCreditEl = document.getElementById('applyCredit');
-  const applyCredit = Boolean(applyCreditEl ? applyCreditEl.checked : readPortalContext().auditCreditActive);
+  const applyCredit = Boolean(applyCreditEl ? readSwitchState(applyCreditEl) : readPortalContext().auditCreditActive);
   const totals = computeCheckoutOrderTotals({ items: cartState.items, applyFounderCredit: applyCredit });
   const { bundle } = totals;
 
@@ -401,8 +425,11 @@ function bindListeners() {
 
   const applyCredit = document.getElementById('applyCredit');
   if (applyCredit) {
-    applyCredit.addEventListener('change', () => {
-      savePortalContext({ auditCreditActive: applyCredit.checked });
+    const isSwitch = applyCredit.getAttribute('role') === 'switch';
+    applyCredit.addEventListener(isSwitch ? 'click' : 'change', () => {
+      const nextFlag = isSwitch ? !readSwitchState(applyCredit) : Boolean(applyCredit.checked);
+      syncApplyCreditBadge(applyCredit, nextFlag);
+      savePortalContext({ auditCreditActive: nextFlag });
       renderCartDrawer();
       updateCheckoutSummary();
     });
@@ -441,7 +468,7 @@ function bindListeners() {
         return;
       }
 
-      const applyCreditFlag = Boolean(applyCredit ? applyCredit.checked : readPortalContext().auditCreditActive);
+      const applyCreditFlag = Boolean(applyCredit ? readSwitchState(applyCredit) : readPortalContext().auditCreditActive);
       const totals = computeCheckoutOrderTotals({ items: cartState.items, applyFounderCredit: applyCreditFlag });
       const primaryItem = cartState.items[0];
       const primarySku = primaryItem.sku || AUDIT_ITEM.sku;
@@ -581,16 +608,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     ? normalizedPath
     : (routeConfigs[normalizeRoutePath(attrRoute)] ? normalizeRoutePath(attrRoute) : '/');
 
+  const params = new URLSearchParams(window.location.search);
+  const workbenchHost = document.getElementById('yrWorkbenchHost');
+  if (workbenchHost) {
+    const cfg = getActiveConfig();
+    mountShopWorkbench({
+      hostEl: workbenchHost,
+      defaultTool: params.get('tool') || 'quote',
+      defaultTrade: cfg.defaultTrade,
+      routeLabel: cfg.routeLabel
+    });
+  }
+
   renderFeaturedDirectoryLinks();
   bindListeners();
   const applyCreditEl = document.getElementById('applyCredit');
   if (applyCreditEl) {
-    applyCreditEl.checked = readPortalContext().auditCreditActive;
+    syncApplyCreditBadge(applyCreditEl, readPortalContext().auditCreditActive);
   }
   renderCartDrawer();
   updateCheckoutSummary();
 
-  const params = new URLSearchParams(window.location.search);
   if (params.get('checkout') === 'cancelled') {
     openCheckoutPanel(false);
     setNodeText('checkoutStatus', 'Checkout was cancelled. Your cart items are still saved.');

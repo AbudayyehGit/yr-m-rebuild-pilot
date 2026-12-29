@@ -132,22 +132,37 @@
             <div class="lcd-row"><span>Item Price (Unchanged Quote Math)</span><span id="portalQuoteTotal">$199.00</span></div>
             <div class="lcd-row"><span>Audit Credit (30 Days)</span><span id="portalCreditApplied">-$49.00</span></div>
           </div>
-          <div class="field-group">
-            <label for="portalPackageSelect">Example Purchase Tier</label>
-            <select id="portalPackageSelect" class="portal-select">
-              <option value="audit">Sheet &amp; Quote Audit — $49.00</option>
-              <option value="field">Field &amp; Calc Tool — $129.00</option>
-              <option value="trade">Trade &amp; Compliance Tool — $149.00</option>
-              <option value="flagship" selected>Flagship Tool — $199.00</option>
-            </select>
+          <div class="yr-control-group">
+            <span id="portalPackageLabel" class="yr-control-label">Example Purchase Tier</span>
+            <div id="portalPackageSelect" class="yr-segmented-group yr-segmented-group--4 yr-segmented-grid-2x2" role="radiogroup" aria-labelledby="portalPackageLabel" data-value="flagship">
+              <button type="button" class="yr-radio-pill" role="radio" data-value="audit" aria-checked="false" tabindex="-1">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="yr-pill-check-icon"><path d="M3.2 8.4 6.5 11.7 12.8 4.8" /></svg>
+                <span class="yr-radio-pill-text">Audit · $49</span>
+              </button>
+              <button type="button" class="yr-radio-pill" role="radio" data-value="field" aria-checked="false" tabindex="-1">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="yr-pill-check-icon"><path d="M3.2 8.4 6.5 11.7 12.8 4.8" /></svg>
+                <span class="yr-radio-pill-text">Field · $129</span>
+              </button>
+              <button type="button" class="yr-radio-pill" role="radio" data-value="trade" aria-checked="false" tabindex="-1">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="yr-pill-check-icon"><path d="M3.2 8.4 6.5 11.7 12.8 4.8" /></svg>
+                <span class="yr-radio-pill-text">Trade · $149</span>
+              </button>
+              <button type="button" class="yr-radio-pill is-active" role="radio" data-value="flagship" aria-checked="true" tabindex="0">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="yr-pill-check-icon"><path d="M3.2 8.4 6.5 11.7 12.8 4.8" /></svg>
+                <span class="yr-radio-pill-text">Flagship · $199</span>
+              </button>
+            </div>
           </div>
-          <label class="checkbox-line">
-            <input type="checkbox" id="portalWithin30Days" checked />
-            <span>Apply $49.00 Audit Credit (within 30 days, tool purchases only).</span>
-          </label>
+          <button type="button" id="portalWithin30Days" class="yr-toggle-card is-checked" role="switch" aria-checked="true">
+            <span class="yr-toggle-card__label">Apply $49.00 Audit Credit (within 30 days)</span>
+            <span id="portalWithin30Badge" class="yr-toggle-card__badge yr-tabular-nums">-$49.00 tools</span>
+            <span class="yr-switch-track" aria-hidden="true"><span class="yr-switch-thumb"></span></span>
+          </button>
           <button type="button" id="portalAddPkgBtn" data-btn="cta">Select Tool in Catalog</button>
         </div>
       </section>
+
+      <div id="yrWorkbenchHost"></div>
 
       <section class="panel filter-section">
         <div class="filter-bar">
@@ -288,11 +303,12 @@
     <div id="yrCartItems" class="yr-cart-items"></div>
     <div class="yr-cart-footer">
       <div id="yrCartBundleMeta" class="yr-cart-bundle-meta" hidden></div>
-      <label class="checkbox-line yr-cart-credit-line">
-        <input type="checkbox" id="cartApplyCredit" checked />
-        <span>Apply $49.00 Founder Credit (orders with tools)</span>
-      </label>
-      <div class="cart-row total"><span>Build Total</span><span id="yrCartDrawerSubtotal">$0.00</span></div>
+      <button type="button" id="cartApplyCredit" class="yr-toggle-card yr-cart-credit-line is-checked" role="switch" aria-checked="true">
+        <span class="yr-toggle-card__label">Apply $49.00 Founder Credit</span>
+        <span class="yr-toggle-card__badge yr-tabular-nums">-$49.00 tools</span>
+        <span class="yr-switch-track" aria-hidden="true"><span class="yr-switch-thumb"></span></span>
+      </button>
+      <div class="cart-row total"><span>Build Total</span><span id="yrCartDrawerSubtotal" class="yr-tabular-nums">$0.00</span></div>
       <div class="yr-cart-note">$49.00 Founder Credit applies to orders with tools only. The $49.00 Audit (limit 1 per cart) is credited toward any tool within 30 days. Each tool after the first takes an extra 5% off the entire purchase.</div>
       <div class="cta-row">
         <button type="button" id="cartContinueBtn" data-btn="nav">Continue Shopping</button>

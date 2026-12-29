@@ -9,7 +9,7 @@ import {defineConfig} from 'vite';
 const ROOT_DIR = fs.existsSync(path.resolve(import.meta.dirname, 'api'))
   ? import.meta.dirname
   : process.cwd();
-const CLEAN_ROUTES = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/portal', '/admin']);
+const CLEAN_ROUTES = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/examples', '/portal', '/admin']);
 const REDIRECTS = new Map([['/los-angeles-trade-shops', '/la']]);
 
 const API_ROUTES = new Map([
@@ -94,6 +94,7 @@ export default defineConfig(() => {
             'hvac',
             'electrical',
             'plumbing',
+            'examples',
             'catalog',
             'portal',
             'admin',

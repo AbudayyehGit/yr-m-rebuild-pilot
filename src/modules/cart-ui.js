@@ -10,6 +10,7 @@ import {
 import { getCatalogItemBySku } from '../data/catalog-data.js';
 import { readPortalContext, savePortalContext } from './auth-gate.js';
 import { fmtUSDCents } from './dom-helpers.js';
+import { readSwitchState, writeSwitchState } from './ergonomic-controls.js';
 
 const CART_STORAGE_KEY = 'yr_cart_v1';
 const ORDERS_STORAGE_KEY = 'yr_orders_v1';
@@ -221,13 +222,20 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
   const bundle = computeBuildBundleSummary(cartState.items, { applyFounderCredit: creditChecked });
 
   creditChangeHandler = typeof onToggleCredit === 'function' ? onToggleCredit : null;
-  const creditCheckbox = document.getElementById('cartApplyCredit');
-  if (creditCheckbox) {
-    creditCheckbox.checked = creditChecked;
-    if (creditCheckbox.dataset.bound !== '1') {
-      creditCheckbox.dataset.bound = '1';
-      creditCheckbox.addEventListener('change', () => {
-        const nextChecked = Boolean(creditCheckbox.checked);
+  const creditToggle = document.getElementById('cartApplyCredit');
+  if (creditToggle) {
+    const isSwitch = creditToggle.getAttribute('role') === 'switch';
+    writeSwitchState(creditToggle, creditChecked);
+    const badgeEl = creditToggle.querySelector('.yr-toggle-card__badge');
+    if (badgeEl) {
+      badgeEl.textContent = creditChecked ? '-$49.00 tools' : '$0.00';
+      badgeEl.classList.toggle('is-positive', creditChecked);
+    }
+    if (creditToggle.dataset.bound !== '1') {
+      creditToggle.dataset.bound = '1';
+      creditToggle.addEventListener(isSwitch ? 'click' : 'change', () => {
+        const nextChecked = isSwitch ? !readSwitchState(creditToggle) : Boolean(creditToggle.checked);
+        writeSwitchState(creditToggle, nextChecked);
         savePortalContext({ auditCreditActive: nextChecked });
         if (typeof creditChangeHandler === 'function') {
           creditChangeHandler(nextChecked);

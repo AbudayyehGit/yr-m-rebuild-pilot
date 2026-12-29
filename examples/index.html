@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LA Trade Quote Examples &amp; Workbench — YouRadius.com</title>
+  <meta name="description" content="Sample Los Angeles HVAC, electrical, and plumbing quotes plus interactive Quote Calculator, Dispatch Board, and Job-Costing workbench." />
+  <meta property="og:title" content="LA Trade Quote Examples &amp; Workbench — YouRadius.com" />
+  <meta property="og:description" content="Run live trade quotes, dispatch capacity scheduling, and margin job-costing alongside CDTFA Reg 1521 sample worksheets." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://youradius.com/examples" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#F5F2EB" />
+  <link rel="canonical" href="https://youradius.com/examples" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/primitives.css" />
+</head>
+<body>
+  <header class="yr-site-header">
+    <nav id="yrActionBar" class="yr-nav" aria-label="Primary">
+      <ul class="yr-nav-list">
+        <li><a href="/" class="yr-home-link" data-btn="tab" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V20h13V9.5" /><path d="M9.5 20v-5.5h5V20" /></svg></a></li>
+        <li class="yr-nav-secondary"><a href="/catalog" data-btn="tab">Catalog</a></li>
+        <li class="yr-nav-secondary"><a href="/la" data-btn="tab">LA</a></li>
+        <li class="yr-nav-secondary"><a href="/hvac" data-btn="tab">HVAC</a></li>
+        <li class="yr-nav-secondary"><a href="/electrical" data-btn="tab">Electrical</a></li>
+        <li class="yr-nav-secondary"><a href="/plumbing" data-btn="tab">Plumbing</a></li>
+      </ul>
+      <a href="/" class="yr-nav-logo" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_header.png" alt="YouRadius.com" width="233" height="48" class="yr-nav-logo-img" /></a>
+      <div class="yr-nav-controls">
+        <a href="/portal" class="yr-account-link" data-btn="nav" aria-label="My Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg></a>
+        <button type="button" id="navMenuToggle" class="yr-nav-toggle" data-btn="nav" aria-label="Menu" aria-expanded="false" aria-pressed="false" aria-controls="yrMobileMenu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+        </button>
+        <button type="button" id="cartTriggerBtn" class="yr-cart-trigger" data-btn="cta" aria-label="Cart (0)" aria-expanded="false" aria-controls="yrCartDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M3 4h2.5l2.2 10.5a1 1 0 0 0 1 .8H18.2a1 1 0 0 0 1-.8L21 7H6.2" /></svg>
+          <span id="cartCountBadge" class="yr-cart-badge" hidden>0</span>
+        </button>
+      </div>
+    </nav>
+    <div id="yrMobileMenu" class="yr-mobile-menu" role="navigation" aria-label="More routes" hidden>
+      <a href="/" data-btn="tab">Home</a>
+      <a href="/catalog" data-btn="tab">Catalog</a>
+      <a href="/la" data-btn="tab">LA</a>
+      <a href="/hvac" data-btn="tab">HVAC</a>
+      <a href="/electrical" data-btn="tab">Electrical</a>
+      <a href="/plumbing" data-btn="tab">Plumbing</a>
+      <a href="/portal" data-btn="nav">Account</a>
+    </div>
+  </header>
+
+  <div class="stage-wrapper">
+    <main id="yrCanvas" class="yr-canvas" data-initial-route="/examples">
+      <section class="hero-grid">
+        <div class="hero-navy-card">
+          <div>
+            <div class="sec-tag">LA Shop Examples · Quote, Dispatch &amp; Margin</div>
+            <h1>Interactive quote, dispatch &amp; job-costing examples.</h1>
+            <p>Test real Los Angeles shop workflows across HVAC, plumbing, and electrical—CDTFA Reg 1521 parts-only tax, fleet slot capacity, and true net profit margin.</p>
+          </div>
+          <div class="cta-row">
+            <button type="button" data-btn="cta" data-sku="YR-AUD-049">Start $49.00 Audit</button>
+            <button type="button" data-btn="nav" id="previewPdfBtn">Preview Sample PDF</button>
+          </div>
+          <p class="hero-spec-line">Founder Special: $49.00 credit (tools only) · +5% off entire purchase per extra tool · $49.00 Audit credited in 30 days.</p>
+        </div>
+
+        <aside class="panel hub-catalog-card" aria-label="Open interactive tool catalog">
+          <div>
+            <div class="sec-tag">Full 16-Tool Pricing Menu</div>
+            <h2>Test every trade calculator inside /catalog.</h2>
+            <p>All 16 tools sit on <strong>/catalog</strong> ranked 1–16 by shop demand, with straight flat pricing across three tiers and zero monthly seat fees.</p>
+            <ul class="hub-pack-list">
+              <li><span>Flagship (5 tools)</span><strong>$199.00</strong></li>
+              <li><span>Trade &amp; Compliance (6)</span><strong>$149.00</strong></li>
+              <li><span>Field &amp; Calc (5 tools)</span><strong>$129.00</strong></li>
+              <li><span>Standalone Audit (Limit 1)</span><strong>$49.00</strong></li>
+            </ul>
+          </div>
+          <div class="cta-row">
+            <a href="/catalog" data-btn="cta">Browse All 16 Tools</a>
+            <a href="/portal" data-btn="nav">Client Portal</a>
+          </div>
+        </aside>
+      </section>
+
+      <div id="yrWorkbenchHost"></div>
+
+      <section class="panel hub-directory-section" aria-label="Featured tools in catalog">
+        <div class="filter-bar">
+          <span class="sec-tag">Core Shop Essentials · Ranked 1–16</span>
+          <a href="/catalog" data-btn="nav">Open Full Catalog (16)</a>
+        </div>
+        <div id="featuredCatalogLinks" class="hub-tool-link-grid"></div>
+      </section>
+
+      <section id="sec-cart-panel" class="panel commerce-panel" aria-label="Order checkout" hidden>
+        <div class="commerce-panel-header">
+          <span class="sec-tag">Order Checkout · Local Staging Preview</span>
+          <button type="button" id="closeCheckoutPanelBtn" data-btn="nav">Close</button>
+        </div>
+        <div class="commerce-grid-2">
+          <div id="sec-cart" class="commerce-card invoice-card">
+            <div class="sec-tag">Cart Summary</div>
+            <div class="yr-statement-wrapper">
+              <table class="yr-statement">
+                <tbody>
+                  <tr>
+                    <td class="yr-col-label"><span id="cartItemName">Your cart is empty</span></td>
+                    <td class="yr-col-num"><span class="yr-accounting-cell"><span id="cartSubtotal" class="yr-num-pos">0.00</span></span></td>
+                  </tr>
+                  <tr id="cartMultiDiscountRow" hidden>
+                    <td class="yr-col-label yr-col-label--indent"><span id="cartMultiDiscountLabel">Multi-Tool Discount</span></td>
+                    <td class="yr-col-num"><span class="yr-accounting-cell"><span id="cartMultiDiscount" class="yr-num-pos">0.00</span></span></td>
+                  </tr>
+                  <tr>
+                    <td class="yr-col-label yr-col-label--indent">Founder Special Credit</td>
+                    <td class="yr-col-num"><span class="yr-accounting-cell"><span id="cartCredit" class="yr-num-pos">0.00</span></span></td>
+                  </tr>
+                  <tr class="yr-row-total">
+                    <td class="yr-col-label">Total Due</td>
+                    <td class="yr-col-num"><span class="yr-accounting-cell"><span id="cartTotal" class="yr-num-pos">0.00</span></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="cart-note">Founder Credit ($49.00) applies to orders containing tools only (not audit-only). The $49.00 Audit (limit 1 per cart) is credited toward any tool purchase within 30 days. Each tool after the first takes an additional 5% off the entire purchase.</div>
+          </div>
+          <div class="commerce-card">
+            <div class="sec-tag">Checkout · Single-Page</div>
+            <form class="checkout-form" novalidate>
+              <div class="checkout-row-2">
+                <input type="text" id="checkoutName" name="name" placeholder="Your Name" aria-label="Your Name" required />
+                <input type="email" id="checkoutEmail" name="email" placeholder="Delivery Email" aria-label="Delivery Email" required />
+              </div>
+              <div class="field-group checkout-file-group">
+                <label for="checkoutAttachment">Rate Sheet or Sample Quote (Optional — Upload now or email later)</label>
+                <input type="file" id="checkoutAttachment" name="attachment" accept=".xlsx,.csv,.pdf" />
+              </div>
+              <div class="field-group">
+                <label for="checkoutAuditOrderId">Prior Audit Order ID (Optional — for $49.00 credit on tools within 30 days)</label>
+                <input type="text" id="checkoutAuditOrderId" name="auditOrderId" placeholder="YR-..." autocomplete="off" />
+              </div>
+              <button type="button" id="applyCredit" class="yr-toggle-card is-checked" role="switch" aria-checked="true">
+                <span class="yr-toggle-card__label">Apply $49.00 Founder Credit (orders with tools)</span>
+                <span class="yr-toggle-card__badge yr-tabular-nums">-$49.00 tools</span>
+                <span class="yr-switch-track" aria-hidden="true"><span class="yr-switch-thumb"></span></span>
+              </button>
+              <button type="submit" id="checkoutSubmitBtn" data-btn="cta" disabled>Continue to $49.00 Audit</button>
+              <p class="checkout-helper">Staging preview — no live charge. Stripe checkout activates once keys are connected.</p>
+              <div id="checkoutStatus" class="yr-inline-note" aria-live="polite"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <p class="yr-footnote">Founder Special: $49.00 credit applies to orders containing tools only (not audit-only). The $49.00 Sheet &amp; Quote Audit (limit 1 per cart) is credited toward any tool purchase within 30 days. Multi-tool discount takes an additional 5% off the entire purchase for each tool after the first (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, etc.). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+
+      <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
+        <div class="footer-cols">
+          <div class="footer-brand">
+            <a href="/" class="footer-logo-link" aria-label="YouRadius.com Home"><img src="/assets/aistudio/YouRadius_Logo_header.png" alt="YouRadius.com" width="233" height="48" class="footer-logo-img" /></a>
+            <p>Browser quoting, dispatch, and shop-ops tools for 3–10 truck Los Angeles trade contractors.</p>
+            <span class="footer-doc-meta">Los Angeles, CA · CDTFA Reg 1521 (9.50%) · Flat Fee</span>
+          </div>
+          <div class="footer-col">
+            <h4>Trade Hubs</h4>
+            <ul>
+              <li><a href="/la" class="footer-link">Los Angeles</a></li>
+              <li><a href="/hvac" class="footer-link">HVAC</a></li>
+              <li><a href="/electrical" class="footer-link">Electrical</a></li>
+              <li><a href="/plumbing" class="footer-link">Plumbing</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Platform</h4>
+            <ul>
+              <li><a href="/catalog" class="footer-link">16-Tool Catalog</a></li>
+              <li><a href="/portal" class="footer-link">Client Portal</a></li>
+              <li><a href="/#sec-cart" class="footer-link">Sheet &amp; Quote Audit</a></li>
+              <li><a href="/" class="footer-link">Home</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Flat Pricing</h4>
+            <ul>
+              <li class="footer-pkg-row"><span>Flagship (5)</span><span class="footer-pkg-price">$199.00</span></li>
+              <li class="footer-pkg-row"><span>Trade &amp; Compliance (6)</span><span class="footer-pkg-price">$149.00</span></li>
+              <li class="footer-pkg-row"><span>Field &amp; Calc (5)</span><span class="footer-pkg-price">$129.00</span></li>
+              <li class="footer-pkg-row"><span>Standalone Audit</span><span class="footer-pkg-price">$49.00</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 YouRadius.com · Built in Los Angeles by Joe, Solutions &amp; QA Developer.</span>
+          <span>Local browser math · Confirm Reg 1521 tax treatment with your CPA.</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
+    <div class="modal-card invoice-sheet">
+      <div class="invoice-letterhead">
+        <div>
+          <div class="sec-tag">Static Sample Estimate · Tax Worksheet</div>
+          <h3 id="pdfTitle">LA Multi-Trade Example Proposal — Good</h3>
+        </div>
+        <span class="shop-stamp is-verified">EST. REG 1521 (9.5%)</span>
+      </div>
+      <div class="invoice-meta-bar">
+        <span>FORM: YR-INV-1521</span>
+        <span>RATE: 9.50% LA PARTS</span>
+        <span>LABOR TAX: $0.00</span>
+      </div>
+      <div class="report-paper-box">
+        <div class="yr-statement-wrapper">
+          <table class="yr-statement">
+            <tbody>
+              <tr>
+                <td class="yr-col-label">Parts &amp; Equipment (Taxable)</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfParts" class="yr-num-pos">1,480.00</span></span></td>
+              </tr>
+              <tr>
+                <td class="yr-col-label">Installation Labor ($0 Tax)</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfLabor" class="yr-num-pos">1,086.21</span></span></td>
+              </tr>
+              <tr class="yr-row-subtotal">
+                <td class="yr-col-label">Subtotal (Parts + Labor)</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfSubtotal" class="yr-num-pos">2,566.21</span></span></td>
+              </tr>
+              <tr>
+                <td class="yr-col-label yr-col-label--indent">LA District Parts Tax (9.50%)</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfTax" class="yr-num-pos">140.60</span></span></td>
+              </tr>
+              <tr class="yr-row-total">
+                <td class="yr-col-label">Total Customer Quote</td>
+                <td class="yr-col-num"><span class="yr-accounting-cell"><span id="pdfTotal" class="yr-num-pos">2,706.81</span></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="invoice-cpa-line">Static sample worksheet — open /catalog to run all 16 live tools. Confirm CDTFA Reg 1521 treatment with your CPA.</p>
+      <div class="yr-action-bar">
+        <button type="button" id="printPdfBtn" data-btn="cta">Print / Save Invoice</button>
+        <button type="button" id="downloadPdfBtn" data-btn="nav">Download Quote (.txt)</button>
+        <button type="button" id="closePdfBtn" data-btn="nav" aria-label="Close invoice preview">Close Preview</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="yrCartBackdrop" class="yr-cart-backdrop" hidden></div>
+  <aside id="yrCartDrawer" class="yr-cart-drawer" role="dialog" aria-modal="true" aria-labelledby="yrCartTitle" hidden>
+    <div class="yr-cart-header">
+      <h2 id="yrCartTitle">Cart</h2>
+      <div class="yr-cart-header-actions">
+        <button type="button" id="cartResetBtn" data-btn="nav">Reset Cart</button>
+        <button type="button" id="cartCloseBtn" data-btn="nav">Close</button>
+      </div>
+    </div>
+    <div id="yrCartItems" class="yr-cart-items"></div>
+    <div class="yr-cart-footer">
+      <div id="yrCartBundleMeta" class="yr-cart-bundle-meta" hidden></div>
+      <button type="button" id="cartApplyCredit" class="yr-toggle-card yr-cart-credit-line is-checked" role="switch" aria-checked="true">
+        <span class="yr-toggle-card__label">Apply $49.00 Founder Credit</span>
+        <span class="yr-toggle-card__badge yr-tabular-nums">-$49.00 tools</span>
+        <span class="yr-switch-track" aria-hidden="true"><span class="yr-switch-thumb"></span></span>
+      </button>
+      <div class="cart-row total"><span>Build Total</span><span id="yrCartDrawerSubtotal">$0.00</span></div>
+      <div class="yr-cart-note">$49.00 Founder Credit applies to orders with tools only. The $49.00 Audit (limit 1 per cart) is credited toward any tool within 30 days. Each tool after the first takes an extra 5% off the entire purchase.</div>
+      <div class="cta-row">
+        <button type="button" id="cartContinueBtn" data-btn="nav">Continue Shopping</button>
+        <button type="button" id="cartCheckoutBtn" data-btn="cta">Go to Checkout</button>
+      </div>
+    </div>
+  </aside>
+  <script type="module" src="/src/pages/app.js"></script>
+</body>
+</html>

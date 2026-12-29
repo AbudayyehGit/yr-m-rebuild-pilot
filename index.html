@@ -85,6 +85,8 @@
         </aside>
       </section>
 
+      <div id="yrWorkbenchHost"></div>
+
       <section class="panel hub-directory-section" aria-label="Featured tools in catalog">
         <div class="filter-bar">
           <span class="sec-tag">Core Shop Essentials · Ranked 1–16</span>
@@ -156,10 +158,11 @@
                 <label for="checkoutAuditOrderId">Prior Audit Order ID (Optional — for $49.00 credit on tools within 30 days)</label>
                 <input type="text" id="checkoutAuditOrderId" name="auditOrderId" placeholder="YR-..." autocomplete="off" />
               </div>
-              <label class="checkbox-line">
-                <input type="checkbox" id="applyCredit" checked />
-                <span>Apply $49.00 Founder Credit (orders with tools).</span>
-              </label>
+              <button type="button" id="applyCredit" class="yr-toggle-card is-checked" role="switch" aria-checked="true">
+                <span class="yr-toggle-card__label">Apply $49.00 Founder Credit (orders with tools)</span>
+                <span class="yr-toggle-card__badge yr-tabular-nums">-$49.00 tools</span>
+                <span class="yr-switch-track" aria-hidden="true"><span class="yr-switch-thumb"></span></span>
+              </button>
               <button type="submit" id="checkoutSubmitBtn" data-btn="cta" disabled>Continue to $49.00 Audit</button>
               <p class="checkout-helper">Staging preview — no live charge. Stripe checkout activates once keys are connected.</p>
               <div id="checkoutStatus" class="yr-inline-note" aria-live="polite"></div>
@@ -276,11 +279,12 @@
     <div id="yrCartItems" class="yr-cart-items"></div>
     <div class="yr-cart-footer">
       <div id="yrCartBundleMeta" class="yr-cart-bundle-meta" hidden></div>
-      <label class="checkbox-line yr-cart-credit-line">
-        <input type="checkbox" id="cartApplyCredit" checked />
-        <span>Apply $49.00 Founder Credit (orders with tools)</span>
-      </label>
-      <div class="cart-row total"><span>Build Total</span><span id="yrCartDrawerSubtotal">$0.00</span></div>
+      <button type="button" id="cartApplyCredit" class="yr-toggle-card yr-cart-credit-line is-checked" role="switch" aria-checked="true">
+        <span class="yr-toggle-card__label">Apply $49.00 Founder Credit</span>
+        <span class="yr-toggle-card__badge yr-tabular-nums">-$49.00 tools</span>
+        <span class="yr-switch-track" aria-hidden="true"><span class="yr-switch-thumb"></span></span>
+      </button>
+      <div class="cart-row total"><span>Build Total</span><span id="yrCartDrawerSubtotal" class="yr-tabular-nums">$0.00</span></div>
       <div class="yr-cart-note">$49.00 Founder Credit applies to orders with tools only. The $49.00 Audit (limit 1 per cart) is credited toward any tool within 30 days. Each tool after the first takes an extra 5% off the entire purchase.</div>
       <div class="cta-row">
         <button type="button" id="cartContinueBtn" data-btn="nav">Continue Shopping</button>

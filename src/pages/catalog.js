@@ -32,6 +32,7 @@ import {
   bindMobileMenuToggle,
   bindCartDrawerShell
 } from '../modules/dom-helpers.js';
+import { createSegmentedRadioGroup, attachToolShortcuts } from '../modules/ergonomic-controls.js';
 import '../modules/num-formatter.js';
 
 let cartState = loadCartState();
@@ -202,18 +203,7 @@ function handleToggleBuild(tool, shouldInclude) {
   renderBuildSummaryBar();
 }
 
-function populateSelect(id, options, selectedValue) {
-  const select = document.getElementById(id);
-  if (!select) return;
-  const nodes = options.map((opt) => {
-    const el = document.createElement('option');
-    el.value = opt.key;
-    el.textContent = opt.label;
-    el.selected = opt.key === selectedValue;
-    return el;
-  });
-  select.replaceChildren(...nodes);
-}
+let sortGroupControl = null;
 
 function hasActiveControls() {
   return activeTier !== 'all' || activeTrade !== 'all' || activeSort !== 'rank';
@@ -261,7 +251,25 @@ function resetCatalogControls() {
 }
 
 function renderSortControl() {
-  populateSelect('catalogSortSelect', CATALOG_SORT_OPTIONS, activeSort);
+  const host = document.getElementById('catalogSortSelect');
+  if (!host) return;
+  if (!sortGroupControl) {
+    sortGroupControl = createSegmentedRadioGroup({
+      id: 'catalogSortSelect',
+      ariaLabel: 'Sort catalog tools',
+      options: CATALOG_SORT_OPTIONS.map((opt) => ({ value: opt.key, label: opt.label })),
+      value: activeSort,
+      onChange: (nextSort) => {
+        activeSort = nextSort;
+        syncToolbarMeta();
+        syncUrlParams();
+        renderCatalogGrid();
+      }
+    });
+    host.replaceWith(sortGroupControl.groupEl);
+  } else {
+    sortGroupControl.setValue(activeSort, false);
+  }
 }
 
 function renderTradeBar() {
@@ -381,16 +389,6 @@ function bindListeners() {
     });
   }
 
-  const sortSelect = document.getElementById('catalogSortSelect');
-  if (sortSelect) {
-    sortSelect.addEventListener('change', () => {
-      activeSort = sortSelect.value;
-      syncToolbarMeta();
-      syncUrlParams();
-      renderCatalogGrid();
-    });
-  }
-
   const resetBtn = document.getElementById('catalogResetFiltersBtn');
   if (resetBtn) {
     resetBtn.addEventListener('click', resetCatalogControls);
@@ -434,12 +432,24 @@ function bindListeners() {
     });
   }
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+  attachToolShortcuts({
+    isActive: () => Boolean(activeTrialToolId && activeTrialModalCtrl),
+    onSelectNumber: (idx) => (activeTrialModalCtrl ? activeTrialModalCtrl.selectSegmentedIndex(idx) : false),
+    onStepPrimary: (delta) => (activeTrialModalCtrl ? activeTrialModalCtrl.stepPrimary(delta) : false),
+    onCommit: () => {
+      if (activeTrialModalCtrl) activeTrialModalCtrl.toggleInBuild();
+    },
+    onCloseHelp: () => {
       if (activeTrialToolId) {
         closeToolTrial({ restoreFocus: true });
-        return;
+        return true;
       }
+      return false;
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !activeTrialToolId) {
       closeCartDrawer();
       closeMobileMenu();
     }

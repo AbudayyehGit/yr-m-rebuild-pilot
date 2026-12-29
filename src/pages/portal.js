@@ -46,9 +46,12 @@ import {
   bindMobileMenuToggle,
   bindCartDrawerShell
 } from '../modules/dom-helpers.js';
+import { readSwitchState, writeSwitchState } from '../modules/ergonomic-controls.js';
+import { mountShopWorkbench } from '../modules/shop-workbench.js';
 import '../modules/num-formatter.js';
 
 const fmtUSD = fmtUSDCents;
+let portalWorkbenchHandle = null;
 
 function buildTierEstimate(tierKey, fallbackId, name) {
   const tier = PRICING_TIERS[tierKey];
@@ -240,8 +243,7 @@ async function syncServerOrders() {
       serverBuildSlotLocked = Boolean(json.data.buildSlotLocked);
       if (json.data.eligibleAudit) {
         portalContext = savePortalContext({ auditCreditActive: true });
-        const toggle = document.getElementById('portalWithin30Days');
-        if (toggle) toggle.checked = true;
+        syncWithin30Switch(true);
         renderContextStrip();
         updateCreditChecker();
       }
@@ -258,8 +260,7 @@ function renderCartDrawer() {
     applyFounderCredit: Boolean(portalContext.auditCreditActive),
     onToggleCredit: (nextChecked) => {
       portalContext = savePortalContext({ auditCreditActive: nextChecked });
-      const toggle = document.getElementById('portalWithin30Days');
-      if (toggle) toggle.checked = nextChecked;
+      syncWithin30Switch(nextChecked);
       renderContextStrip();
       updateCreditChecker();
       renderCartDrawer();
@@ -613,12 +614,55 @@ function renderQuotes() {
   setNodeText('portalQuoteCount', `${visible.length} of ${PORTAL_QUOTES.length}`);
 }
 
+function getSelectedPortalPackageKey() {
+  const pkgEl = document.getElementById('portalPackageSelect');
+  if (!pkgEl) return 'flagship';
+  if (pkgEl.tagName === 'SELECT') return pkgEl.value || 'flagship';
+  const checkedBtn = pkgEl.querySelector('[role="radio"][aria-checked="true"]');
+  return (checkedBtn && checkedBtn.dataset.value) || pkgEl.dataset.value || 'flagship';
+}
+
+function setSelectedPortalPackageKey(nextKey) {
+  const pkgEl = document.getElementById('portalPackageSelect');
+  if (!pkgEl) return;
+  if (pkgEl.tagName === 'SELECT') {
+    pkgEl.value = nextKey;
+    return;
+  }
+  pkgEl.dataset.value = nextKey;
+  pkgEl.querySelectorAll('[role="radio"]').forEach((btn) => {
+    const active = btn.dataset.value === nextKey;
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    btn.tabIndex = active ? 0 : -1;
+    btn.classList.toggle('is-active', active);
+  });
+}
+
+function syncWithin30Switch(checked) {
+  const toggle = document.getElementById('portalWithin30Days');
+  if (!toggle) return;
+  writeSwitchState(toggle, checked);
+  const badgeEl = toggle.querySelector('.yr-toggle-card__badge');
+  if (badgeEl) {
+    const pkgKey = getSelectedPortalPackageKey();
+    const pkg = CREDIT_ESTIMATES[pkgKey] || CREDIT_ESTIMATES.flagship;
+    if (!pkg.eligible) {
+      badgeEl.textContent = 'Tools only';
+      badgeEl.classList.remove('is-positive');
+    } else {
+      badgeEl.textContent = checked ? '-$49.00' : '$0.00';
+      badgeEl.classList.toggle('is-positive', checked);
+    }
+  }
+}
+
 function updateCreditChecker() {
-  const select = document.getElementById('portalPackageSelect');
+  const pkgKey = getSelectedPortalPackageKey();
   const toggle = document.getElementById('portalWithin30Days');
   const addBtn = document.getElementById('portalAddPkgBtn');
-  const pkg = CREDIT_ESTIMATES[select ? select.value : 'flagship'] || CREDIT_ESTIMATES.flagship;
-  const applyCredit = Boolean(toggle && toggle.checked && pkg.eligible);
+  const pkg = CREDIT_ESTIMATES[pkgKey] || CREDIT_ESTIMATES.flagship;
+  const applyCredit = Boolean(toggle && readSwitchState(toggle) && pkg.eligible);
+  syncWithin30Switch(Boolean(toggle && readSwitchState(toggle)));
   const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, DEFAULT_AUDIT_PRICE_CENTS, applyCredit);
 
   setNodeText('portalQuoteTotal', fmtUSD(settlement.quoteTotalCents));
@@ -641,14 +685,16 @@ function updateCreditChecker() {
 function applyPortalContext(nextCtx, persist = false) {
   portalContext = persist ? savePortalContext(nextCtx) : { ...portalContext, ...nextCtx };
   activeFilter = portalContext.trade || 'all';
-  const toggle = document.getElementById('portalWithin30Days');
-  if (toggle) toggle.checked = Boolean(portalContext.auditCreditActive);
+  syncWithin30Switch(Boolean(portalContext.auditCreditActive));
   syncFilterButtons();
   renderContextStrip();
   renderQuotes();
   renderOrdersTable();
   renderReceiptCard();
   updateCreditChecker();
+  if (portalWorkbenchHandle && ['HVAC', 'Electrical', 'Plumbing'].includes(portalContext.trade)) {
+    portalWorkbenchHandle.setTrade(portalContext.trade);
+  }
 }
 
 function bindListeners() {
@@ -679,8 +725,7 @@ function bindListeners() {
   const portalAddPkgBtn = document.getElementById('portalAddPkgBtn');
   if (portalAddPkgBtn) {
     portalAddPkgBtn.addEventListener('click', () => {
-      const select = document.getElementById('portalPackageSelect');
-      const pkg = CREDIT_ESTIMATES[select ? select.value : 'flagship'] || CREDIT_ESTIMATES.flagship;
+      const pkg = CREDIT_ESTIMATES[getSelectedPortalPackageKey()] || CREDIT_ESTIMATES.flagship;
       if (pkg.id === AUDIT_ITEM.id) {
         const item = getCatalogItemBySku(pkg.sku) || AUDIT_ITEM;
         cartState = addItemToCart(cartState, item);
@@ -694,10 +739,40 @@ function bindListeners() {
 
   const pkgSelect = document.getElementById('portalPackageSelect');
   const within30 = document.getElementById('portalWithin30Days');
-  if (pkgSelect) pkgSelect.addEventListener('change', updateCreditChecker);
+  if (pkgSelect) {
+    if (pkgSelect.tagName === 'SELECT') {
+      pkgSelect.addEventListener('change', updateCreditChecker);
+    } else {
+      const radios = Array.from(pkgSelect.querySelectorAll('[role="radio"]'));
+      radios.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          setSelectedPortalPackageKey(btn.dataset.value || 'flagship');
+          updateCreditChecker();
+        });
+        btn.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            const nextBtn = radios[(idx + 1) % radios.length];
+            setSelectedPortalPackageKey(nextBtn.dataset.value || 'flagship');
+            nextBtn.focus({ preventScroll: true });
+            updateCreditChecker();
+          } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const prevBtn = radios[(idx - 1 + radios.length) % radios.length];
+            setSelectedPortalPackageKey(prevBtn.dataset.value || 'flagship');
+            prevBtn.focus({ preventScroll: true });
+            updateCreditChecker();
+          }
+        });
+      });
+    }
+  }
   if (within30) {
-    within30.addEventListener('change', () => {
-      portalContext = savePortalContext({ auditCreditActive: within30.checked });
+    const isSwitch = within30.getAttribute('role') === 'switch';
+    within30.addEventListener(isSwitch ? 'click' : 'change', () => {
+      const nextFlag = isSwitch ? !readSwitchState(within30) : Boolean(within30.checked);
+      syncWithin30Switch(nextFlag);
+      portalContext = savePortalContext({ auditCreditActive: nextFlag });
       renderContextStrip();
       updateCreditChecker();
       renderCartDrawer();
@@ -842,6 +917,20 @@ async function showPortalContent(session) {
     gateHost.replaceChildren();
   }
   setCanvasLockedState(false);
+  const workbenchHost = document.getElementById('yrWorkbenchHost');
+  if (workbenchHost) {
+    const params = new URLSearchParams(window.location.search);
+    if (portalWorkbenchHandle) {
+      portalWorkbenchHandle.destroy();
+      portalWorkbenchHandle = null;
+    }
+    portalWorkbenchHandle = mountShopWorkbench({
+      hostEl: workbenchHost,
+      defaultTool: params.get('tool') || 'quote',
+      defaultTrade: ['HVAC', 'Electrical', 'Plumbing'].includes(portalContext.trade) ? portalContext.trade : 'HVAC',
+      routeLabel: 'Client Portal'
+    });
+  }
   await syncServerOrders();
   renderReceiptCard();
 }

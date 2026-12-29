@@ -157,9 +157,58 @@ for (const htmlFile of htmlFiles) {
   }
 }
 
+// Verify src/ UI invariants (SSOT #C2410C, <kbd> + pointer: coarse hide rule, altKey preventDefault, tabular-nums)
+const srcFiles = files.filter((f) => path.relative(ROOT, f).replace(/\\/g, '/').startsWith('src/'));
+let hasKbdUsageInSrc = false;
+let hasPointerCoarseKbdHide = false;
+let hasTabularNumsCss = false;
+let hasTabularNumsMarkup = false;
+
+for (const srcFile of srcFiles) {
+  const rel = path.relative(ROOT, srcFile).replace(/\\/g, '/');
+  const content = fs.readFileSync(srcFile, 'utf8');
+  if (BANNED_HEX_RE.test(content)) {
+    failures.push(`SSOT violation: banned hex (#EA580C/#F97316) found in ${rel}`);
+  }
+  if (/\.(?:js|mjs|ts)$/.test(rel)) {
+    if (/createElement\(\s*['"]kbd['"]\s*\)|<kbd\b/i.test(content)) {
+      hasKbdUsageInSrc = true;
+    }
+    if (content.includes('yr-tabular-nums') || content.includes('tabular-nums')) {
+      hasTabularNumsMarkup = true;
+    }
+    if (content.includes('altKey')) {
+      // Verify altKey shortcut branches call preventDefault()
+      const altMatchIdx = content.indexOf('if (event.altKey');
+      const altWindow = altMatchIdx !== -1 ? content.slice(altMatchIdx, altMatchIdx + 450) : content;
+      if (!/preventDefault\s*\(/.test(altWindow)) {
+        failures.push(`altKey shortcut handler missing preventDefault() in ${rel}`);
+      }
+    }
+  }
+  if (rel.endsWith('.css')) {
+    if (/pointer:\s*coarse[\s\S]*?kbd[\s\S]*?display:\s*none\s*!important/i.test(content)) {
+      hasPointerCoarseKbdHide = true;
+    }
+    if (/font-variant-numeric:\s*tabular-nums/i.test(content)) {
+      hasTabularNumsCss = true;
+    }
+  }
+}
+
+if (!hasKbdUsageInSrc) {
+  failures.push('src/ missing <kbd> shortcut badge elements');
+}
+if (!hasPointerCoarseKbdHide) {
+  failures.push('src/ CSS missing @media (max-width: 767px), (pointer: coarse) { kbd { display: none !important; } } rule');
+}
+if (!hasTabularNumsCss || !hasTabularNumsMarkup) {
+  failures.push('src/ missing tabular-nums CSS or yr-tabular-nums numeric readout bindings');
+}
+
 if (failures.length > 0) {
   console.error('verify-build FAILED:\n' + failures.map((f) => ` - ${f}`).join('\n'));
   process.exit(1);
 }
 
-console.log(`verify-build PASS: ${files.length} text files scanned, ${seenSkus.size} unique SSOT SKUs, ${requiredApiEndpoints.length} API endpoints, auth gates, zip exclusions, and vercel.json verified.`);
+console.log(`verify-build PASS: ${files.length} text files scanned, ${seenSkus.size} unique SSOT SKUs, ${requiredApiEndpoints.length} API endpoints, src/ tokens/shortcuts/tabular-nums, auth gates, zip exclusions, and vercel.json verified.`);

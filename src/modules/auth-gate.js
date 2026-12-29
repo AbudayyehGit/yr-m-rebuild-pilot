@@ -1,3 +1,5 @@
+import { createSegmentedRadioGroup, createToggleSwitchCard } from './ergonomic-controls.js';
+
 const AUTH_STORAGE_KEY = 'yr_portal_auth_v1';
 const CTX_STORAGE_KEY = 'yr_portal_ctx_v1';
 const SESSION_TTL_MS = 30 * 60 * 1000;
@@ -343,27 +345,25 @@ export function buildAuthGateCard({
   const ctxRow = document.createElement('div');
   ctxRow.className = 'checkout-row-2';
 
-  const tradeGroup = document.createElement('div');
-  tradeGroup.className = 'field-group';
-  const tradeLabel = document.createElement('label');
-  tradeLabel.setAttribute('for', 'authTradeSelect');
-  tradeLabel.textContent = 'Trade';
-  const tradeSelect = document.createElement('select');
-  tradeSelect.id = 'authTradeSelect';
-  tradeSelect.className = 'portal-select';
-  [
-    { value: 'all', label: 'All Trades' },
-    { value: 'HVAC', label: 'HVAC' },
-    { value: 'Electrical', label: 'Electrical' },
-    { value: 'Plumbing', label: 'Plumbing' }
-  ].forEach((opt) => {
-    const el = document.createElement('option');
-    el.value = opt.value;
-    el.textContent = opt.label;
-    if (opt.value === seedCtx.trade) el.selected = true;
-    tradeSelect.appendChild(el);
+  const tradeControl = createSegmentedRadioGroup({
+    id: 'authTradeSelect',
+    label: 'Trade',
+    options: [
+      { value: 'all', label: 'All Trades' },
+      { value: 'HVAC', label: 'HVAC' },
+      { value: 'Electrical', label: 'Electrical' },
+      { value: 'Plumbing', label: 'Plumbing' }
+    ],
+    value: seedCtx.trade,
+    mobileGrid2x2: true,
+    onChange: (nextTrade) => {
+      if (!scopeTouched) {
+        scopeInput.value = DEFAULT_TRADE_SCOPES[nextTrade] || DEFAULT_TRADE_SCOPES.all;
+      }
+      emitContextPreview();
+    }
   });
-  tradeGroup.append(tradeLabel, tradeSelect);
+  const tradeGroup = tradeControl.element;
 
   const scopeGroup = document.createElement('div');
   scopeGroup.className = 'field-group';
@@ -379,15 +379,18 @@ export function buildAuthGateCard({
 
   ctxRow.append(tradeGroup, scopeGroup);
 
-  const creditLabel = document.createElement('label');
-  creditLabel.className = 'checkbox-line';
-  const creditCheck = document.createElement('input');
-  creditCheck.type = 'checkbox';
-  creditCheck.id = 'authCreditCheck';
-  creditCheck.checked = Boolean(seedCtx.auditCreditActive);
-  const creditText = document.createElement('span');
-  creditText.textContent = 'Apply $49 Founder Credit (tool purchases only) in portal preview.';
-  creditLabel.append(creditCheck, creditText);
+  const creditSwitch = createToggleSwitchCard({
+    id: 'authCreditCheck',
+    label: 'Apply $49 Founder Credit (tools only)',
+    badgeText: seedCtx.auditCreditActive ? '-$49.00 preview' : 'Off',
+    badgeTone: seedCtx.auditCreditActive ? 'positive' : 'neutral',
+    checked: Boolean(seedCtx.auditCreditActive),
+    onChange: (flag) => {
+      creditSwitch.setBadge(flag ? '-$49.00 preview' : 'Off', flag ? 'positive' : 'neutral');
+      emitContextPreview();
+    }
+  });
+  const creditLabel = creditSwitch.element;
 
   const tabRow = document.createElement('div');
   tabRow.className = 'auth-gate-tabs';
@@ -514,10 +517,11 @@ export function buildAuthGateCard({
 
   function emitContextPreview() {
     if (typeof onContextChange === 'function') {
+      const activeTrade = tradeControl.getValue();
       onContextChange({
-        trade: tradeSelect.value,
-        quoteScope: scopeInput.value.trim() || DEFAULT_TRADE_SCOPES[tradeSelect.value] || DEFAULT_TRADE_SCOPES.all,
-        auditCreditActive: creditCheck.checked
+        trade: activeTrade,
+        quoteScope: scopeInput.value.trim() || DEFAULT_TRADE_SCOPES[activeTrade] || DEFAULT_TRADE_SCOPES.all,
+        auditCreditActive: creditSwitch.isChecked()
       });
     }
   }
@@ -557,19 +561,10 @@ export function buildAuthGateCard({
   refreshDemoTotp();
   timerId = window.setInterval(refreshDemoTotp, 1000);
 
-  tradeSelect.addEventListener('change', () => {
-    if (!scopeTouched) {
-      scopeInput.value = DEFAULT_TRADE_SCOPES[tradeSelect.value] || DEFAULT_TRADE_SCOPES.all;
-    }
-    emitContextPreview();
-  });
-
   scopeInput.addEventListener('input', () => {
     scopeTouched = true;
     emitContextPreview();
   });
-
-  creditCheck.addEventListener('change', emitContextPreview);
 
   totpTab.addEventListener('click', () => setMethod('totp'));
   passkeyTab.addEventListener('click', () => setMethod('passkey'));
@@ -620,7 +615,8 @@ export function buildAuthGateCard({
 
     showError('');
     submitBtn.disabled = true;
-    const serverAuth = await syncPortalServerLogin(email, tradeSelect.value);
+    const selectedTrade = tradeControl.getValue();
+    const serverAuth = await syncPortalServerLogin(email, selectedTrade);
     submitBtn.disabled = false;
     if (!serverAuth.ok) {
       showError(serverAuth.error);
@@ -628,9 +624,9 @@ export function buildAuthGateCard({
     }
 
     const session = unlockPortalSession(email, activeMethod, {
-      trade: tradeSelect.value,
-      quoteScope: scopeInput.value.trim() || DEFAULT_TRADE_SCOPES[tradeSelect.value] || DEFAULT_TRADE_SCOPES.all,
-      auditCreditActive: creditCheck.checked
+      trade: selectedTrade,
+      quoteScope: scopeInput.value.trim() || DEFAULT_TRADE_SCOPES[selectedTrade] || DEFAULT_TRADE_SCOPES.all,
+      auditCreditActive: creditSwitch.isChecked()
     });
     cleanup();
     if (typeof onAuthenticated === 'function') onAuthenticated(session);

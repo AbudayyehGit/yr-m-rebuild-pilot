@@ -22,12 +22,14 @@ import {
   bindMobileMenuToggle,
   bindCartDrawerShell
 } from '../modules/dom-helpers.js';
+import { mountShopWorkbench } from '../modules/shop-workbench.js';
 
 let cartState = loadCartState();
 let serverQueueOrders = [];
 let serverQueueMeta = { buildSlotLocked: false, counts: { total: 0, paid: 0, review: 0 } };
 let currentSessionInfo = { stripeSandboxMode: false };
 const inFlightOrderIds = new Set();
+let adminWorkbenchHandle = null;
 
 function navigateBackFromAdmin() {
   try {
@@ -80,6 +82,12 @@ function resetAdminWorkspaceDom() {
     demoStripeLink.hidden = true;
   }
   if (demoZipBtn) demoZipBtn.hidden = true;
+  if (adminWorkbenchHandle) {
+    adminWorkbenchHandle.destroy();
+    adminWorkbenchHandle = null;
+  }
+  const workbenchHost = document.getElementById('yrWorkbenchHost');
+  if (workbenchHost) workbenchHost.replaceChildren();
 }
 
 function syncSandboxModeUi(sessionInfo = currentSessionInfo) {
@@ -486,6 +494,21 @@ async function showAdminContent() {
     canvas.hidden = false;
     canvas.classList.remove('is-locked');
     canvas.removeAttribute('aria-hidden');
+  }
+  const workbenchHost = document.getElementById('yrWorkbenchHost');
+  if (workbenchHost) {
+    const params = new URLSearchParams(window.location.search);
+    const isPm = params.get('view') === 'pm';
+    if (adminWorkbenchHandle) {
+      adminWorkbenchHandle.destroy();
+      adminWorkbenchHandle = null;
+    }
+    adminWorkbenchHandle = mountShopWorkbench({
+      hostEl: workbenchHost,
+      defaultTool: params.get('tool') || (isPm ? 'dispatch' : 'quote'),
+      defaultTrade: 'HVAC',
+      routeLabel: isPm ? 'Admin PM Queue (?view=pm)' : 'Admin Operations'
+    });
   }
   syncSandboxModeUi();
   return true;

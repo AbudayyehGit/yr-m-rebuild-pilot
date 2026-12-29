@@ -54,11 +54,10 @@
   --border-strong: #6A7D80;
   --border-bevel-bottom: #5E6E70;
 
-  /* Slate Neutral Scale */
+  /* Slate Neutral Scale & Accent Tokens */
   --slate-700: #334155;
-  --slate-50: #F8FAFC;
 
-  /* Forest Green & Safety Rust Accents (#C2410C SSOT) */
+  /* Forest Green & Warm Soft Accents */
   --green-forest: #4A7C59;
   --green-forest-dark: #355C41;
   --green-soft: #E3F0E7;
