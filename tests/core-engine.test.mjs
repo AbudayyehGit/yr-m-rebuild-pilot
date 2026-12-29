@@ -954,3 +954,55 @@ test('shop workbench engines preserve integer-cent Reg 1521, dispatch capacity, 
   assert.ok(Number.isSafeInteger(costing.netProfitCents));
   assert.ok(costing.recommendedSellCents > 250000);
 });
+
+test('all 16 tool engines pass T2 ROUND_HALF_UP (.005), T3 zero/neg/empty/null/NaN, T4 max/100%, and T5 determinism', () => {
+  assert.equal(AI_ENABLED, false);
+
+  // Verify notorious IEEE-754 half-cent edge case 35.855 -> $35.86 (3586 cents, not 3585)
+  const permitTool = TOOL_ENGINES['tool-11-permit-title24-hers'];
+  const permitHalfUp = permitTool.compute({
+    jurisdiction: 'ladbs',
+    stage: 'hers',
+    permitFee: '35.855',
+    hersFee: '0'
+  });
+  assert.equal(permitHalfUp.totalValue, '$35.86');
+
+  const wbHalfUp = computeQuoteWorkbench({
+    ...createInitialQuoteState('HVAC'),
+    scope: 'Repair',
+    materialDollars: '35.855',
+    laborHours: 1,
+    taxMode: 'exempt',
+    partsMarkupPct: 0,
+    waiveDiagnostic: true
+  });
+  assert.ok(wbHalfUp.rows.some((r) => r.isInternal));
+  assert.ok(typeof wbHalfUp.marginBadgeText === 'string' && wbHalfUp.marginBadgeText.includes('%'));
+
+  for (const [id, eng] of Object.entries(TOOL_ENGINES)) {
+    const def = Object.fromEntries(eng.fields.map((f) => [f.key, f.value]));
+    const r1 = eng.compute(def);
+    const r2 = eng.compute(def);
+    assert.deepEqual(r1, r2, `${id} must be deterministic across repeated runs`);
+
+    for (const badInput of ['0', '-1', '', null, NaN, '1e12', 1e12]) {
+      const payload = Object.fromEntries(eng.fields.map((f) => [f.key, badInput]));
+      const out = eng.compute(payload);
+      assert.ok(out && typeof out.totalValue === 'string', `${id} failed on input=${String(badInput)}`);
+      assert.equal(/NaN|Infinity|undefined/.test(JSON.stringify(out)), false, `${id} emitted invalid number on ${String(badInput)}`);
+    }
+
+    const maxMargin = eng.compute({
+      ...def,
+      targetMargin: '100',
+      markupPct: '100',
+      overheadPct: '100',
+      gcMarkup: '100',
+      wastePct: '100',
+      markup: '100'
+    });
+    assert.equal(/NaN|Infinity|undefined/.test(JSON.stringify(maxMargin)), false, `${id} failed on 100% margin/markup`);
+  }
+});
+

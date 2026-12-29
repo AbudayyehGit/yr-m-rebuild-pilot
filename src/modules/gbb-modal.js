@@ -1,8 +1,8 @@
 // YouRadius.com — Good / Better / Best Homeowner Presentation Modal
 // AI_ENABLED = false | Strict Same-Origin CSP (zero innerHTML / zero inline styles)
 
+import { divRoundHalfUp } from '../core/core-engine.js';
 import { fmtUSDCents } from '../modules/dom-helpers.js';
-import { createKbd } from '../modules/ergonomic-controls.js';
 
 export function openGbbModal({ toolKey, state, result, onSelectTier }) {
   const existing = document.getElementById('yrGbbModalBackdrop');
@@ -49,7 +49,7 @@ export function openGbbModal({ toolKey, state, result, onSelectTier }) {
     {
       key: 'good',
       badge: 'Standard Repair / Base',
-      priceCents: Math.round(baseCents * 0.82),
+      priceCents: divRoundHalfUp(baseCents * 8200, 10000),
       summary: toolKey === 'quote' ? 'Core component repair / standard manufacturer warranty' : toolKey === 'dispatch' ? 'Scheduled Standard Arrival Window' : 'Standard Scope & Labor Estimate'
     },
     {
@@ -62,7 +62,7 @@ export function openGbbModal({ toolKey, state, result, onSelectTier }) {
     {
       key: 'best',
       badge: 'Ultimate Protection + Extension',
-      priceCents: Math.round(baseCents * 1.35),
+      priceCents: divRoundHalfUp(baseCents * 13500, 10000),
       summary: toolKey === 'quote' ? 'Complete System + Surge Protection + 10-Year Labor Warranty' : toolKey === 'dispatch' ? 'Emergency 2-Tech Priority Assist + Guaranteed 2-Hour Window' : 'Comprehensive Project Scope + Extended Warranty & Priority Service'
     }
   ];

@@ -1449,7 +1449,7 @@ summary:focus-visible {
 
 .pkg-trial-close {
   flex-shrink: 0;
-  min-height: 40px;
+  min-height: var(--touch-min);
   min-width: 74px;
   padding: 0 14px;
   margin-left: auto;
@@ -3726,13 +3726,44 @@ kbd {
   flex-wrap: wrap;
 }
 
+.yr-workbench-rail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.yr-mobile-kpi-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.yr-kpi-margin-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: #FFF7ED;
+  border: 1px solid #C2410C;
+  color: #0F172A;
+  font-family: var(--font-digital);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .yr-privacy-toggle {
-  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
   background: #FFF7ED;
   border: 1px solid #C2410C;
-  color: #9A3412;
+  color: #0F172A;
   font-family: var(--font-display);
   font-size: 12px;
   font-weight: 700;

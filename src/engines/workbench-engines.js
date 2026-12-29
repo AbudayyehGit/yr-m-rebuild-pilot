@@ -163,15 +163,54 @@ const URGENCY_MULTIPLIER_BPS = Object.freeze({
 
 const SNAPSHOT_STORAGE_KEY = 'yr_workbench_snapshots_v1';
 
+function parseCleanNumber(val) {
+  if (val === null || val === undefined || typeof val === 'boolean') return NaN;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+  if (typeof val === 'string') {
+    const cleaned = val.replace(/[$,\s]/g, '');
+    if (cleaned === '') return NaN;
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : NaN;
+  }
+  return NaN;
+}
+
 function toSafeNumber(val, fallback = 0, min = 0, max = 1000000) {
-  const n = typeof val === 'string' ? Number(val.replace(/[^0-9.-]/g, '')) : Number(val);
-  if (!Number.isFinite(n)) return fallback;
+  const n = parseCleanNumber(val);
+  if (!Number.isFinite(n)) return Math.min(max, Math.max(min, fallback));
   return Math.min(max, Math.max(min, n));
 }
 
+function decimalToCentsHalfUp(value, maxDollars = 1000000) {
+  if (value === null || value === undefined || typeof value === 'boolean') return NaN;
+  let normalized = typeof value === 'number'
+    ? (Number.isFinite(value) ? value.toFixed(6) : '')
+    : String(value).replace(/[$,\s]/g, '');
+  if (!normalized) return NaN;
+  if (/[eE]/.test(normalized)) {
+    const n = Number(normalized);
+    if (!Number.isFinite(n)) return NaN;
+    if (Math.abs(n) >= maxDollars) return n < 0 ? 0 : Math.round(maxDollars * 100);
+    normalized = n.toFixed(6);
+  }
+  const match = normalized.match(/^(-?)(\d*)(?:\.(\d*))?$/);
+  if (!match || (match[2] === '' && !match[3])) return NaN;
+  if (match[1] === '-') return 0;
+  const intPart = match[2] || '0';
+  const fracPart = (match[3] || '').padEnd(3, '0');
+  const centsInt = BigInt(intPart) * 100n + BigInt(fracPart.slice(0, 2));
+  const rounded = Number(fracPart[2] || '0') >= 5 ? centsInt + 1n : centsInt;
+  const maxCents = BigInt(Math.round(maxDollars * 100));
+  return Number(rounded > maxCents ? maxCents : rounded);
+}
+
 function dollarsToCents(dollars, fallback = 0) {
-  const n = toSafeNumber(dollars, fallback, 0, 1000000);
-  return Math.round((n + Number.EPSILON) * 100);
+  const parsed = decimalToCentsHalfUp(dollars, 1000000);
+  if (!Number.isFinite(parsed)) {
+    const fb = decimalToCentsHalfUp(fallback, 1000000);
+    return Number.isFinite(fb) ? fb : 0;
+  }
+  return Math.min(100000000, Math.max(0, parsed));
 }
 
 export function createInitialQuoteState(trade = 'HVAC') {
@@ -319,8 +358,11 @@ export function computeQuoteWorkbench(state = {}) {
       { label: `Diagnostic & Dispatch`, value: scope !== 'Diagnostic' && state.waiveDiagnostic ? '$0.00 (Waived)' : fmtUSDCents(diagnosticFeeCents) },
       { label: `Permit Allowance ($0 Tax)`, value: fmtUSDCents(permitCents) },
       { label: `CDTFA Reg 1521 Tax (${taxMode === 'exempt' ? '0%' : `${taxPct.toFixed(2)}%`})`, value: fmtUSDCents(taxCents) },
-      { label: 'Est. Pre-Tax Gross Margin', value: `${fmtUSDCents(grossProfitCents)} (${grossMarginPct.toFixed(1)}%)` }
+      { label: 'Est. Pre-Tax Gross Margin', value: `${fmtUSDCents(grossProfitCents)} (${grossMarginPct.toFixed(1)}%)`, isInternal: true }
     ],
+    marginBadgeText: `${grossMarginPct.toFixed(1)}% · ${fmtUSDCents(grossProfitCents)}`,
+    grossProfitCents,
+    grossMarginPct,
     toggleBadges: {
       afterHours: {
         text: `${state.afterHours ? '+' : 'Est. +'}${fmtUSDCents(afterHoursPremiumCents)}`,
@@ -445,13 +487,14 @@ export function computeJobCostingWorkbench(state = {}) {
     statusText: netMarginPct >= 15 ? `NET +${netMarginPct.toFixed(1)}%` : `LOW NET (${netMarginPct.toFixed(1)}%)`,
     statusTone: netMarginPct >= 15 ? 'verified' : 'warn',
     rows: [
-      { label: `Direct Labor (${actualHours.toFixed(1)}h @ ${state.burdenedLabor ? '$68 Burdened' : '$44 Base'})`, value: fmtUSDCents(directLaborCents) },
-      { label: 'Direct Material Spend', value: fmtUSDCents(materialCents) },
-      { label: 'Total Direct Job Cost', value: fmtUSDCents(directCostCents) },
-      { label: `Overhead Allocation (${overheadPct.toFixed(0)}%)`, value: `-${fmtUSDCents(overheadCents)}` },
-      { label: 'Commission + Warranty Holdback', value: `-${fmtUSDCents(commissionCents + warrantyCents)}` },
-      { label: 'True Net Profit & Margin', value: `${fmtUSDCents(netProfitCents)} (${netMarginPct.toFixed(1)}%)` }
+      { label: `Direct Labor (${actualHours.toFixed(1)}h @ ${state.burdenedLabor ? '$68 Burdened' : '$44 Base'})`, value: fmtUSDCents(directLaborCents), isInternal: true },
+      { label: 'Direct Material Spend', value: fmtUSDCents(materialCents), isInternal: true },
+      { label: 'Total Direct Job Cost', value: fmtUSDCents(directCostCents), isInternal: true },
+      { label: `Overhead Allocation (${overheadPct.toFixed(0)}%)`, value: `-${fmtUSDCents(overheadCents)}`, isInternal: true },
+      { label: 'Commission + Warranty Holdback', value: `-${fmtUSDCents(commissionCents + warrantyCents)}`, isInternal: true },
+      { label: 'True Net Profit & Margin', value: `${fmtUSDCents(netProfitCents)} (${netMarginPct.toFixed(1)}%)`, isInternal: true }
     ],
+    marginBadgeText: `${netMarginPct.toFixed(1)}% · ${fmtUSDCents(netProfitCents)}`,
     toggleBadges: {
       burdenedLabor: {
         text: `${state.burdenedLabor ? '+' : 'Est. +'}${fmtUSDCents(burdenDeltaCents)}`,

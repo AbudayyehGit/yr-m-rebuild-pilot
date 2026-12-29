@@ -216,7 +216,8 @@ export function createHybridStepper({
   let currentNum = clampNumber(parseRawNumber(value), min, max);
 
   function clampNumber(n, minVal, maxVal) {
-    const safe = Number.isFinite(n) ? n : minVal;
+    const num = typeof n === 'number' ? n : parseRawNumber(n);
+    const safe = Number.isFinite(num) ? num : minVal;
     const clamped = Math.min(maxVal, Math.max(minVal, safe));
     const factor = Math.pow(10, Math.max(0, decimals));
     return Math.round(clamped * factor) / factor;
@@ -255,6 +256,7 @@ export function createHybridStepper({
   input.className = 'yr-num-input yr-tabular-nums yr-stepper-input';
   input.dataset.decimals = String(decimals);
   input.dataset.min = String(min);
+  input.dataset.max = String(max);
   input.value = formatDisplayNumber(currentNum, decimals);
   input.dataset.cents = String(Math.round(currentNum * 100));
   affixWrap.appendChild(input);

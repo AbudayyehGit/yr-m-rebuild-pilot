@@ -74,16 +74,61 @@ const GAS_PIPE_CAPACITY_KBTU = Object.freeze([
 
 export const fmtUSD = fmtUSDCents;
 
-function toSafeNum(value, fallback = 0, min = 0) {
-  const cleaned = typeof value === 'string' ? value.replace(/[^0-9.-]/g, '') : value;
-  const n = cleaned === '' ? NaN : Number(cleaned);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(min, n);
+const DEFAULT_MAX_DOLLARS = 10000000; // $10M cap keeps integer-cent math well inside Number.MAX_SAFE_INTEGER
+
+function parseCleanNumber(value) {
+  if (value === null || value === undefined || typeof value === 'boolean') return NaN;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  if (typeof value === 'string') {
+    const trimmed = value.replace(/[$,\s]/g, '');
+    if (trimmed === '') return NaN;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : NaN;
+  }
+  return NaN;
 }
 
-function toCents(dollars, fallback = 0) {
-  const n = toSafeNum(dollars, fallback, 0);
-  return Math.round((n + Number.EPSILON) * 100);
+function toSafeNum(value, fallback = 0, min = 0, max = 1000000) {
+  const n = parseCleanNumber(value);
+  if (!Number.isFinite(n)) return Math.min(max, Math.max(min, fallback));
+  return Math.min(max, Math.max(min, n));
+}
+
+function decimalToCentsHalfUp(value) {
+  if (value === null || value === undefined || typeof value === 'boolean') return NaN;
+  const raw = typeof value === 'number'
+    ? (Number.isFinite(value) ? value.toFixed(6) : '')
+    : String(value).replace(/[$,\s]/g, '');
+  if (!raw) return NaN;
+  // Handle scientific notation strings cleanly (e.g., "1e12", "5e-3")
+  let normalized = raw;
+  if (/[eE]/.test(raw)) {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return NaN;
+    if (Math.abs(n) >= DEFAULT_MAX_DOLLARS) return n < 0 ? 0 : DEFAULT_MAX_DOLLARS * 100;
+    normalized = n.toFixed(6);
+  }
+  const match = normalized.match(/^(-?)(\d*)(?:\.(\d*))?$/);
+  if (!match || (match[2] === '' && !match[3])) return NaN;
+  if (match[1] === '-') return -1;
+  const intPart = match[2] || '0';
+  const fracPart = (match[3] || '').padEnd(3, '0');
+  const centsInt = BigInt(intPart) * 100n + BigInt(fracPart.slice(0, 2));
+  const thirdDigit = Number(fracPart[2] || '0');
+  const rounded = thirdDigit >= 5 ? centsInt + 1n : centsInt;
+  const maxCents = BigInt(DEFAULT_MAX_DOLLARS * 100);
+  if (rounded > maxCents) return DEFAULT_MAX_DOLLARS * 100;
+  return Number(rounded);
+}
+
+function toCents(dollars, fallback = 0, maxDollars = DEFAULT_MAX_DOLLARS) {
+  const maxCents = Math.round(maxDollars * 100);
+  const parsed = decimalToCentsHalfUp(dollars);
+  if (!Number.isFinite(parsed)) {
+    const fb = decimalToCentsHalfUp(fallback);
+    return Number.isFinite(fb) ? Math.min(maxCents, Math.max(0, fb)) : 0;
+  }
+  return Math.min(maxCents, Math.max(0, parsed));
 }
 
 function lookupGasCapacity(row, effLenFt) {
@@ -116,7 +161,7 @@ export const TOOL_ENGINES = Object.freeze({
       const multBps = TIER_MULT_BPS[v.tier] || 10000;
       const basePartsCents = toCents(v.parts, 1480);
       const baseLaborCents = toCents(v.labor, 1086.21);
-      const markupPct = toSafeNum(v.markupPct, 35, 0);
+      const markupPct = toSafeNum(v.markupPct, 35, 0, 500);
       const partsCostCents = divRoundHalfUp(basePartsCents * multBps, 10000);
       const partsSellCents = divRoundHalfUp(partsCostCents * Math.round((100 + markupPct) * 100), 10000);
       const laborSellCents = divRoundHalfUp(baseLaborCents * multBps, 10000);
@@ -155,10 +200,10 @@ export const TOOL_ENGINES = Object.freeze({
     compute(v) {
       const revCents = toCents(v.revenue, 3200);
       const matCents = toCents(v.materials, 1040);
-      const laborMins = Math.round(toSafeNum(v.laborHours, 8, 0) * 60);
-      const rateCents = toCents(v.burdenRate, 68);
+      const laborMins = Math.round(toSafeNum(v.laborHours, 8, 0, 10000) * 60);
+      const rateCents = toCents(v.burdenRate, 68, 10000);
       const laborCents = divRoundHalfUp(laborMins * rateCents, 60);
-      const overheadBps = Math.round(toSafeNum(v.overheadPct, 18, 0) * 100);
+      const overheadBps = Math.round(toSafeNum(v.overheadPct, 18, 0, 100) * 100);
       const overheadCents = divRoundHalfUp(revCents * overheadBps, 10000);
       const totalCostCents = matCents + laborCents + overheadCents;
       const netProfitCents = revCents - totalCostCents;
@@ -190,15 +235,15 @@ export const TOOL_ENGINES = Object.freeze({
       { key: 'driveMin', label: 'Avg Drive / Stop (min)', type: 'number', step: '5', min: 5, value: '22' }
     ],
     compute(v) {
-      const crews = Math.max(1, Math.round(toSafeNum(v.crews, 4, 1)));
-      const jobs = Math.max(1, Math.round(toSafeNum(v.jobs, 14, 1)));
-      const jobMin = toSafeNum(v.jobMin, 80, 15);
-      const driveMin = toSafeNum(v.driveMin, 22, 5);
+      const crews = Math.max(1, Math.round(toSafeNum(v.crews, 4, 1, 500)));
+      const jobs = Math.max(1, Math.round(toSafeNum(v.jobs, 14, 1, 5000)));
+      const jobMin = toSafeNum(v.jobMin, 80, 15, 720);
+      const driveMin = toSafeNum(v.driveMin, 22, 5, 240);
       const jobsPerCrew = Math.ceil(jobs / crews);
       const wrenchMin = jobsPerCrew * jobMin;
       const windshieldMin = (jobsPerCrew + 1) * driveMin;
       const totalMin = wrenchMin + windshieldMin;
-      const utilPct = Math.min(130, (wrenchMin / 480) * 100);
+      const utilPct = (wrenchMin / 480) * 100;
       const otMin = Math.max(0, totalMin - 480);
       const otCostCents = divRoundHalfUp(Math.round(otMin) * 12000 * crews, 60);
       return {
@@ -238,10 +283,10 @@ export const TOOL_ENGINES = Object.freeze({
       }
     ],
     compute(v) {
-      const mins = Math.round(toSafeNum(v.techHours, 3.5, 0) * 60);
-      const laborCents = divRoundHalfUp(mins * toCents(v.rate, 145), 60);
+      const mins = Math.round(toSafeNum(v.techHours, 3.5, 0, 10000) * 60);
+      const laborCents = divRoundHalfUp(mins * toCents(v.rate, 145, 10000), 60);
       const costCents = toCents(v.partsCost, 320);
-      const markupPct = toSafeNum(v.markupPct, 35, 0);
+      const markupPct = toSafeNum(v.markupPct, 35, 0, 500);
       const partsSellCents = divRoundHalfUp(costCents * Math.round((100 + markupPct) * 100), 10000);
       const taxCents = computeTaxCents(partsSellCents, DEFAULT_TAX_BPS);
       const totalCents = laborCents + partsSellCents + taxCents;
@@ -303,10 +348,10 @@ export const TOOL_ENGINES = Object.freeze({
       }
     ],
     compute(v) {
-      const sqft = toSafeNum(v.sqft, 1800, 200);
-      const ceilF = toSafeNum(v.ceiling, 1, 0.8);
-      const envF = toSafeNum(v.envelope, 1, 0.7);
-      const solarF = toSafeNum(v.solar, 1, 0.8);
+      const sqft = toSafeNum(v.sqft, 1800, 200, 50000);
+      const ceilF = toSafeNum(v.ceiling, 1, 0.8, 2);
+      const envF = toSafeNum(v.envelope, 1, 0.7, 2);
+      const solarF = toSafeNum(v.solar, 1, 0.8, 2);
       const coolBtu = Math.round(sqft * 23.5 * ceilF * envF * solarF);
       const heatBtu = Math.round(coolBtu * 0.82);
       const exactTons = coolBtu / 12000;
@@ -349,10 +394,10 @@ export const TOOL_ENGINES = Object.freeze({
       { key: 'hvacKw', label: 'Heat Pump / AC (kW)', type: 'number', step: '1', min: 0, value: '7.5' }
     ],
     compute(v) {
-      const sqft = toSafeNum(v.sqft, 2200, 400);
-      const serviceAmps = toSafeNum(v.serviceAmps, 200, 100);
-      const evWatts = toSafeNum(v.evAmps, 50, 0) * 240;
-      const hvacWatts = toSafeNum(v.hvacKw, 7.5, 0) * 1000;
+      const sqft = toSafeNum(v.sqft, 2200, 400, 50000);
+      const serviceAmps = toSafeNum(v.serviceAmps, 200, 100, 2000);
+      const evWatts = toSafeNum(v.evAmps, 50, 0, 400) * 240;
+      const hvacWatts = toSafeNum(v.hvacKw, 7.5, 0, 200) * 1000;
       // NEC 220.82 Optional Dwelling Load Calculation (simplified deterministic)
       const generalVa = sqft * 3 + 4500 + 12000; // lighting + 2 SA + laundry + typical range
       const afterDemand = generalVa <= 10000 ? generalVa : 10000 + (generalVa - 10000) * 0.4;
@@ -432,10 +477,10 @@ export const TOOL_ENGINES = Object.freeze({
       { key: 'targetMargin', label: 'Target Gross Margin (%)', type: 'number', step: '1', min: 10, value: '48' }
     ],
     compute(v) {
-      const units = Math.max(1, Math.round(toSafeNum(v.units, 2, 1)));
-      const visits = Math.max(1, Math.round(toSafeNum(v.visits, 2, 1)));
-      const costPerVisitCents = toCents(v.visitCost, 88);
-      const marginPct = Math.min(85, Math.max(10, toSafeNum(v.targetMargin, 48, 10)));
+      const units = Math.max(1, Math.round(toSafeNum(v.units, 2, 1, 1000)));
+      const visits = Math.max(1, Math.round(toSafeNum(v.visits, 2, 1, 52)));
+      const costPerVisitCents = toCents(v.visitCost, 88, 100000);
+      const marginPct = Math.min(85, Math.max(10, toSafeNum(v.targetMargin, 48, 10, 85)));
       const annualCostCents = units * visits * costPerVisitCents;
       const annualPriceCents = divRoundHalfUp(annualCostCents * 100, Math.round(100 - marginPct));
       const monthlyCents = divRoundHalfUp(annualPriceCents, 12);
@@ -477,10 +522,10 @@ export const TOOL_ENGINES = Object.freeze({
       { key: 'runFt', label: 'Longest Gas Run (ft)', type: 'number', step: '5', min: 5, value: '40' }
     ],
     compute(v) {
-      const fixtures = Math.max(1, Math.round(toSafeNum(v.showers, 3, 1)));
-      const inlet = toSafeNum(v.inlet, 60, 40);
-      const setpoint = toSafeNum(v.setpoint, 120, 100);
-      const runFt = toSafeNum(v.runFt, 40, 5);
+      const fixtures = Math.max(1, Math.round(toSafeNum(v.showers, 3, 1, 50)));
+      const inlet = toSafeNum(v.inlet, 60, 40, 90);
+      const setpoint = toSafeNum(v.setpoint, 120, 100, 180);
+      const runFt = toSafeNum(v.runFt, 40, 5, 1000);
       const peakGpm = fixtures <= 2 ? fixtures * 2.2 : fixtures * 2.2 * 0.9;
       const deltaT = Math.max(20, setpoint - inlet);
       const inputKbtu = Math.ceil(((500 * peakGpm * deltaT) / 0.93) / 1000);
@@ -527,12 +572,12 @@ export const TOOL_ENGINES = Object.freeze({
       }
     ],
     compute(v) {
-      const supply = toSafeNum(v.supply, 0.26, 0);
-      const ret = toSafeNum(v.returnW, 0.22, 0);
+      const supply = toSafeNum(v.supply, 0.26, 0, 5);
+      const ret = toSafeNum(v.returnW, 0.22, 0, 5);
       const tesp = supply + ret;
-      const tons = toSafeNum(v.tons, 3.5, 1);
+      const tons = toSafeNum(v.tons, 3.5, 1, 50);
       const targetCfm = Math.round(tons * 400);
-      const trunkCap = toSafeNum(v.trunk, 1400, 300);
+      const trunkCap = toSafeNum(v.trunk, 1400, 300, 25000);
       const loadRatio = (targetCfm / trunkCap) * 100;
       const status = tesp <= 0.50 && loadRatio <= 105
         ? { text: 'PASS · WITHIN OEM SPEC', tone: 'verified', note: 'Static pressure is at or below 0.50 in. w.g. with balanced trunk capacity.' }
@@ -605,7 +650,7 @@ export const TOOL_ENGINES = Object.freeze({
         badgeText: pct === 100 ? 'BILL FINAL RETAINAGE' : `STAGE ${pct}% · TRACKING`,
         badgeTone: pct === 100 ? 'verified' : 'warn',
         formula: 'Permit and HERS fees are non-taxable pass-through allowances tracked outside Reg 1521 materials tax.',
-        reportMeta: `Title 24 / HERS Tracker · ${v.jurisdiction.toUpperCase()}`
+        reportMeta: `Title 24 / HERS Tracker · ${String(v.jurisdiction || 'ladbs').toUpperCase()}`
       };
     }
   },
@@ -631,10 +676,10 @@ export const TOOL_ENGINES = Object.freeze({
       { key: 'cFactor', label: 'Hazen-Williams C-Factor', type: 'number', step: '5', min: 90, value: '130' }
     ],
     compute(v) {
-      const gpm = toSafeNum(v.gpm, 6.5, 0.5);
-      const idIn = toSafeNum(v.pipeSize, 0.785, 0.3);
-      const lenFt = toSafeNum(v.lengthFt, 140, 10);
-      const cVal = toSafeNum(v.cFactor, 130, 80);
+      const gpm = toSafeNum(v.gpm, 6.5, 0.5, 500);
+      const idIn = toSafeNum(v.pipeSize, 0.785, 0.3, 12);
+      const lenFt = toSafeNum(v.lengthFt, 140, 10, 5000);
+      const cVal = toSafeNum(v.cFactor, 130, 80, 160);
       const areaSqFt = (Math.PI * Math.pow(idIn / 2, 2)) / 144;
       const cfs = gpm / 448.831;
       const fps = cfs / areaSqFt;
@@ -695,8 +740,8 @@ export const TOOL_ENGINES = Object.freeze({
       const mat = CONDUIT_AREA_40_SQ_IN[v.conduit] ? v.conduit : 'EMT';
       const size = CONDUIT_AREA_40_SQ_IN[mat][v.size] ? v.size : '3/4"';
       const gauge = THHN_WIRE[v.gauge] ? v.gauge : '#10';
-      const count = Math.max(1, Math.round(toSafeNum(v.count, 4, 1)));
-      const runFt = toSafeNum(v.runFt, 75, 5);
+      const count = Math.max(1, Math.round(toSafeNum(v.count, 4, 1, 200)));
+      const runFt = toSafeNum(v.runFt, 75, 5, 5000);
       const wire = THHN_WIRE[gauge];
       const totalArea = wire.area * count;
       const limitFrac = count === 1 ? 0.53 : count === 2 ? 0.31 : 0.40;
@@ -734,11 +779,11 @@ export const TOOL_ENGINES = Object.freeze({
       { key: 'markup', label: 'Target Markup (%)', type: 'number', step: '1', min: 0, value: '45' }
     ],
     compute(v) {
-      const trucks = Math.max(1, Math.round(toSafeNum(v.trucks, 4, 1)));
-      const par = Math.max(1, Math.round(toSafeNum(v.par, 6, 1)));
-      const onHand = Math.max(0, Math.round(toSafeNum(v.onHand, 14, 0)));
-      const unitCostCents = toCents(v.cost, 42.5);
-      const markupPct = toSafeNum(v.markup, 45, 0);
+      const trucks = Math.max(1, Math.round(toSafeNum(v.trucks, 4, 1, 500)));
+      const par = Math.max(1, Math.round(toSafeNum(v.par, 6, 1, 1000)));
+      const onHand = Math.max(0, Math.round(toSafeNum(v.onHand, 14, 0, 500000)));
+      const unitCostCents = toCents(v.cost, 42.5, 100000);
+      const markupPct = toSafeNum(v.markup, 45, 0, 500);
       const fleetTarget = trucks * par;
       const reorderQty = Math.max(0, fleetTarget - onHand);
       const poSubtotalCents = reorderQty * unitCostCents;
@@ -772,12 +817,12 @@ export const TOOL_ENGINES = Object.freeze({
       { key: 'fixtureCost', label: 'Avg Fitting Cost ($)', type: 'number', step: '0.50', min: 0, value: '6.25' }
     ],
     compute(v) {
-      const linearFt = toSafeNum(v.linearFt, 240, 0);
-      const wastePct = toSafeNum(v.wastePct, 12, 0);
+      const linearFt = toSafeNum(v.linearFt, 240, 0, 100000);
+      const wastePct = toSafeNum(v.wastePct, 12, 0, 100);
       const orderFt = Math.ceil(linearFt * (1 + wastePct / 100));
-      const linearCents = orderFt * toCents(v.unitPrice, 4.75);
-      const fixtures = Math.round(toSafeNum(v.fixtureCount, 36, 0));
-      const fittingsCents = fixtures * toCents(v.fixtureCost, 6.25);
+      const linearCents = orderFt * toCents(v.unitPrice, 4.75, 10000);
+      const fixtures = Math.round(toSafeNum(v.fixtureCount, 36, 0, 100000));
+      const fittingsCents = fixtures * toCents(v.fixtureCost, 6.25, 10000);
       const subtotalCents = linearCents + fittingsCents;
       const taxCents = computeTaxCents(subtotalCents, DEFAULT_TAX_BPS);
       return {
@@ -813,7 +858,7 @@ export const TOOL_ENGINES = Object.freeze({
       const lowWinner = aNorm <= bNorm ? 'Sub Bid A' : 'Sub Bid B';
       const lowNorm = Math.min(aNorm, bNorm);
       const deltaCents = Math.abs(aNorm - bNorm);
-      const markupPct = toSafeNum(v.gcMarkup, 15, 0);
+      const markupPct = toSafeNum(v.gcMarkup, 15, 0, 300);
       const primeSellCents = divRoundHalfUp(lowNorm * Math.round((100 + markupPct) * 100), 10000);
       return {
         rows: [

@@ -28,6 +28,7 @@ import {
   attachToolShortcuts
 } from './ergonomic-controls.js';
 import { openGbbModal } from './gbb-modal.js';
+import { fmtUSDCents } from './dom-helpers.js';
 
 const TOOL_TABS = Object.freeze([
   { value: 'quote', label: 'Quote Calculator', cta: 'Lock Quote', loopCta: 'Send to Dispatch', nextTool: 'dispatch' },
@@ -270,12 +271,15 @@ export function mountShopWorkbench({
   kpiValue.id = 'yrWorkbenchKpiTotal';
   kpiValue.className = 'yr-kpi-total yr-tabular-nums';
 
+  const kpiMarginBadge = document.createElement('div');
+  kpiMarginBadge.id = 'yrWorkbenchMarginBadge';
+  kpiMarginBadge.className = 'yr-kpi-margin-badge yr-tabular-nums';
+
   const kpiRowsHost = document.createElement('div');
   kpiRowsHost.className = 'yr-workbench-rows';
 
   const railActionsRow = document.createElement('div');
   railActionsRow.className = 'yr-workbench-rail-actions';
-  railActionsRow.style.cssText = 'display:flex; gap:8px; width:100%;';
 
   const railCommitBtn = document.createElement('button');
   railCommitBtn.type = 'button';
@@ -309,7 +313,7 @@ export function mountShopWorkbench({
   snapList.className = 'yr-snapshot-list';
   snapListWrap.append(snapTitle, snapList);
 
-  kpiCard.append(kpiHead, kpiValue, kpiRowsHost, railActionsRow, commitNote, snapListWrap);
+  kpiCard.append(kpiHead, kpiValue, kpiMarginBadge, kpiRowsHost, railActionsRow, commitNote, snapListWrap);
   rail.appendChild(kpiCard);
 
   layout.append(controlsHost, rail);
@@ -328,7 +332,7 @@ export function mountShopWorkbench({
   mobileBarMeta.append(mobileBarLabel, mobileBarValue);
 
   const mobileActionsWrap = document.createElement('div');
-  mobileActionsWrap.style.cssText = 'display:flex; gap:6px; flex-shrink:0;';
+  mobileActionsWrap.className = 'yr-mobile-kpi-actions';
 
   const mobileCommitBtn = document.createElement('button');
   mobileCommitBtn.type = 'button';
@@ -385,12 +389,22 @@ export function mountShopWorkbench({
     const activeTabMeta = TOOL_TABS.find((t) => t.value === activeTool) || TOOL_TABS[0];
 
     kpiLabel.textContent = res.headlineLabel;
-    kpiValue.textContent = privacyMaskActive ? '••••••••' : res.headlineValue;
-    kpiBadge.textContent = privacyMaskActive ? 'PRIVACY MASK ACTIVE' : res.statusText;
-    kpiBadge.className = `shop-stamp ${res.statusTone === 'warn' ? 'is-warn' : 'is-verified'}`;
+    kpiValue.textContent = res.headlineValue;
+    kpiBadge.textContent = privacyMaskActive ? 'MARGIN MASKED' : res.statusText;
+    kpiBadge.className = `shop-stamp ${privacyMaskActive ? 'is-verified' : (res.statusTone === 'warn' ? 'is-warn' : 'is-verified')}`;
+
+    if (res.marginBadgeText) {
+      kpiMarginBadge.hidden = false;
+      kpiMarginBadge.textContent = privacyMaskActive
+        ? 'Shop Margin: •••• (Hidden)'
+        : `Shop Margin: ${res.marginBadgeText}`;
+    } else {
+      kpiMarginBadge.hidden = true;
+      kpiMarginBadge.textContent = '';
+    }
 
     const rowsToRender = privacyMaskActive
-      ? res.rows.map((r, idx) => idx === res.rows.length - 1 ? { label: r.label, value: '••••••••' } : r)
+      ? res.rows.filter((r) => !r.isInternal)
       : res.rows;
 
     const rowNodes = rowsToRender.map((r) => {
@@ -408,8 +422,10 @@ export function mountShopWorkbench({
 
     railCommitText.textContent = activeTabMeta.cta;
     railLoopText.textContent = activeTabMeta.loopCta;
-    mobileBarLabel.textContent = res.headlineLabel;
-    mobileBarValue.textContent = privacyMaskActive ? '••••••••' : res.headlineValue;
+    mobileBarLabel.textContent = privacyMaskActive
+      ? res.headlineLabel
+      : (res.marginBadgeText ? `${res.headlineLabel} · GM ${res.marginBadgeText.split(' · ')[0]}` : res.headlineLabel);
+    mobileBarValue.textContent = res.headlineValue;
     mobileCommitBtn.textContent = activeTabMeta.cta;
     mobileLoopBtn.textContent = activeTabMeta.loopCta;
     commitNote.textContent = commitStatusText;
@@ -443,13 +459,46 @@ export function mountShopWorkbench({
   function handleLoopTransition() {
     const activeTabMeta = TOOL_TABS.find((t) => t.value === activeTool) || TOOL_TABS[0];
     const nextToolKey = activeTabMeta.nextTool;
-    if (nextToolKey) {
-      activeTool = nextToolKey;
-      switcher.setValue(nextToolKey, false);
+    if (!nextToolKey) return;
+
+    const currentRes = getCurrentResult();
+    if (activeTool === 'quote' && nextToolKey === 'dispatch') {
+      const matchedTruck = quoteState.trade === 'Electrical' ? 'T3' : quoteState.trade === 'Plumbing' ? 'T4' : 'T1';
+      dispatchState = {
+        ...dispatchState,
+        truckId: matchedTruck,
+        durationHours: Math.min(14, Math.max(0.5, Number(quoteState.laborHours) || 2)),
+        urgency: quoteState.afterHours ? 'Emergency' : dispatchState.urgency,
+        loadoutTag: `${currentRes.specSummary} · Quote ${currentRes.headlineValue}`,
+        customerName: quoteState.customerName || dispatchState.customerName || ''
+      };
+      commitStatusText = `Carried ${dispatchState.durationHours.toFixed(1)}h & ${currentRes.specSummary} (${currentRes.headlineValue}) to Dispatch`;
+    } else if (activeTool === 'dispatch' && nextToolKey === 'costing') {
+      const crewHours = Math.min(200, Math.max(0.5, (Number(dispatchState.durationHours) || 2) * (dispatchState.twoTechAssist ? 2 : 1)));
+      costingState = {
+        ...costingState,
+        actualHours: crewHours,
+        materialDollars: Math.min(100000, Math.max(0, Number(quoteState.materialDollars) || costingState.materialDollars)),
+        varianceNotes: `${dispatchState.truckId} (${dispatchState.arrivalWindow}) · ${dispatchState.loadoutTag}`.slice(0, 120),
+        customerName: dispatchState.customerName || costingState.customerName || ''
+      };
+      commitStatusText = `Carried ${crewHours.toFixed(1)} crew-hrs & $${costingState.materialDollars.toFixed(0)} mat. to Job Cost`;
+    } else if (activeTool === 'costing' && nextToolKey === 'quote') {
+      quoteState = {
+        ...quoteState,
+        laborHours: Math.min(120, Math.max(0.5, Number(costingState.actualHours) || quoteState.laborHours)),
+        materialDollars: Math.min(100000, Math.max(0, Number(costingState.materialDollars) || quoteState.materialDollars)),
+        customerName: costingState.customerName || quoteState.customerName || ''
+      };
+      commitStatusText = `Carried ${quoteState.laborHours.toFixed(1)}h & $${quoteState.materialDollars.toFixed(0)} mat. to Quote`;
+    } else {
       commitStatusText = `Switched to ${TOOL_TABS.find((t) => t.value === nextToolKey).label}`;
-      renderToolPanel();
-      updateAllOutputs();
     }
+
+    activeTool = nextToolKey;
+    switcher.setValue(nextToolKey, false);
+    renderToolPanel();
+    updateAllOutputs();
   }
 
   railCommitBtn.addEventListener('click', handleCommit);

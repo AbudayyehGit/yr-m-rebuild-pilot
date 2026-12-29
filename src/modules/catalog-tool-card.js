@@ -344,12 +344,29 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
   copyNote.className = 'yr-inline-note';
   copyNote.setAttribute('aria-live', 'polite');
 
+  const resetBtn = document.createElement('button');
+  resetBtn.type = 'button';
+  resetBtn.className = 'pkg-reset-btn';
+  resetBtn.setAttribute('data-btn', 'nav');
+  resetBtn.textContent = 'Reset Defaults';
+
   const bottomDoneBtn = document.createElement('button');
   bottomDoneBtn.type = 'button';
   bottomDoneBtn.setAttribute('data-btn', 'nav');
   bottomDoneBtn.textContent = 'Done';
 
-  utilityRow.append(copyBtn, bottomDoneBtn, copyNote);
+  utilityRow.append(copyBtn, resetBtn, bottomDoneBtn, copyNote);
+
+  resetBtn.addEventListener('click', () => {
+    engine.fields.forEach((f) => {
+      values[f.key] = f.value;
+    });
+    copyNote.textContent = 'Defaults restored.';
+    renderComputation();
+    if (typeof onValuesChange === 'function') {
+      onValuesChange();
+    }
+  });
 
   let lastResult = null;
   let firstControl = null;

@@ -14,6 +14,18 @@ export function formatDisplayNumber(num, decimals = 2) {
   });
 }
 
+function toCentsExact(num) {
+  if (!Number.isFinite(num)) return 0;
+  const fixed = num.toFixed(6);
+  const neg = fixed.startsWith('-');
+  const abs = neg ? fixed.slice(1) : fixed;
+  const [intPart, fracRaw = ''] = abs.split('.');
+  const frac = fracRaw.padEnd(3, '0');
+  const base = BigInt(intPart || '0') * 100n + BigInt(frac.slice(0, 2));
+  const rounded = Number(frac[2] || '0') >= 5 ? base + 1n : base;
+  return Number(neg ? -rounded : rounded);
+}
+
 function initGlobalNumFormatter() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   if (window.__yrNumFormatterMounted) return;
@@ -31,8 +43,16 @@ function initGlobalNumFormatter() {
     const el = e.target && e.target.closest ? e.target.closest('.yr-num-input') : null;
     if (!el) return;
     const dec = Number(el.dataset.decimals ?? 2);
-    const raw = parseRawNumber(el.value);
-    el.dataset.cents = String(Math.round(raw * 100));
+    let raw = parseRawNumber(el.value);
+    if (el.dataset.min !== undefined && el.dataset.min !== '') {
+      const minVal = Number(el.dataset.min);
+      if (Number.isFinite(minVal)) raw = Math.max(minVal, raw);
+    }
+    if (el.dataset.max !== undefined && el.dataset.max !== '') {
+      const maxVal = Number(el.dataset.max);
+      if (Number.isFinite(maxVal)) raw = Math.min(maxVal, raw);
+    }
+    el.dataset.cents = String(toCentsExact(raw));
     el.value = formatDisplayNumber(raw, dec);
   });
 }
