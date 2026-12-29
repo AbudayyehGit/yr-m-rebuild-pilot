@@ -744,3 +744,128 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     if (prevAdminSecret !== undefined) process.env.ADMIN_SECRET = prevAdminSecret;
   }
 });
+
+test('admin login token, adaptive cookies, and sample queue seed/clear enforce security and cleanup', async () => {
+  resetServerStoreForTests();
+  const prevAdminSecret = process.env.ADMIN_SECRET;
+  const { default: sessionHandler } = await import('../api/session.js');
+  const { default: ordersHandler } = await import('../api/orders.js');
+  const { default: handoffZipHandler } = await import('../api/handoff-zip.js');
+  const { saveServerOrder } = await import('../api/_lib/store.js');
+
+  function createMockReqRes({ method = 'GET', url = '/', headers = {}, body = null } = {}) {
+    const req = { method, url, headers: { ...headers }, body };
+    const resHeaders = new Map();
+    const chunks = [];
+    const res = {
+      statusCode: 200,
+      headersSent: false,
+      setHeader(name, value) { resHeaders.set(String(name).toLowerCase(), value); },
+      getHeader(name) { return resHeaders.get(String(name).toLowerCase()); },
+      end(data) {
+        this.headersSent = true;
+        if (data !== undefined && data !== null) chunks.push(Buffer.isBuffer(data) ? data : Buffer.from(String(data)));
+      }
+    };
+    return {
+      req,
+      res,
+      getJson() { return JSON.parse(Buffer.concat(chunks).toString('utf8')); },
+      getHeader(name) { return resHeaders.get(String(name).toLowerCase()); }
+    };
+  }
+
+  try {
+    process.env.ADMIN_SECRET = 'admin-verify-pass-77';
+
+    // Real order should survive sample clear
+    saveServerOrder({
+      orderId: 'REAL-ORD-100',
+      sku: AUDIT_ITEM.sku,
+      buyer_email: 'real@contractor.example',
+      status: 'AWAITING_SHEET',
+      state: 'AWAITING_SHEET'
+    });
+
+    // Local HTTP login emits SameSite=Lax cookie + X-Admin-Token usable immediately
+    const localLogin = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      headers: { host: '127.0.0.1:3000', 'x-requested-with': 'XMLHttpRequest' },
+      body: { action: 'admin_login', secret: 'admin-verify-pass-77' }
+    });
+    await sessionHandler(localLogin.req, localLogin.res);
+    assert.equal(localLogin.res.statusCode, 200);
+    const adminToken = localLogin.getJson().data.adminToken;
+    assert.ok(adminToken);
+    const localCookies = localLogin.getHeader('set-cookie');
+    assert.ok(Array.isArray(localCookies) && localCookies[0].includes('SameSite=Lax'));
+    assert.equal(localCookies[0].includes('Secure;'), false);
+
+    // HTTPS proxy login emits Secure; SameSite=None; Partitioned
+    const httpsLogin = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      headers: { host: 'localhost:3000', 'x-forwarded-proto': 'https', 'x-requested-with': 'XMLHttpRequest' },
+      body: { action: 'admin_login', secret: 'admin-verify-pass-77' }
+    });
+    await sessionHandler(httpsLogin.req, httpsLogin.res);
+    const httpsCookies = httpsLogin.getHeader('set-cookie');
+    assert.ok(Array.isArray(httpsCookies) && httpsCookies[0].includes('Secure; SameSite=None; Partitioned'));
+
+    // Non-admin blocked from seed_demo_orders
+    const seedUnauth = createMockReqRes({
+      method: 'POST',
+      url: '/api/orders',
+      headers: { 'x-requested-with': 'XMLHttpRequest' },
+      body: { action: 'seed_demo_orders' }
+    });
+    await ordersHandler(seedUnauth.req, seedUnauth.res);
+    assert.equal(seedUnauth.res.statusCode, 401);
+
+    // Admin seeds sample queue orders via X-Admin-Token
+    const seedOk = createMockReqRes({
+      method: 'POST',
+      url: '/api/orders',
+      headers: { 'x-admin-token': adminToken, 'x-requested-with': 'XMLHttpRequest' },
+      body: { action: 'seed_demo_orders' }
+    });
+    await ordersHandler(seedOk.req, seedOk.res);
+    assert.equal(seedOk.res.statusCode, 200);
+    assert.equal(seedOk.getJson().data.seeded.length, 3);
+
+    // Handed-off sample order produces downloadable .zip
+    const demoZip = createMockReqRes({
+      method: 'GET',
+      url: '/api/handoff-zip?orderId=DEMO-BLD-002',
+      headers: { 'x-admin-token': adminToken }
+    });
+    await handoffZipHandler(demoZip.req, demoZip.res);
+    assert.equal(demoZip.res.statusCode, 200);
+    assert.equal(demoZip.getHeader('content-type'), 'application/zip');
+
+    // Clear removes sample orders while preserving real orders
+    const clearOk = createMockReqRes({
+      method: 'POST',
+      url: '/api/orders',
+      headers: { 'x-admin-token': adminToken, 'x-requested-with': 'XMLHttpRequest' },
+      body: { action: 'clear_demo_orders' }
+    });
+    await ordersHandler(clearOk.req, clearOk.res);
+    assert.equal(clearOk.res.statusCode, 200);
+    assert.equal(clearOk.getJson().data.removed, 3);
+
+    const queueAfter = createMockReqRes({
+      method: 'GET',
+      url: '/api/orders?scope=all',
+      headers: { 'x-admin-token': adminToken }
+    });
+    await ordersHandler(queueAfter.req, queueAfter.res);
+    assert.equal(queueAfter.res.statusCode, 200);
+    assert.deepEqual(queueAfter.getJson().data.orders.map((o) => o.orderId), ['REAL-ORD-100']);
+  } finally {
+    resetServerStoreForTests();
+    if (prevAdminSecret !== undefined) process.env.ADMIN_SECRET = prevAdminSecret;
+    else delete process.env.ADMIN_SECRET;
+  }
+});

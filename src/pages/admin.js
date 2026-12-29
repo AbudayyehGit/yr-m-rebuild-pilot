@@ -26,6 +26,7 @@ import {
 let cartState = loadCartState();
 let serverQueueOrders = [];
 let serverQueueMeta = { buildSlotLocked: false, counts: { total: 0, paid: 0, review: 0 } };
+let currentSessionInfo = { stripeSandboxMode: false };
 const inFlightOrderIds = new Set();
 
 function navigateBackFromAdmin() {
@@ -57,6 +58,66 @@ function showFallbackPaymentUrl(url) {
   wrap.hidden = false;
 }
 
+function resetAdminWorkspaceDom() {
+  serverQueueOrders = [];
+  serverQueueMeta = { buildSlotLocked: false, counts: { total: 0, paid: 0, review: 0 } };
+  const body = document.getElementById('adminOrdersBody');
+  if (body) body.replaceChildren();
+  setNodeText('adminBuildSlotBadge', 'Build Slot: Open');
+  setNodeText('adminOrderCount', '0');
+  setNodeText('adminPaidCount', '0');
+  setNodeText('adminReviewCount', '0');
+  setNodeText('adminActionStatus', '');
+  showFallbackPaymentUrl('');
+  const demoResultEl = document.getElementById('adminSandboxResult');
+  const demoStepsEl = document.getElementById('adminSandboxSteps');
+  const demoStripeLink = document.getElementById('adminSandboxStripeLink');
+  const demoZipBtn = document.getElementById('adminSandboxDownloadZipBtn');
+  if (demoStepsEl) demoStepsEl.replaceChildren();
+  if (demoResultEl) demoResultEl.hidden = true;
+  if (demoStripeLink) {
+    demoStripeLink.href = '#';
+    demoStripeLink.hidden = true;
+  }
+  if (demoZipBtn) demoZipBtn.hidden = true;
+}
+
+function syncSandboxModeUi(sessionInfo = currentSessionInfo) {
+  if (sessionInfo && typeof sessionInfo === 'object') {
+    currentSessionInfo = { ...currentSessionInfo, ...sessionInfo };
+  }
+  const isSandbox = currentSessionInfo.stripeSandboxMode === true;
+  const badge = document.getElementById('adminStripeModeBadge');
+  const note = document.getElementById('adminSandboxNote');
+  const runDemoBtn = document.getElementById('adminRunSandboxDemoBtn');
+  const clearDemoBtn = document.getElementById('adminClearDemoQueueBtn');
+  const hasDemoOrders = serverQueueOrders.some((order) => Boolean(order && order.isDemo));
+
+  if (badge) {
+    badge.textContent = isSandbox ? 'Stripe Sandbox (sk_test_)' : 'Live Billing Guard Active';
+    badge.classList.toggle('status-pill--warn', !isSandbox);
+  }
+  if (note) {
+    note.textContent = isSandbox
+      ? 'Sandbox test key active: runs real Stripe Sandbox API calls (Customer → Audit → Checkout Session → Milestone 1 Deposit + Credit → Milestone 2 Capture → Handoff .zip).'
+      : 'Live Stripe billing is active, so automated Stripe Sandbox test charges are paused to prevent live charges. Load Sample Orders to test queue & handoff controls without charging Stripe, or switch to a sk_test_... key to run live API sandbox cycles.';
+  }
+  if (runDemoBtn) {
+    runDemoBtn.disabled = !isSandbox;
+    runDemoBtn.textContent = isSandbox ? 'Run Full Sandbox Cycle' : 'Sandbox Key Required (sk_test_)';
+  }
+  if (clearDemoBtn) {
+    clearDemoBtn.hidden = !hasDemoOrders;
+  }
+}
+
+async function handleUnauthorizedResponse() {
+  clearAdminSessionToken();
+  resetAdminWorkspaceDom();
+  const info = await fetchServerSession();
+  showAdminGate(info, 'Admin session expired or could not be verified. Sign in again to continue.');
+}
+
 async function fetchAdminQueue() {
   try {
     const res = await fetch('/api/orders?scope=all', {
@@ -66,10 +127,7 @@ async function fetchAdminQueue() {
     });
     const json = await res.json().catch(() => null);
     if (res.status === 401 || res.status === 403) {
-      clearAdminSessionToken();
-      const info = await fetchServerSession();
-      showAdminGate(info);
-      return;
+      return { ok: false, unauthorized: true };
     }
     if (res.ok && json && json.ok && json.data) {
       serverQueueOrders = Array.isArray(json.data.orders) ? json.data.orders : [];
@@ -78,10 +136,24 @@ async function fetchAdminQueue() {
         counts: json.data.counts || { total: serverQueueOrders.length, paid: 0, review: 0 }
       };
       renderAdminQueue();
+      syncSandboxModeUi();
+      return { ok: true };
     }
+    setNodeText('adminActionStatus', (json && json.error && json.error.message) || 'Unable to load server order queue.');
+    return { ok: false, unauthorized: false };
   } catch (_err) {
     setNodeText('adminActionStatus', 'Unable to load server order queue.');
+    return { ok: false, unauthorized: false };
   }
+}
+
+async function refreshAdminQueueOrLock() {
+  const result = await fetchAdminQueue();
+  if (result.unauthorized) {
+    await handleUnauthorizedResponse();
+    return false;
+  }
+  return result.ok;
 }
 
 async function runOrderAction(orderId, action, triggerBtn, successMsg) {
@@ -98,6 +170,10 @@ async function runOrderAction(orderId, action, triggerBtn, successMsg) {
       },
       body: JSON.stringify({ orderId, action })
     });
+    if (res.status === 401 || res.status === 403) {
+      await handleUnauthorizedResponse();
+      return;
+    }
     const json = await res.json().catch(() => null);
     if (!res.ok || !json || !json.ok) {
       const msg = (json && json.error && json.error.message) || 'Admin action failed.';
@@ -105,12 +181,42 @@ async function runOrderAction(orderId, action, triggerBtn, successMsg) {
       return;
     }
     setNodeText('adminActionStatus', successMsg);
-    await fetchAdminQueue();
+    await refreshAdminQueueOrLock();
   } catch (_err) {
     setNodeText('adminActionStatus', 'Network error while updating order.');
   } finally {
     inFlightOrderIds.delete(orderId);
     renderAdminQueue();
+  }
+}
+
+async function runQueueSeedAction(action, triggerBtn, successMsg) {
+  if (triggerBtn) triggerBtn.disabled = true;
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeaders()
+      },
+      body: JSON.stringify({ action })
+    });
+    if (res.status === 401 || res.status === 403) {
+      await handleUnauthorizedResponse();
+      return;
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json || !json.ok) {
+      setNodeText('adminActionStatus', (json && json.error && json.error.message) || 'Queue sample action failed.');
+      return;
+    }
+    setNodeText('adminActionStatus', successMsg);
+    await refreshAdminQueueOrLock();
+  } catch (_err) {
+    setNodeText('adminActionStatus', 'Network error while updating sample queue orders.');
+  } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
   }
 }
 
@@ -129,6 +235,10 @@ async function handleCaptureMilestone2(order, triggerBtn) {
       },
       body: JSON.stringify({ orderId: order.orderId })
     });
+    if (res.status === 401 || res.status === 403) {
+      await handleUnauthorizedResponse();
+      return;
+    }
     const json = await res.json().catch(() => null);
     if (!res.ok || !json || !json.ok) {
       const msg = (json && json.error && json.error.message) || 'Milestone 2 capture could not be completed.';
@@ -144,7 +254,7 @@ async function handleCaptureMilestone2(order, triggerBtn) {
       showFallbackPaymentUrl(paymentUrl);
       setNodeText('adminActionStatus', `Action required for ${order.orderId}. Copy the fallback payment URL below for the buyer.`);
     }
-    await fetchAdminQueue();
+    await refreshAdminQueueOrLock();
   } catch (_err) {
     setNodeText('adminActionStatus', 'Network error while capturing Milestone 2.');
   } finally {
@@ -161,6 +271,10 @@ async function handlePreviewHandoffZip(order, triggerBtn) {
       credentials: 'same-origin',
       headers: getAdminAuthHeaders()
     });
+    if (res.status === 401 || res.status === 403) {
+      await handleUnauthorizedResponse();
+      return;
+    }
     if (!res.ok) {
       const errJson = await res.json().catch(() => null);
       setNodeText('adminActionStatus', (errJson && errJson.error && errJson.error.message) || 'Handoff .zip unavailable.');
@@ -215,7 +329,7 @@ function renderAdminQueue() {
     const td = document.createElement('td');
     td.colSpan = 9;
     td.className = 'yr-col-label';
-    td.textContent = 'No server orders recorded yet.';
+    td.textContent = 'No server orders recorded yet. Complete a Stripe checkout or click Load Sample Orders below.';
     tr.appendChild(td);
     body.replaceChildren(tr);
     return;
@@ -355,6 +469,13 @@ function renderAdminQueue() {
 }
 
 async function showAdminContent() {
+  const result = await fetchAdminQueue();
+  if (result.unauthorized) {
+    clearAdminSessionToken();
+    const info = await fetchServerSession();
+    showAdminGate(info, 'Session verification could not be confirmed. Please sign in again.');
+    return false;
+  }
   const gateHost = document.getElementById('adminGateScreen');
   if (gateHost) {
     gateHost.hidden = true;
@@ -366,10 +487,14 @@ async function showAdminContent() {
     canvas.classList.remove('is-locked');
     canvas.removeAttribute('aria-hidden');
   }
-  await fetchAdminQueue();
+  syncSandboxModeUi();
+  return true;
 }
 
-function showAdminGate(sessionInfo) {
+function showAdminGate(sessionInfo, noticeMessage = '') {
+  if (sessionInfo && typeof sessionInfo === 'object') {
+    currentSessionInfo = { ...currentSessionInfo, ...sessionInfo };
+  }
   const gateHost = document.getElementById('adminGateScreen');
   const canvas = document.getElementById('yrAdminCanvas');
   if (canvas) {
@@ -423,7 +548,12 @@ function showAdminGate(sessionInfo) {
   const errorEl = document.createElement('p');
   errorEl.className = 'auth-error';
   errorEl.setAttribute('role', 'alert');
-  errorEl.hidden = true;
+  if (noticeMessage) {
+    errorEl.textContent = noticeMessage;
+    errorEl.hidden = false;
+  } else {
+    errorEl.hidden = true;
+  }
 
   const actions = document.createElement('div');
   actions.className = 'auth-gate-actions';
@@ -459,6 +589,7 @@ function showAdminGate(sessionInfo) {
     }
     errorEl.hidden = true;
     submitBtn.disabled = true;
+    submitBtn.textContent = 'Verifying...';
     try {
       const res = await fetch('/api/session', {
         method: 'POST',
@@ -478,12 +609,17 @@ function showAdminGate(sessionInfo) {
       if (json.data && json.data.adminToken) {
         setAdminSessionToken(json.data.adminToken);
       }
-      await showAdminContent();
+      const opened = await showAdminContent();
+      if (opened) {
+        const refreshed = await fetchServerSession();
+        syncSandboxModeUi(refreshed);
+      }
     } catch (_err) {
       errorEl.textContent = 'Unable to verify admin session right now.';
       errorEl.hidden = false;
     } finally {
       submitBtn.disabled = false;
+      submitBtn.textContent = needsSetup ? 'Claim & Open /admin' : 'Verify & Open /admin';
     }
   });
 
@@ -512,7 +648,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (refreshBtn) {
     refreshBtn.addEventListener('click', () => {
       setNodeText('adminActionStatus', '');
-      fetchAdminQueue();
+      refreshAdminQueueOrLock();
     });
   }
 
@@ -520,7 +656,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (lockBtn) {
     lockBtn.addEventListener('click', async () => {
       await logoutAdminSession();
-      serverQueueOrders = [];
+      resetAdminWorkspaceDom();
       const info = await fetchServerSession();
       showAdminGate(info);
     });
@@ -539,6 +675,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         setNodeText('adminActionStatus', 'Select and copy the fallback payment URL above.');
       }
     });
+  }
+
+  const seedDemoBtn = document.getElementById('adminSeedDemoQueueBtn');
+  if (seedDemoBtn) {
+    seedDemoBtn.addEventListener('click', () => runQueueSeedAction(
+      'seed_demo_orders',
+      seedDemoBtn,
+      'Loaded 3 sample queue orders (Audit, Active Build, and Handed Off Build with downloadable handoff .zip).'
+    ));
+  }
+
+  const clearDemoBtn = document.getElementById('adminClearDemoQueueBtn');
+  if (clearDemoBtn) {
+    clearDemoBtn.addEventListener('click', () => runQueueSeedAction(
+      'clear_demo_orders',
+      clearDemoBtn,
+      'Cleared sample queue orders.'
+    ));
   }
 
   let lastSandboxBuildOrder = null;
@@ -572,6 +726,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           body: JSON.stringify({})
         });
         const json = await res.json().catch(() => null);
+        if (res.status === 401 || (res.status === 403 && !(json && json.error && json.error.code === 'SANDBOX_ONLY'))) {
+          await handleUnauthorizedResponse();
+          return;
+        }
         const steps = (json && json.data && Array.isArray(json.data.steps)) ? json.data.steps : [];
         if (demoStepsEl && steps.length > 0) {
           const items = steps.map((s) => {
@@ -611,12 +769,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           'adminActionStatus',
           `Full Stripe Sandbox cycle succeeded: Audit ${json.data.auditOrder.orderId} + Build ${json.data.buildOrder.orderId} settled and handoff .zip verified.`
         );
-        await fetchAdminQueue();
+        await refreshAdminQueueOrLock();
       } catch (_err) {
         setNodeText('adminActionStatus', 'Network error while running Stripe Sandbox demonstration.');
       } finally {
-        runDemoBtn.disabled = false;
-        runDemoBtn.textContent = 'Run Full Sandbox Cycle';
+        syncSandboxModeUi();
       }
     });
   }
@@ -630,14 +787,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   const sessionInfo = await fetchServerSession();
-  if (runDemoBtn && sessionInfo.stripeSandboxMode === false) {
-    runDemoBtn.disabled = true;
-    runDemoBtn.textContent = 'Requires Stripe Sandbox Key (sk_test_...)';
-    setNodeText(
-      'adminActionStatus',
-      'STRIPE_SECRET_KEY is currently a live key (sk_live_...). Swap in a Stripe Sandbox/Test secret key (sk_test_...) in Settings -> Secrets to run the automated sandbox demonstration safely.'
-    );
-  }
+  syncSandboxModeUi(sessionInfo);
   if (sessionInfo.isAdmin) {
     await showAdminContent();
   } else {

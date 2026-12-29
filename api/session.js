@@ -25,8 +25,15 @@ import {
 } from './_lib/auth.js';
 import { isStripeSandboxMode } from './_lib/stripe.js';
 
-function clearCookie(res, name) {
-  appendSetCookie(res, `${name}=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0`);
+function clearCookie(res, name, req) {
+  const headers = req && req.headers ? req.headers : {};
+  const proto = String(headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const host = String(headers['x-forwarded-host'] || headers.host || '').split(':')[0].toLowerCase();
+  const isLocalHttp = proto === 'http' || (!proto && (host === 'localhost' || host === '127.0.0.1'));
+  const attrs = isLocalHttp
+    ? 'Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
+    : 'Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0';
+  appendSetCookie(res, `${name}=; ${attrs}`);
 }
 
 function hashPassword(password) {
@@ -80,7 +87,7 @@ export default async function handler(req, res) {
     }
     const trade = scrubFormulaString(body.trade || 'all', 40) || 'all';
     upsertUserIdentity({ email, trade });
-    const portalToken = issuePortalSessionCookie(res, email);
+    const portalToken = issuePortalSessionCookie(res, email, undefined, req);
     return sendOk(res, {
       buyerEmail: email,
       portalToken,
@@ -89,7 +96,7 @@ export default async function handler(req, res) {
   }
 
   if (action === 'portal_logout') {
-    clearCookie(res, PORTAL_COOKIE_NAME);
+    clearCookie(res, PORTAL_COOKIE_NAME, req);
     return sendOk(res, { loggedOut: true });
   }
 
@@ -106,7 +113,7 @@ export default async function handler(req, res) {
     }
     const hashed = hashPassword(password);
     setAdminClaimHash(hashed);
-    const adminToken = issueAdminSessionCookie(res);
+    const adminToken = issueAdminSessionCookie(res, undefined, req);
     return sendOk(res, {
       isAdmin: true,
       adminClaimed: true,
@@ -135,7 +142,7 @@ export default async function handler(req, res) {
       return sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid admin password or token.');
     }
 
-    const adminToken = issueAdminSessionCookie(res);
+    const adminToken = issueAdminSessionCookie(res, undefined, req);
     return sendOk(res, {
       isAdmin: true,
       adminToken
@@ -143,7 +150,7 @@ export default async function handler(req, res) {
   }
 
   if (action === 'admin_logout') {
-    clearCookie(res, ADMIN_COOKIE_NAME);
+    clearCookie(res, ADMIN_COOKIE_NAME, req);
     return sendOk(res, { loggedOut: true });
   }
 

@@ -96,11 +96,14 @@
       <section id="adminSandboxSection" class="panel filter-section" aria-label="Stripe Sandbox Checkout Demonstration">
         <div class="filter-bar">
           <div>
-            <span class="sec-tag">Stripe Sandbox · End-to-End Verification</span>
-            <h2>Run a full-cycle Stripe sandbox checkout demonstration.</h2>
-            <p class="yr-inline-note">Executes real Stripe Sandbox API calls: Customer → $49.00 Audit charge → Hosted Checkout Session → Milestone 1 deposit (with $49.00 credit applied) → Off-session Milestone 2 capture → Single-tenant handoff .zip.</p>
+            <span class="sec-tag">Stripe Verification &amp; Queue Testing</span>
+            <h2>Verify full checkout cycles &amp; queue controls.</h2>
+            <p id="adminSandboxNote" class="yr-inline-note">Executes real Stripe Sandbox calls when a test key (sk_test_...) is active, or loads safe sample queue orders when live billing protection is on.</p>
           </div>
           <div class="cta-row">
+            <span id="adminStripeModeBadge" class="status-pill">Checking Stripe Mode...</span>
+            <button type="button" id="adminSeedDemoQueueBtn" data-btn="nav">Load Sample Orders</button>
+            <button type="button" id="adminClearDemoQueueBtn" data-btn="nav" hidden>Clear Samples</button>
             <button type="button" id="adminRunSandboxDemoBtn" data-btn="cta">Run Full Sandbox Cycle</button>
           </div>
         </div>

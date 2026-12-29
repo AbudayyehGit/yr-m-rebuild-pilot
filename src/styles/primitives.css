@@ -2169,6 +2169,24 @@ summary:focus-visible {
   white-space: nowrap;
 }
 
+.status-pill--warn {
+  background: var(--accent-soft);
+  border-color: #C2410C;
+  color: var(--stamp-rust);
+}
+
+#adminFallbackUrlWrap .cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#adminFallbackUrlInput {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
 /* ============================================================================
  * 9. MODALS & BUILD CART DRAWER
  * ============================================================================ */
@@ -2682,6 +2700,12 @@ input[type="number"],
 .yr-statement td {
   padding: 0.5rem 0;
   border-bottom: 1px solid #E2E8F0;
+}
+
+.ledger-table.yr-statement th,
+.ledger-table.yr-statement td {
+  padding: 10px 12px;
+  vertical-align: middle;
 }
 
 .yr-statement th.yr-col-label,

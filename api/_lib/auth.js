@@ -60,23 +60,34 @@ function verifySignedToken(token) {
   }
 }
 
-export function issuePortalSessionCookie(res, email, ttlMs = 30 * 60 * 1000) {
+function buildCookieAttributes(req, maxAgeSec = 1800) {
+  const headers = req && req.headers ? req.headers : {};
+  const proto = String(headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const host = String(headers['x-forwarded-host'] || headers.host || '').split(':')[0].toLowerCase();
+  const isLocalHttp = proto === 'http' || (!proto && (host === 'localhost' || host === '127.0.0.1'));
+  if (isLocalHttp) {
+    return `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}`;
+  }
+  return `Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${maxAgeSec}`;
+}
+
+export function issuePortalSessionCookie(res, email, ttlMs = 30 * 60 * 1000, req = null) {
   const token = signPayload({
     typ: 'portal',
     email: normalizeEmail(email),
     exp: Date.now() + ttlMs
   });
-  appendSetCookie(res, `${PORTAL_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=1800`);
+  appendSetCookie(res, `${PORTAL_COOKIE_NAME}=${encodeURIComponent(token)}; ${buildCookieAttributes(req, 1800)}`);
   return token;
 }
 
-export function issueAdminSessionCookie(res, ttlMs = 30 * 60 * 1000) {
+export function issueAdminSessionCookie(res, ttlMs = 30 * 60 * 1000, req = null) {
   const token = signPayload({
     typ: 'admin',
     role: 'admin',
     exp: Date.now() + ttlMs
   });
-  appendSetCookie(res, `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=1800`);
+  appendSetCookie(res, `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}; ${buildCookieAttributes(req, 1800)}`);
   return token;
 }
 

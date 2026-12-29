@@ -104,6 +104,7 @@ export function saveServerOrder(order) {
       : (Number.isSafeInteger(order.balance_due_cents) ? order.balance_due_cents : (prev.balanceDueCents || 0)),
     status: String(order.status ?? order.state ?? prev.status ?? 'pending_payment'),
     state: String(order.state ?? order.status ?? prev.state ?? 'pending_payment'),
+    is_demo: Boolean(order.is_demo ?? prev.is_demo ?? false),
     timestamp: order.timestamp || prev.timestamp || nowIso,
     updatedAt: nowIso
   };
@@ -172,6 +173,21 @@ export function listOrdersByEmail(email) {
     if (order.buyer_email === normalized) results.push({ ...order });
   }
   return results.sort((a, b) => Date.parse(b.timestamp || 0) - Date.parse(a.timestamp || 0));
+}
+
+export function deleteDemoOrders() {
+  const store = getBackingStore();
+  let removed = 0;
+  for (const [orderId, order] of store.ordersById.entries()) {
+    if (!order || order.is_demo !== true) continue;
+    store.ordersById.delete(orderId);
+    if (order.stripe_session_id) store.orderIdBySessionId.delete(order.stripe_session_id);
+    if (order.stripe_payment_intent_id) store.orderIdByPaymentIntentId.delete(order.stripe_payment_intent_id);
+    if (order.milestone_2_payment_intent_id) store.orderIdByPaymentIntentId.delete(order.milestone_2_payment_intent_id);
+    store.redeemedAuditIds.delete(orderId);
+    removed += 1;
+  }
+  return removed;
 }
 
 export function updateOrderIntake(orderId, { attachmentName, intake } = {}) {
@@ -324,6 +340,7 @@ export function sanitizeOrderForActor(order, actor = { isAdmin: false, buyerEmai
     intake: order.intake || null,
     slaDueAt: order.sla_due_at || null,
     creditExpiresAt: order.sku === AUDIT_ITEM.sku ? computeCreditExpiryAt(order) : null,
+    isDemo: Boolean(order.is_demo),
     timestamp: order.timestamp,
     updatedAt: order.updatedAt || order.timestamp
   };
