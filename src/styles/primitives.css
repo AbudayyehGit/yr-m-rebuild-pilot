@@ -3098,13 +3098,14 @@ kbd {
 
 .yr-radio-pill {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 48px;
   min-width: 48px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 6px 8px;
   border-radius: var(--radius-md);
   border: 1.5px solid #CBD5E1;
   background: #FFFFFF;
@@ -3116,6 +3117,11 @@ kbd {
   text-align: center;
   cursor: pointer;
   transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.yr-segmented-group--5 .yr-radio-pill {
+  gap: 3px;
+  padding: 6px 4px;
 }
 
 .yr-radio-pill:hover:not(.is-active):not([aria-checked="true"]) {
@@ -3624,10 +3630,10 @@ kbd {
   bottom: 0;
   z-index: 35;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 12px;
   border-radius: var(--radius-md);
   background: #FFFFFF;
   color: #0F172A;
@@ -3637,7 +3643,10 @@ kbd {
 
 .yr-mobile-kpi-meta {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -3645,8 +3654,10 @@ kbd {
   font-family: var(--font-digital);
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.25;
   text-transform: uppercase;
   color: #334155;
+  min-width: 0;
 }
 
 .yr-mobile-kpi-value {
@@ -3654,11 +3665,18 @@ kbd {
   font-size: 20px;
   font-weight: 800;
   color: #0F172A;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .yr-mobile-kpi-cta {
   min-height: 48px;
-  flex-shrink: 0;
+  width: 100%;
+  padding: 8px 10px;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 @media (min-width: 1024px) {
@@ -3760,10 +3778,10 @@ kbd {
 }
 
 .yr-mobile-kpi-actions {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  flex-shrink: 0;
+  width: 100%;
 }
 
 .yr-kpi-margin-badge {
