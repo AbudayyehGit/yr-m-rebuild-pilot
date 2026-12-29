@@ -39,7 +39,7 @@ export function clearAdminSessionToken() {
 export function getPortalAuthHeaders() {
   const headers = { 'X-Requested-With': 'XMLHttpRequest' };
   if (memoryPortalToken) {
-    headers.Authorization = `Bearer ${memoryPortalToken}`;
+    headers['X-Portal-Token'] = memoryPortalToken;
   }
   return headers;
 }
@@ -47,7 +47,7 @@ export function getPortalAuthHeaders() {
 export function getAdminAuthHeaders() {
   const headers = { 'X-Requested-With': 'XMLHttpRequest' };
   if (memoryAdminToken) {
-    headers.Authorization = `Bearer ${memoryAdminToken}`;
+    headers['X-Admin-Token'] = memoryAdminToken;
   }
   return headers;
 }
@@ -57,7 +57,7 @@ export async function fetchServerSession() {
     const res = await fetch('/api/session', {
       method: 'GET',
       credentials: 'same-origin',
-      headers: getAdminAuthHeaders()
+      headers: { ...getPortalAuthHeaders(), ...getAdminAuthHeaders() }
     });
     const json = await res.json().catch(() => null);
     if (res.ok && json && json.ok && json.data) {

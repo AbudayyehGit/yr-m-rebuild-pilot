@@ -2,13 +2,23 @@ import crypto from 'node:crypto';
 import { appendSetCookie, getQueryParams, normalizeEmail, parseCookies } from './http.js';
 import { getServerOrderBySessionId } from './store.js';
 
-const EPHEMERAL_SESSION_KEY = crypto.randomBytes(32).toString('hex');
+const EPHEMERAL_SESSION_KEY = globalThis.__YOURADIUS_EPHEMERAL_SESSION_KEY__
+  || (globalThis.__YOURADIUS_EPHEMERAL_SESSION_KEY__ = crypto.randomBytes(32).toString('hex'));
 export const PORTAL_COOKIE_NAME = 'yr_portal_session';
 export const ADMIN_COOKIE_NAME = 'yr_admin_session';
 
 function getSigningSecret() {
   const configured = process.env.SESSION_SECRET ? String(process.env.SESSION_SECRET).trim() : '';
-  return configured || EPHEMERAL_SESSION_KEY;
+  if (configured) return configured;
+  const adminSecret = process.env.ADMIN_SECRET ? String(process.env.ADMIN_SECRET).trim() : '';
+  const stripeSecret = process.env.STRIPE_SECRET_KEY ? String(process.env.STRIPE_SECRET_KEY).trim() : '';
+  if (adminSecret || stripeSecret) {
+    return crypto
+      .createHash('sha256')
+      .update(`youradius-session-v1:${adminSecret}:${stripeSecret}`)
+      .digest('hex');
+  }
+  return EPHEMERAL_SESSION_KEY;
 }
 
 function getAdminSecret() {
@@ -76,6 +86,7 @@ export function resolveActor(req) {
   const authHeader = String(headers.authorization || '').trim();
   const bearerToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
   const xAdminToken = String(headers['x-admin-token'] || '').trim();
+  const xPortalToken = String(headers['x-portal-token'] || '').trim();
   const adminCookie = cookies.get(ADMIN_COOKIE_NAME) || '';
   const portalCookie = cookies.get(PORTAL_COOKIE_NAME) || '';
   const adminSecret = getAdminSecret();
@@ -127,6 +138,13 @@ export function resolveActor(req) {
         authMethod = 'portal_cookie';
         viaCookie = true;
       }
+    }
+  }
+  if (!buyerEmail && xPortalToken) {
+    const parsedHeader = verifySignedToken(xPortalToken);
+    if (parsedHeader && parsedHeader.typ === 'portal' && parsedHeader.email) {
+      buyerEmail = normalizeEmail(parsedHeader.email);
+      if (!isAdmin) authMethod = 'portal_header';
     }
   }
   if (!buyerEmail && bearerToken) {

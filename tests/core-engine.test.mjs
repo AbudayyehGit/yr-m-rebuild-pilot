@@ -643,11 +643,11 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     await sessionHandler(duplicateClaim.req, duplicateClaim.res);
     assert.equal(duplicateClaim.res.statusCode, 409);
 
-    // Admin fetches full build queue & marks build READY_FOR_HANDOFF
+    // Admin fetches full build queue & marks build READY_FOR_HANDOFF using proxy-safe X-Admin-Token
     const adminQueue = createMockReqRes({
       method: 'GET',
       url: '/api/orders?scope=all',
-      headers: { authorization: `Bearer ${adminToken}` }
+      headers: { 'x-admin-token': adminToken }
     });
     await ordersHandler(adminQueue.req, adminQueue.res);
     assert.equal(adminQueue.res.statusCode, 200);
@@ -656,7 +656,7 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     const markReady = createMockReqRes({
       method: 'POST',
       url: '/api/orders',
-      headers: { authorization: `Bearer ${adminToken}` },
+      headers: { 'x-admin-token': adminToken },
       body: { action: 'mark_ready', orderId }
     });
     await ordersHandler(markReady.req, markReady.res);
