@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Build Queue Admin | YouRadius.com</title>
-  <meta name="description" content="Internal build queue for tracking paid orders, credit redemptions, active build slot lock, and Milestone 2 invoices." />
+  <meta name="description" content="Internal build queue for tracking paid orders, credit redemptions, active build slot lock, and Milestone 2 billing." />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="color-scheme" content="light only" />
   <meta name="theme-color" content="#F5F2EB" />
@@ -47,14 +47,18 @@
 
   <div class="stage-wrapper">
     <section id="adminGateScreen" class="portal-gate-screen" aria-label="Admin verification"></section>
-    <main id="yrAdminCanvas" class="yr-canvas is-locked" aria-hidden="true">
+    <main id="yrAdminCanvas" class="yr-canvas is-locked" aria-hidden="true" hidden>
       <section class="panel filter-section" aria-label="Active build queue">
         <div class="filter-bar">
           <div>
-            <span class="sec-tag">Admin · Active Build Queue</span>
+            <span id="adminViewTag" class="sec-tag">Admin · Active Build Queue</span>
             <h1>Paid orders, credit status &amp; Milestone 2 billing.</h1>
           </div>
-          <span id="adminBuildSlotBadge" class="status-pill">Build Slot: Open</span>
+          <div class="cta-row">
+            <span id="adminBuildSlotBadge" class="status-pill">Build Slot: Open</span>
+            <button type="button" id="adminRefreshBtn" data-btn="nav">Refresh Queue</button>
+            <button type="button" id="adminLockBtn" data-btn="nav">Lock Admin</button>
+          </div>
         </div>
         <div class="portal-ctx-strip">
           <div class="portal-ctx-chip"><span class="k">Orders</span><span id="adminOrderCount" class="v yr-tabular-nums">0</span></div>
@@ -67,16 +71,24 @@
               <tr>
                 <th class="yr-col-label">Order</th>
                 <th class="yr-col-label">SKU</th>
+                <th class="yr-col-label">PaymentIntent ID</th>
                 <th class="yr-col-label">Shop / Email</th>
                 <th class="yr-col-label">Status</th>
                 <th class="yr-col-label">Credit</th>
-                <th class="yr-col-num">Paid Today</th>
+                <th class="yr-col-num">Milestone 1</th>
                 <th class="yr-col-num">Milestone 2</th>
                 <th class="yr-col-label">Action</th>
               </tr>
             </thead>
             <tbody id="adminOrdersBody"></tbody>
           </table>
+        </div>
+        <div id="adminFallbackUrlWrap" class="field-group" hidden>
+          <label for="adminFallbackUrlInput">Fallback Hosted Payment URL (copy and send to buyer)</label>
+          <div class="cta-row">
+            <input type="text" id="adminFallbackUrlInput" readonly />
+            <button type="button" id="adminCopyFallbackBtn" data-btn="nav">Copy URL</button>
+          </div>
         </div>
         <p id="adminActionStatus" class="yr-inline-note" aria-live="polite"></p>
       </section>

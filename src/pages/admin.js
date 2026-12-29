@@ -1,30 +1,187 @@
-import { CHECKOUT_STATES, createEmptyCart, removeItemFromCart } from '../core/core-engine.js';
+import { AUDIT_ITEM, CHECKOUT_STATES, createEmptyCart, removeItemFromCart } from '../core/core-engine.js';
 import {
-  getPortalSession,
-  isPortalUnlocked,
+  clearAdminSessionToken,
+  fetchServerSession,
+  getAdminAuthHeaders,
+  logoutAdminSession,
   readPortalContext,
   savePortalContext,
-  buildAuthGateCard
+  setAdminSessionToken
 } from '../modules/auth-gate.js';
 import {
   loadCartState,
   openCartDrawer,
   closeCartDrawer,
-  renderCartDrawer as renderCartDrawerUI,
-  loadOrders,
-  updateOrder,
-  hasActiveBuildSlot
+  renderCartDrawer as renderCartDrawerUI
 } from '../modules/cart-ui.js';
 import {
   fmtUSDCents,
   setNodeText,
+  getSafeCheckoutUrl,
   closeMobileMenu,
   bindMobileMenuToggle,
   bindCartDrawerShell
 } from '../modules/dom-helpers.js';
 
 let cartState = loadCartState();
-let activeGate = null;
+let serverQueueOrders = [];
+let serverQueueMeta = { buildSlotLocked: false, counts: { total: 0, paid: 0, review: 0 } };
+const inFlightOrderIds = new Set();
+
+function navigateBackFromAdmin() {
+  try {
+    if (document.referrer) {
+      const refUrl = new URL(document.referrer);
+      if (refUrl.origin === window.location.origin && refUrl.pathname.replace(/\/+$/, '') !== '/admin') {
+        window.location.assign(refUrl.href);
+        return;
+      }
+    }
+  } catch (_err) {
+    // Fall through to home
+  }
+  window.location.assign('/');
+}
+
+function showFallbackPaymentUrl(url) {
+  const safeUrl = getSafeCheckoutUrl(url);
+  const wrap = document.getElementById('adminFallbackUrlWrap');
+  const input = document.getElementById('adminFallbackUrlInput');
+  if (!wrap || !input) return;
+  if (!safeUrl) {
+    wrap.hidden = true;
+    input.value = '';
+    return;
+  }
+  input.value = safeUrl;
+  wrap.hidden = false;
+}
+
+async function fetchAdminQueue() {
+  try {
+    const res = await fetch('/api/orders?scope=all', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: getAdminAuthHeaders()
+    });
+    const json = await res.json().catch(() => null);
+    if (res.status === 401 || res.status === 403) {
+      clearAdminSessionToken();
+      const info = await fetchServerSession();
+      showAdminGate(info);
+      return;
+    }
+    if (res.ok && json && json.ok && json.data) {
+      serverQueueOrders = Array.isArray(json.data.orders) ? json.data.orders : [];
+      serverQueueMeta = {
+        buildSlotLocked: Boolean(json.data.buildSlotLocked),
+        counts: json.data.counts || { total: serverQueueOrders.length, paid: 0, review: 0 }
+      };
+      renderAdminQueue();
+    }
+  } catch (_err) {
+    setNodeText('adminActionStatus', 'Unable to load server order queue.');
+  }
+}
+
+async function runOrderAction(orderId, action, triggerBtn, successMsg) {
+  if (!orderId || inFlightOrderIds.has(orderId)) return;
+  inFlightOrderIds.add(orderId);
+  if (triggerBtn) triggerBtn.disabled = true;
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeaders()
+      },
+      body: JSON.stringify({ orderId, action })
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json || !json.ok) {
+      const msg = (json && json.error && json.error.message) || 'Admin action failed.';
+      setNodeText('adminActionStatus', msg);
+      return;
+    }
+    setNodeText('adminActionStatus', successMsg);
+    await fetchAdminQueue();
+  } catch (_err) {
+    setNodeText('adminActionStatus', 'Network error while updating order.');
+  } finally {
+    inFlightOrderIds.delete(orderId);
+    renderAdminQueue();
+  }
+}
+
+async function handleCaptureMilestone2(order, triggerBtn) {
+  if (!order || inFlightOrderIds.has(order.orderId)) return;
+  inFlightOrderIds.add(order.orderId);
+  triggerBtn.disabled = true;
+  triggerBtn.textContent = 'Capturing...';
+  try {
+    const res = await fetch('/api/charge-milestone-2', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeaders()
+      },
+      body: JSON.stringify({ orderId: order.orderId })
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json || !json.ok) {
+      const msg = (json && json.error && json.error.message) || 'Milestone 2 capture could not be completed.';
+      setNodeText('adminActionStatus', msg);
+      return;
+    }
+    const status = json.status || (json.data && json.data.status);
+    if (status === 'succeeded') {
+      showFallbackPaymentUrl('');
+      setNodeText('adminActionStatus', `Milestone 2 captured for ${order.orderId}. Handoff .zip unlocked.`);
+    } else if (status === 'action_required') {
+      const paymentUrl = json.paymentUrl || (json.data && json.data.paymentUrl) || '';
+      showFallbackPaymentUrl(paymentUrl);
+      setNodeText('adminActionStatus', `Action required for ${order.orderId}. Copy the fallback payment URL below for the buyer.`);
+    }
+    await fetchAdminQueue();
+  } catch (_err) {
+    setNodeText('adminActionStatus', 'Network error while capturing Milestone 2.');
+  } finally {
+    inFlightOrderIds.delete(order.orderId);
+    renderAdminQueue();
+  }
+}
+
+async function handlePreviewHandoffZip(order, triggerBtn) {
+  if (!order) return;
+  triggerBtn.disabled = true;
+  try {
+    const res = await fetch(`/api/handoff-zip?orderId=${encodeURIComponent(order.orderId)}`, {
+      credentials: 'same-origin',
+      headers: getAdminAuthHeaders()
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      setNodeText('adminActionStatus', (errJson && errJson.error && errJson.error.message) || 'Handoff .zip unavailable.');
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `youradius-${order.orderId.toLowerCase()}-handoff.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNodeText('adminActionStatus', `Downloaded handoff preview for ${order.orderId}.`);
+  } catch (_err) {
+    setNodeText('adminActionStatus', 'Unable to preview handoff .zip.');
+  } finally {
+    triggerBtn.disabled = false;
+  }
+}
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
@@ -42,34 +199,33 @@ function renderCartDrawer() {
 
 function renderAdminQueue() {
   const body = document.getElementById('adminOrdersBody');
-  const orders = loadOrders();
-  const slotLocked = hasActiveBuildSlot(orders);
-  const paidCount = orders.filter(
-    (o) => o && (o.state === CHECKOUT_STATES.PAID || o.state === CHECKOUT_STATES.AWAITING_SHEET)
-  ).length;
-  const reviewCount = orders.filter(
-    (o) => o && o.state === CHECKOUT_STATES.RECONCILIATION_REVIEW
-  ).length;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'pm') {
+    setNodeText('adminViewTag', 'Admin · PM View (?view=pm)');
+  }
 
-  setNodeText('adminBuildSlotBadge', slotLocked ? 'Build Slot: 1 Active (Locked)' : 'Build Slot: Open');
-  setNodeText('adminOrderCount', String(orders.length));
-  setNodeText('adminPaidCount', String(paidCount));
-  setNodeText('adminReviewCount', String(reviewCount));
+  setNodeText('adminBuildSlotBadge', serverQueueMeta.buildSlotLocked ? 'Build Slot: 1 Active (Locked)' : 'Build Slot: Open');
+  setNodeText('adminOrderCount', String(serverQueueMeta.counts.total));
+  setNodeText('adminPaidCount', String(serverQueueMeta.counts.paid));
+  setNodeText('adminReviewCount', String(serverQueueMeta.counts.review));
 
   if (!body) return;
-  if (orders.length === 0) {
+  if (serverQueueOrders.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 8;
+    td.colSpan = 9;
     td.className = 'yr-col-label';
-    td.textContent = 'No orders recorded yet.';
+    td.textContent = 'No server orders recorded yet.';
     tr.appendChild(td);
     body.replaceChildren(tr);
     return;
   }
 
-  const rows = orders.map((order) => {
+  const rows = serverQueueOrders.map((order) => {
     const tr = document.createElement('tr');
+    const orderStatus = order.status || order.state || 'pending_payment';
+    const isBuild = typeof order.sku === 'string' && order.sku.startsWith('YR-BLD-');
+    const isAudit = order.sku === AUDIT_ITEM.sku;
 
     const idTd = document.createElement('td');
     idTd.className = 'yr-sku-mono';
@@ -81,63 +237,124 @@ function renderAdminQueue() {
     skuSpan.textContent = order.sku;
     skuTd.appendChild(skuSpan);
 
+    const piTd = document.createElement('td');
+    piTd.className = 'yr-sku-mono';
+    piTd.textContent = order.stripePaymentIntentId || order.stripeSessionId || '—';
+
     const shopTd = document.createElement('td');
-    shopTd.textContent = order.shopName || order.contactEmail;
+    shopTd.textContent = [order.shopName, order.buyerEmail].filter(Boolean).join(' · ') || '—';
 
     const stateTd = document.createElement('td');
     const pill = document.createElement('span');
     pill.className = 'status-pill';
-    pill.textContent = order.state;
+    pill.textContent = orderStatus;
     stateTd.appendChild(pill);
 
     const creditTd = document.createElement('td');
-    creditTd.textContent = order.creditRedeemed || order.creditAppliedCents > 0
-      ? `Redeemed (${fmtUSDCents(order.creditAppliedCents)})`
-      : 'None';
+    if (isAudit) {
+      const ext = order.creditExtendedDays > 0 ? ` (+${order.creditExtendedDays}d)` : '';
+      creditTd.textContent = `${order.creditStatus || 'ACTIVE'}${ext}`;
+    } else if (order.creditAppliedCents > 0) {
+      creditTd.textContent = `Applied (${fmtUSDCents(order.creditAppliedCents)})`;
+    } else {
+      creditTd.textContent = 'None';
+    }
 
     const paidTd = document.createElement('td');
     paidTd.className = 'yr-col-num yr-tabular-nums';
-    paidTd.textContent = fmtUSDCents(order.dueTodayCents);
+    paidTd.textContent = fmtUSDCents(order.milestone1Cents || order.dueTodayCents || 0);
 
     const balTd = document.createElement('td');
     balTd.className = 'yr-col-num yr-tabular-nums';
-    balTd.textContent = fmtUSDCents(order.balanceDueCents);
+    balTd.textContent = fmtUSDCents(order.balanceDueCents || 0);
 
     const actTd = document.createElement('td');
-    const isBuild = typeof order.sku === 'string' && order.sku.startsWith('YR-BLD-');
-    if (isBuild && order.balanceDueCents > 0) {
+    const btnWrap = document.createElement('div');
+    btnWrap.className = 'cta-row';
+
+    if (isBuild && orderStatus === CHECKOUT_STATES.READY_FOR_HANDOFF && order.balanceDueCents > 0) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.setAttribute('data-btn', order.milestone2Invoiced ? 'nav' : 'cta');
-      btn.disabled = Boolean(order.milestone2Invoiced);
-      btn.textContent = order.milestone2Invoiced
-        ? 'M2 Invoiced'
-        : `Invoice ${fmtUSDCents(order.balanceDueCents)}`;
-      btn.addEventListener('click', () => {
-        updateOrder(order.orderId, { milestone2Invoiced: true });
-        setNodeText(
-          'adminActionStatus',
-          `Milestone 2 invoice queued for ${order.orderId} (${order.sku}) — ${fmtUSDCents(order.balanceDueCents)}.`
-        );
-        renderAdminQueue();
-      });
-      actTd.appendChild(btn);
+      btn.setAttribute('data-btn', 'cta');
+      btn.disabled = inFlightOrderIds.has(order.orderId);
+      btn.textContent = 'Capture Milestone 2 & Unlock Handoff';
+      btn.addEventListener('click', () => handleCaptureMilestone2(order, btn));
+      btnWrap.appendChild(btn);
+    } else if (isBuild && orderStatus === CHECKOUT_STATES.HANDED_OFF && order.balanceDueCents === 0) {
+      const zipBtn = document.createElement('button');
+      zipBtn.type = 'button';
+      zipBtn.setAttribute('data-btn', 'nav');
+      zipBtn.textContent = 'Preview Handoff .zip';
+      zipBtn.addEventListener('click', () => handlePreviewHandoffZip(order, zipBtn));
+      btnWrap.appendChild(zipBtn);
+    } else if (isBuild && orderStatus !== CHECKOUT_STATES.HANDED_OFF && orderStatus !== CHECKOUT_STATES.REFUNDED) {
+      const readyBtn = document.createElement('button');
+      readyBtn.type = 'button';
+      readyBtn.setAttribute('data-btn', 'nav');
+      readyBtn.disabled = inFlightOrderIds.has(order.orderId);
+      readyBtn.textContent = 'Mark Ready';
+      readyBtn.addEventListener('click', () => runOrderAction(
+        order.orderId,
+        'mark_ready',
+        readyBtn,
+        `Order ${order.orderId} marked READY_FOR_HANDOFF.`
+      ));
+      btnWrap.appendChild(readyBtn);
+    }
+
+    if (isBuild && order.milestone2PaymentUrl) {
+      const urlBtn = document.createElement('button');
+      urlBtn.type = 'button';
+      urlBtn.setAttribute('data-btn', 'nav');
+      urlBtn.textContent = 'Show Payment URL';
+      urlBtn.addEventListener('click', () => showFallbackPaymentUrl(order.milestone2PaymentUrl));
+      btnWrap.appendChild(urlBtn);
+    }
+
+    if (isAudit) {
+      const extBtn = document.createElement('button');
+      extBtn.type = 'button';
+      extBtn.setAttribute('data-btn', 'nav');
+      extBtn.disabled = inFlightOrderIds.has(order.orderId);
+      extBtn.textContent = '+14d Credit';
+      extBtn.addEventListener('click', () => runOrderAction(
+        order.orderId,
+        'extend_audit_credit',
+        extBtn,
+        `Extended Audit credit window for ${order.orderId} by +14 days.`
+      ));
+      btnWrap.appendChild(extBtn);
+
+      if (orderStatus !== 'DELIVERED') {
+        const delivBtn = document.createElement('button');
+        delivBtn.type = 'button';
+        delivBtn.setAttribute('data-btn', 'nav');
+        delivBtn.disabled = inFlightOrderIds.has(order.orderId);
+        delivBtn.textContent = 'Mark Delivered';
+        delivBtn.addEventListener('click', () => runOrderAction(
+          order.orderId,
+          'mark_delivered',
+          delivBtn,
+          `Audit ${order.orderId} marked DELIVERED.`
+        ));
+        btnWrap.appendChild(delivBtn);
+      }
+    }
+
+    if (btnWrap.childNodes.length > 0) {
+      actTd.appendChild(btnWrap);
     } else {
       actTd.textContent = '—';
     }
 
-    tr.append(idTd, skuTd, shopTd, stateTd, creditTd, paidTd, balTd, actTd);
+    tr.append(idTd, skuTd, piTd, shopTd, stateTd, creditTd, paidTd, balTd, actTd);
     return tr;
   });
 
   body.replaceChildren(...rows);
 }
 
-function showAdminContent() {
-  if (activeGate) {
-    activeGate.destroy();
-    activeGate = null;
-  }
+async function showAdminContent() {
   const gateHost = document.getElementById('adminGateScreen');
   if (gateHost) {
     gateHost.hidden = true;
@@ -149,43 +366,135 @@ function showAdminContent() {
     canvas.classList.remove('is-locked');
     canvas.removeAttribute('aria-hidden');
   }
-  renderAdminQueue();
+  await fetchAdminQueue();
 }
 
-function showAdminGate() {
-  if (activeGate) {
-    activeGate.destroy();
-    activeGate = null;
-  }
+function showAdminGate(sessionInfo) {
   const gateHost = document.getElementById('adminGateScreen');
+  const canvas = document.getElementById('yrAdminCanvas');
+  if (canvas) {
+    canvas.hidden = true;
+    canvas.classList.add('is-locked');
+    canvas.setAttribute('aria-hidden', 'true');
+  }
   if (!gateHost) return;
-  const card = buildAuthGateCard({
-    headingText: 'Verify access to /admin',
-    cancelLabel: 'Back',
-    initialContext: readPortalContext(),
-    onCancel: () => {
-      try {
-        if (document.referrer) {
-          const refUrl = new URL(document.referrer);
-          if (refUrl.origin === window.location.origin && refUrl.pathname.replace(/\/+$/, '') !== '/admin') {
-            window.location.assign(refUrl.href);
-            return;
-          }
-        }
-      } catch (_err) {
-        // Fall through to home
+
+  const needsSetup = Boolean(!sessionInfo.adminSecretConfigured && !sessionInfo.adminClaimed);
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'portal-gate-scrim-inner';
+
+  const card = document.createElement('div');
+  card.className = 'modal-card auth-gate-card';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  card.setAttribute('aria-labelledby', 'adminGateTitle');
+
+  const eyebrow = document.createElement('div');
+  eyebrow.className = 'sec-tag';
+  eyebrow.textContent = needsSetup ? 'First-Run Admin Setup' : 'Server-Verified Admin Access';
+
+  const title = document.createElement('h3');
+  title.id = 'adminGateTitle';
+  title.textContent = needsSetup ? 'Set Admin Password for /admin' : 'Sign in to /admin';
+
+  const desc = document.createElement('p');
+  desc.className = 'auth-gate-desc';
+  desc.textContent = needsSetup
+    ? 'No environment admin password is configured yet. Set a password (8+ characters) to claim /admin in this runtime.'
+    : 'Enter your configured admin password or token to unlock the build queue and Milestone 2 billing.';
+
+  const form = document.createElement('form');
+  form.className = 'auth-gate-form';
+  form.setAttribute('novalidate', 'novalidate');
+
+  const fieldGroup = document.createElement('div');
+  fieldGroup.className = 'field-group';
+  const label = document.createElement('label');
+  label.setAttribute('for', 'adminGatePassword');
+  label.textContent = needsSetup ? 'Choose Admin Password (8+ characters)' : 'Admin Password / Token';
+  const input = document.createElement('input');
+  input.id = 'adminGatePassword';
+  input.type = 'password';
+  input.autocomplete = needsSetup ? 'new-password' : 'current-password';
+  input.placeholder = needsSetup ? 'Enter at least 8 characters' : 'Enter admin password';
+  fieldGroup.append(label, input);
+
+  const errorEl = document.createElement('p');
+  errorEl.className = 'auth-error';
+  errorEl.setAttribute('role', 'alert');
+  errorEl.hidden = true;
+
+  const actions = document.createElement('div');
+  actions.className = 'auth-gate-actions';
+
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.setAttribute('data-btn', 'nav');
+  backBtn.textContent = 'Back';
+  backBtn.addEventListener('click', navigateBackFromAdmin);
+
+  const submitBtn = document.createElement('button');
+  submitBtn.type = 'submit';
+  submitBtn.setAttribute('data-btn', 'cta');
+  submitBtn.textContent = needsSetup ? 'Claim & Open /admin' : 'Verify & Open /admin';
+
+  actions.append(backBtn, submitBtn);
+  form.append(fieldGroup, errorEl, actions);
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const password = input.value.trim();
+    if (!password) {
+      errorEl.textContent = 'Enter a password to continue.';
+      errorEl.hidden = false;
+      input.focus();
+      return;
+    }
+    if (needsSetup && password.length < 8) {
+      errorEl.textContent = 'Choose an admin password of at least 8 characters.';
+      errorEl.hidden = false;
+      input.focus();
+      return;
+    }
+    errorEl.hidden = true;
+    submitBtn.disabled = true;
+    try {
+      const res = await fetch('/api/session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify(needsSetup
+          ? { action: 'admin_claim', password }
+          : { action: 'admin_login', secret: password })
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json || !json.ok) {
+        errorEl.textContent = (json && json.error && json.error.message) || 'Invalid admin credentials.';
+        errorEl.hidden = false;
+        input.focus();
+        return;
       }
-      window.location.assign('/');
-    },
-    onAuthenticated: () => showAdminContent()
+      if (json.data && json.data.adminToken) {
+        setAdminSessionToken(json.data.adminToken);
+      }
+      await showAdminContent();
+    } catch (_err) {
+      errorEl.textContent = 'Unable to verify admin session right now.';
+      errorEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
-  activeGate = card;
-  gateHost.replaceChildren(card.element);
+
+  card.append(eyebrow, title, desc, form);
+  wrapper.appendChild(card);
+  gateHost.replaceChildren(wrapper);
   gateHost.hidden = false;
-  card.focusInitial();
+  input.focus();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   bindMobileMenuToggle();
   bindCartDrawerShell({
     onOpen: () => {
@@ -198,6 +507,40 @@ document.addEventListener('DOMContentLoaded', () => {
       renderCartDrawer();
     }
   });
+
+  const refreshBtn = document.getElementById('adminRefreshBtn');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => {
+      setNodeText('adminActionStatus', '');
+      fetchAdminQueue();
+    });
+  }
+
+  const lockBtn = document.getElementById('adminLockBtn');
+  if (lockBtn) {
+    lockBtn.addEventListener('click', async () => {
+      await logoutAdminSession();
+      serverQueueOrders = [];
+      const info = await fetchServerSession();
+      showAdminGate(info);
+    });
+  }
+
+  const copyBtn = document.getElementById('adminCopyFallbackBtn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const input = document.getElementById('adminFallbackUrlInput');
+      if (!input || !input.value) return;
+      try {
+        await navigator.clipboard.writeText(input.value);
+        setNodeText('adminActionStatus', 'Fallback payment URL copied to clipboard.');
+      } catch (_err) {
+        input.select();
+        setNodeText('adminActionStatus', 'Select and copy the fallback payment URL above.');
+      }
+    });
+  }
+
   renderCartDrawer();
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -205,9 +548,11 @@ document.addEventListener('DOMContentLoaded', () => {
       closeMobileMenu();
     }
   });
-  if (isPortalUnlocked() && getPortalSession()) {
-    showAdminContent();
+
+  const sessionInfo = await fetchServerSession();
+  if (sessionInfo.isAdmin) {
+    await showAdminContent();
   } else {
-    showAdminGate();
+    showAdminGate(sessionInfo);
   }
 });

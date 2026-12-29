@@ -16,15 +16,19 @@ import {
 import { TOOL_CATALOG, getCatalogItemBySku } from '../data/catalog-data.js';
 import {
   DEFAULT_TRADE_SCOPES,
+  fetchServerSession,
+  getPortalAuthHeaders,
   getPortalSession,
   isPortalUnlocked,
   lockPortalSession,
+  unlockPortalSession,
   readPortalContext,
   savePortalContext,
   buildAuthGateCard
 } from '../modules/auth-gate.js';
 import {
   loadCartState,
+  clearCartState,
   openCartDrawer,
   closeCartDrawer,
   renderCartDrawer as renderCartDrawerUI,
@@ -36,6 +40,8 @@ import {
   fmtUSDCents,
   fmtAccountingCents,
   setNodeText,
+  scrubFormulaCell,
+  getSafeCheckoutUrl,
   closeMobileMenu,
   bindMobileMenuToggle,
   bindCartDrawerShell
@@ -160,10 +166,95 @@ function resolveInitialContext() {
 let cartState = loadCartState();
 let portalContext = resolveInitialContext();
 let activeFilter = portalContext.trade || 'all';
+let serverOrders = [];
+let serverBuildSlotLocked = false;
+let activeAccountEmail = '';
+let activeReceiptOrderId = '';
+let activeReceiptSessionId = '';
+let liveServerReceiptOrder = null;
+
+function getMergedOrders() {
+  const byId = new Map();
+  for (const localOrder of loadOrders()) {
+    if (localOrder && localOrder.orderId) {
+      byId.set(localOrder.orderId, localOrder);
+    }
+  }
+  for (const srvOrder of serverOrders) {
+    if (srvOrder && srvOrder.orderId) {
+      const prev = byId.get(srvOrder.orderId) || {};
+      byId.set(srvOrder.orderId, { ...prev, ...srvOrder });
+    }
+  }
+  return Array.from(byId.values()).sort(
+    (a, b) => Date.parse(b.timestamp || 0) - Date.parse(a.timestamp || 0)
+  );
+}
+
+async function downloadOrderHandoffZip(orderId, sessionId, triggerBtn) {
+  if (!orderId) return;
+  if (triggerBtn) triggerBtn.disabled = true;
+  try {
+    const headers = getPortalAuthHeaders();
+    if (sessionId) {
+      headers['x-stripe-session-id'] = sessionId;
+    }
+    const res = await fetch(`/api/handoff-zip?orderId=${encodeURIComponent(orderId)}`, {
+      credentials: 'same-origin',
+      headers
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      const msg = (errJson && errJson.error && errJson.error.message) || 'Handoff bundle is not ready yet.';
+      setNodeText('portalPostPayStatus', msg);
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `youradius-${orderId.toLowerCase()}-handoff.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNodeText('portalPostPayStatus', `Handoff bundle downloaded for ${orderId}.`);
+  } catch (_err) {
+    setNodeText('portalPostPayStatus', 'Unable to download handoff bundle.');
+  } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
+  }
+}
+
+async function syncServerOrders() {
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: getPortalAuthHeaders()
+    });
+    if (!res.ok) return;
+    const json = await res.json().catch(() => null);
+    if (json && json.ok && json.data) {
+      serverOrders = Array.isArray(json.data.orders) ? json.data.orders : [];
+      serverBuildSlotLocked = Boolean(json.data.buildSlotLocked);
+      if (json.data.eligibleAudit) {
+        portalContext = savePortalContext({ auditCreditActive: true });
+        const toggle = document.getElementById('portalWithin30Days');
+        if (toggle) toggle.checked = true;
+        renderContextStrip();
+        updateCreditChecker();
+      }
+      renderOrdersTable();
+    }
+  } catch (_err) {
+    // Keep local preview orders visible
+  }
+}
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $99.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: Boolean(portalContext.auditCreditActive),
     onToggleCredit: (nextChecked) => {
       portalContext = savePortalContext({ auditCreditActive: nextChecked });
@@ -183,10 +274,11 @@ function renderCartDrawer() {
 function renderOrdersTable() {
   const host = document.getElementById('portalOrdersBody');
   const slotStatus = document.getElementById('portalBuildSlotStatus');
-  const orders = loadOrders();
+  const orders = getMergedOrders();
+  const locked = serverBuildSlotLocked || hasActiveBuildSlot(orders);
 
   if (slotStatus) {
-    slotStatus.textContent = hasActiveBuildSlot(orders)
+    slotStatus.textContent = locked
       ? 'Build Slot: 1 Active (Locked)'
       : 'Build Slot: Open';
   }
@@ -195,9 +287,9 @@ function renderOrdersTable() {
   if (orders.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 5;
+    td.colSpan = 6;
     td.className = 'yr-col-label';
-    td.textContent = 'No orders recorded in this browser yet.';
+    td.textContent = 'No orders recorded for this account yet.';
     tr.appendChild(td);
     host.replaceChildren(tr);
     return;
@@ -205,6 +297,11 @@ function renderOrdersTable() {
 
   const rows = orders.map((order) => {
     const tr = document.createElement('tr');
+    const orderStatus = order.status || order.state || 'pending_payment';
+    const dueCents = Number.isSafeInteger(order.milestone1Cents)
+      ? order.milestone1Cents
+      : (Number.isSafeInteger(order.dueTodayCents) ? order.dueTodayCents : 0);
+    const balCents = Number.isSafeInteger(order.balanceDueCents) ? order.balanceDueCents : 0;
 
     const idTd = document.createElement('td');
     idTd.className = 'yr-sku-mono';
@@ -217,23 +314,136 @@ function renderOrdersTable() {
     skuTd.appendChild(skuSpan);
 
     const shopTd = document.createElement('td');
-    shopTd.textContent = order.shopName || order.contactEmail;
+    shopTd.textContent = order.shopName || order.buyerEmail || order.contactEmail || '—';
 
     const stateTd = document.createElement('td');
-    stateTd.textContent = order.state;
+    const pill = document.createElement('span');
+    pill.className = 'status-pill';
+    pill.textContent = orderStatus;
+    stateTd.appendChild(pill);
 
     const dueTd = document.createElement('td');
     dueTd.className = 'yr-col-num yr-tabular-nums';
-    dueTd.textContent = fmtUSD(order.dueTodayCents);
+    dueTd.textContent = fmtUSD(dueCents);
 
-    tr.append(idTd, skuTd, shopTd, stateTd, dueTd);
+    const actionTd = document.createElement('td');
+    const isBuild = typeof order.sku === 'string' && order.sku.startsWith('YR-BLD-');
+    const m2Url = getSafeCheckoutUrl(order.milestone2PaymentUrl);
+    if (isBuild && orderStatus === CHECKOUT_STATES.HANDED_OFF && balCents === 0) {
+      const zipBtn = document.createElement('button');
+      zipBtn.type = 'button';
+      zipBtn.setAttribute('data-btn', 'cta');
+      zipBtn.textContent = 'Download .zip';
+      zipBtn.addEventListener('click', () => downloadOrderHandoffZip(order.orderId, order.stripeSessionId || activeReceiptSessionId, zipBtn));
+      actionTd.appendChild(zipBtn);
+    } else if (order.milestone2Status === 'ACTION_REQUIRED' && m2Url) {
+      const payLink = document.createElement('a');
+      payLink.href = m2Url;
+      payLink.rel = 'noopener noreferrer';
+      payLink.setAttribute('data-btn', 'cta');
+      payLink.textContent = 'Pay Balance';
+      actionTd.appendChild(payLink);
+    } else if (order.stripeSessionId) {
+      const viewBtn = document.createElement('button');
+      viewBtn.type = 'button';
+      viewBtn.setAttribute('data-btn', 'nav');
+      viewBtn.textContent = 'View Receipt';
+      viewBtn.addEventListener('click', () => {
+        const card = document.getElementById('portalReceiptCard');
+        applyReceiptView(order, order.stripeSessionId, order.sku);
+        if (card) {
+          card.hidden = false;
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+      actionTd.appendChild(viewBtn);
+    } else {
+      actionTd.textContent = '—';
+    }
+
+    tr.append(idTd, skuTd, shopTd, stateTd, dueTd, actionTd);
     return tr;
   });
 
   host.replaceChildren(...rows);
 }
 
-let activeReceiptOrderId = '';
+function applyReceiptView(order, sessionId, querySku) {
+  const ssotItem = getCatalogItemBySku((order && order.sku) || querySku || AUDIT_ITEM.sku) || AUDIT_ITEM;
+  const subtotalCents = order
+    ? (Number.isSafeInteger(order.subtotalCents) ? order.subtotalCents : ssotItem.amountCents)
+    : ssotItem.amountCents;
+  const creditAppliedCents = order && Number.isSafeInteger(order.creditAppliedCents) ? order.creditAppliedCents : 0;
+  const dueTodayCents = order
+    ? (Number.isSafeInteger(order.milestone1Cents) ? order.milestone1Cents : (Number.isSafeInteger(order.dueTodayCents) ? order.dueTodayCents : ssotItem.depositCents))
+    : ssotItem.depositCents;
+  const balanceDueCents = order && Number.isSafeInteger(order.balanceDueCents) ? order.balanceDueCents : ssotItem.balanceCents;
+  const stateLabel = order
+    ? (order.status || order.state || CHECKOUT_STATES.PAID)
+    : CHECKOUT_STATES.PAID;
+  const needsSheet = !order || (!order.attachmentName && stateLabel !== CHECKOUT_STATES.HANDED_OFF);
+  const milestone2Status = (order && (order.milestone2Status || order.milestone_2_status)) || 'NONE';
+  const m2Url = getSafeCheckoutUrl(order && (order.milestone2PaymentUrl || order.milestone_2_payment_url));
+
+  activeReceiptOrderId = (order && order.orderId) || '';
+  activeReceiptSessionId = sessionId || '';
+  setNodeText('portalReceiptSku', (order && order.sku) || ssotItem.sku);
+  setNodeText('portalReceiptStatus', stateLabel);
+  setNodeText('portalReceiptMeta', `Session: ${sessionId}${activeReceiptOrderId ? ` · Order ${activeReceiptOrderId}` : ''}`);
+  setNodeText('portalReceiptSubtotal', fmtUSD(subtotalCents));
+  setNodeText('portalReceiptCredit', creditAppliedCents > 0 ? `-${fmtUSD(creditAppliedCents)}` : fmtUSD(0));
+  setNodeText('portalReceiptDueToday', fmtUSD(dueTodayCents));
+  setNodeText('portalReceiptBalance', fmtUSD(balanceDueCents));
+
+  const m2Btn = document.getElementById('portalCompleteM2Btn');
+  if (m2Btn) {
+    if (milestone2Status === 'ACTION_REQUIRED' && m2Url) {
+      m2Btn.setAttribute('href', m2Url);
+      m2Btn.hidden = false;
+    } else {
+      m2Btn.removeAttribute('href');
+      m2Btn.hidden = true;
+    }
+  }
+
+  const zipBtn = document.getElementById('portalDownloadZipBtn');
+  if (zipBtn) {
+    const canDownload = Boolean(
+      activeReceiptOrderId
+      && String((order && order.sku) || '').startsWith('YR-BLD-')
+      && stateLabel === CHECKOUT_STATES.HANDED_OFF
+      && balanceDueCents === 0
+    );
+    zipBtn.hidden = !canDownload;
+  }
+
+  const uploadWrap = document.getElementById('portalReceiptUploadWrap');
+  if (uploadWrap) {
+    uploadWrap.hidden = !needsSheet;
+  }
+  if (order && order.attachmentName) {
+    setNodeText('portalPostPayStatus', `Sheet attached: ${order.attachmentName}`);
+  } else {
+    setNodeText('portalPostPayStatus', '');
+  }
+}
+
+async function hydrateServerReceipt(sessionId, querySku) {
+  try {
+    const res = await fetch(`/api/checkout-status?session_id=${encodeURIComponent(sessionId)}`, {
+      credentials: 'same-origin',
+      headers: getPortalAuthHeaders()
+    });
+    if (!res.ok) return;
+    const json = await res.json().catch(() => null);
+    if (json && json.ok && json.data && json.data.order) {
+      liveServerReceiptOrder = json.data.order;
+      applyReceiptView(liveServerReceiptOrder, sessionId, querySku);
+    }
+  } catch (_err) {
+    // Keep local preview receipt visible
+  }
+}
 
 function renderReceiptCard() {
   const card = document.getElementById('portalReceiptCard');
@@ -246,41 +456,51 @@ function renderReceiptCard() {
     return;
   }
 
-  const orders = loadOrders();
-  let order = orders.find((o) => o && o.stripeSessionId === sessionId);
+  if (params.get('checkout') === 'success') {
+    cartState = clearCartState();
+    renderCartDrawer();
+  }
+
+  const orders = getMergedOrders();
+  let order = liveServerReceiptOrder && liveServerReceiptOrder.stripeSessionId === sessionId
+    ? liveServerReceiptOrder
+    : orders.find((o) => o && o.stripeSessionId === sessionId);
   if (!order && querySku) {
     order = orders.find((o) => o && o.sku === querySku);
   }
-  const ssotItem = getCatalogItemBySku((order && order.sku) || querySku || AUDIT_ITEM.sku) || AUDIT_ITEM;
 
-  const subtotalCents = order ? order.subtotalCents : ssotItem.amountCents;
-  const creditAppliedCents = order ? order.creditAppliedCents : 0;
-  const dueTodayCents = order ? order.dueTodayCents : ssotItem.depositCents;
-  const balanceDueCents = order ? order.balanceDueCents : ssotItem.balanceCents;
-  const needsSheet = !order || !order.attachmentName;
-  const stateLabel = order
-    ? (order.state === CHECKOUT_STATES.PENDING_PAYMENT
-      ? (needsSheet && ssotItem.sku === AUDIT_ITEM.sku ? CHECKOUT_STATES.AWAITING_SHEET : CHECKOUT_STATES.PAID)
-      : order.state)
-    : CHECKOUT_STATES.PAID;
-
-  activeReceiptOrderId = order ? order.orderId : '';
-  setNodeText('portalReceiptSku', (order && order.sku) || ssotItem.sku);
-  setNodeText('portalReceiptStatus', stateLabel);
-  setNodeText('portalReceiptMeta', `Session: ${sessionId}${order ? ` · Order ${order.orderId}` : ''}`);
-  setNodeText('portalReceiptSubtotal', fmtUSD(subtotalCents));
-  setNodeText('portalReceiptCredit', creditAppliedCents > 0 ? `-${fmtUSD(creditAppliedCents)}` : fmtUSD(0));
-  setNodeText('portalReceiptDueToday', fmtUSD(dueTodayCents));
-  setNodeText('portalReceiptBalance', fmtUSD(balanceDueCents));
-
-  const uploadWrap = document.getElementById('portalReceiptUploadWrap');
-  if (uploadWrap) {
-    uploadWrap.hidden = !needsSheet;
-  }
-  if (order && order.attachmentName) {
-    setNodeText('portalPostPayStatus', `Sheet attached: ${order.attachmentName}`);
-  }
+  applyReceiptView(order, sessionId, querySku);
   card.hidden = false;
+
+  if (!liveServerReceiptOrder || liveServerReceiptOrder.stripeSessionId !== sessionId) {
+    hydrateServerReceipt(sessionId, querySku);
+  }
+}
+
+async function persistServerIntake(orderId, payload) {
+  if (!orderId) return null;
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getPortalAuthHeaders()
+      },
+      body: JSON.stringify({
+        action: 'save_intake',
+        orderId,
+        ...payload
+      })
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json && json.ok && json.data && json.data.order) {
+      return json.data.order;
+    }
+  } catch (_err) {
+    // Keep local preview update intact
+  }
+  return null;
 }
 
 let lastPdfOpener = null;
@@ -317,9 +537,12 @@ function syncFilterButtons() {
 }
 
 function renderContextStrip() {
+  const session = getPortalSession();
+  const emailLabel = activeAccountEmail || (session && session.email) || 'Signed Out';
   const tradeLabel = portalContext.trade === 'all' ? 'All Trades' : portalContext.trade;
   const scopeLabel = portalContext.quoteScope || DEFAULT_TRADE_SCOPES[portalContext.trade] || DEFAULT_TRADE_SCOPES.all;
   const creditLabel = portalContext.auditCreditActive ? '$49.00 Founder Credit (Tools Only)' : 'Not Applied';
+  setNodeText('portalCtxEmail', emailLabel);
   setNodeText('portalCtxTrade', tradeLabel);
   setNodeText('portalCtxScope', scopeLabel);
   setNodeText('portalCtxCredit', creditLabel);
@@ -406,7 +629,7 @@ function updateCreditChecker() {
     !pkg.eligible
       ? 'Tools Only · No Credit'
       : settlement.auditCreditAppliedCents > 0
-        ? 'Audit Credit · -$99.00 (30 days)'
+        ? `Audit Credit · -${fmtUSD(DEFAULT_AUDIT_PRICE_CENTS)} (30 days)`
         : 'No Credit Applied'
   );
   if (addBtn) {
@@ -501,18 +724,52 @@ function bindListeners() {
 
   const postPayFile = document.getElementById('portalPostPayFile');
   if (postPayFile) {
-    postPayFile.addEventListener('change', () => {
+    postPayFile.addEventListener('change', async () => {
       const file = postPayFile.files && postPayFile.files[0];
       if (!file) return;
+      const safeFile = scrubFormulaCell(file.name, 120);
       if (activeReceiptOrderId) {
-        updateOrder(activeReceiptOrderId, {
-          attachmentName: file.name,
-          state: CHECKOUT_STATES.PAID
-        });
+        updateOrder(activeReceiptOrderId, { attachmentName: safeFile });
+        const srvOrder = await persistServerIntake(activeReceiptOrderId, { attachmentName: safeFile });
+        if (srvOrder) {
+          liveServerReceiptOrder = srvOrder;
+          applyReceiptView(srvOrder, activeReceiptSessionId, srvOrder.sku);
+        }
+        await syncServerOrders();
         renderOrdersTable();
-        setNodeText('portalReceiptStatus', CHECKOUT_STATES.PAID);
       }
-      setNodeText('portalPostPayStatus', `Uploaded: ${file.name} — Order marked paid.`);
+      setNodeText('portalPostPayStatus', `Sheet attached: ${safeFile}`);
+    });
+  }
+
+  const intakeSaveBtn = document.getElementById('portalIntakeSaveBtn');
+  if (intakeSaveBtn) {
+    intakeSaveBtn.addEventListener('click', async () => {
+      const tradeEl = document.getElementById('portalIntakeTrade');
+      const trucksEl = document.getElementById('portalIntakeTrucks');
+      const notesEl = document.getElementById('portalIntakeNotes');
+      const intake = {
+        trade: scrubFormulaCell(tradeEl ? tradeEl.value : '', 40),
+        trucks: scrubFormulaCell(trucksEl ? trucksEl.value : '', 24),
+        notes: scrubFormulaCell(notesEl ? notesEl.value : '', 160)
+      };
+      if (activeReceiptOrderId) {
+        updateOrder(activeReceiptOrderId, { intake });
+        const srvOrder = await persistServerIntake(activeReceiptOrderId, { intake });
+        if (srvOrder) {
+          liveServerReceiptOrder = srvOrder;
+        }
+        await syncServerOrders();
+        renderOrdersTable();
+      }
+      setNodeText('portalPostPayStatus', `Intake saved${intake.trade ? ` (${intake.trade})` : ''}.`);
+    });
+  }
+
+  const downloadZipBtn = document.getElementById('portalDownloadZipBtn');
+  if (downloadZipBtn) {
+    downloadZipBtn.addEventListener('click', () => {
+      downloadOrderHandoffZip(activeReceiptOrderId, activeReceiptSessionId, downloadZipBtn);
     });
   }
 
@@ -520,7 +777,10 @@ function bindListeners() {
     const btn = document.getElementById(id);
     if (!btn) return;
     btn.addEventListener('click', () => {
-      if (isPortalUnlocked()) {
+      if (isPortalUnlocked() || activeAccountEmail) {
+        activeAccountEmail = '';
+        serverOrders = [];
+        serverBuildSlotLocked = false;
         lockPortalSession();
         showPortalGate();
       } else if (activePortalGateCard) {
@@ -562,14 +822,19 @@ function setCanvasLockedState(locked) {
   }
 }
 
-function showPortalContent(session) {
+async function showPortalContent(session) {
   destroyPortalGateCard();
+  if (session && session.email) {
+    activeAccountEmail = session.email;
+  }
   if (session && session.trade) {
     applyPortalContext({
       trade: session.trade,
       quoteScope: session.quoteScope,
       auditCreditActive: session.auditCreditActive
     }, true);
+  } else {
+    renderContextStrip();
   }
   const gateHost = document.getElementById('portalGateScreen');
   if (gateHost) {
@@ -577,6 +842,8 @@ function showPortalContent(session) {
     gateHost.replaceChildren();
   }
   setCanvasLockedState(false);
+  await syncServerOrders();
+  renderReceiptCard();
 }
 
 function showPortalGate() {
@@ -618,12 +885,22 @@ function showPortalGate() {
   cardHandle.focusInitial();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   bindListeners();
   renderCartDrawer();
   applyPortalContext(portalContext, false);
-  if (isPortalUnlocked()) {
-    showPortalContent(getPortalSession());
+
+  const srvSession = await fetchServerSession();
+  const adminLink = document.getElementById('portalAdminLink');
+  if (adminLink) {
+    adminLink.hidden = !srvSession.isAdmin;
+  }
+
+  if (srvSession && srvSession.buyerEmail) {
+    const synced = unlockPortalSession(srvSession.buyerEmail, 'server', portalContext);
+    await showPortalContent(synced);
+  } else if (isPortalUnlocked()) {
+    await showPortalContent(getPortalSession());
   } else {
     showPortalGate();
   }

@@ -9,7 +9,7 @@ const BANNED_HEX_RE = /#(?:EA580C|F97316)/i;
 const LEGACY_TERM_RE = new RegExp(['b', 'a', 'g'].join(''), 'i');
 const SSOT_FILES = new Set(['src/core/core-engine.js', 'src/data/catalog-data.js']);
 const SKU_LITERAL_RE = /YR-(?:AUD|BLD|TOOL)-[A-Z0-9-]+/;
-const SERVER_SECRET_RE = /\b(?:STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET)\b/;
+const SERVER_SECRET_RE = /\b(?:STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|ADMIN_SECRET)\b/;
 const HARDCODED_PRICE_RE = /\b(?:4900|29750|59750|89750|59500|119500|179500)\b|\$(?:49|595|1195|1795)\b/;
 const failures = [];
 
@@ -42,27 +42,87 @@ for (const file of files) {
   if (/\.(?:html|js|mjs|ts)$/.test(rel) && /\sstyle=["']/i.test(content)) {
     failures.push(`Inline style attribute found in ${rel}`);
   }
-  if (!rel.startsWith('api/') && SERVER_SECRET_RE.test(content)) {
-    failures.push(`Server-only Stripe env var referenced outside api/ in ${rel}`);
+  if (!rel.startsWith('api/') && !rel.startsWith('tests/') && SERVER_SECRET_RE.test(content)) {
+    failures.push(`Server-only secret env var referenced outside api/ in ${rel}`);
   }
 }
 
-const requiredApiEndpoints = ['api/create-checkout-session.js', 'api/stripe-webhook.js'];
+// Verify all 7 canonical API endpoints exist and uphold security invariants
+const requiredApiEndpoints = [
+  'api/session.js',
+  'api/orders.js',
+  'api/create-checkout-session.js',
+  'api/stripe-webhook.js',
+  'api/checkout-status.js',
+  'api/charge-milestone-2.js',
+  'api/handoff-zip.js'
+];
 for (const ep of requiredApiEndpoints) {
   const full = path.join(ROOT, ep);
   if (!fs.existsSync(full)) {
-    failures.push(`Missing required Stripe endpoint: ${ep}`);
+    failures.push(`Missing required API endpoint: ${ep}`);
     continue;
   }
   const src = fs.readFileSync(full, 'utf8');
-  if (!src.includes('catalog-data.js')) {
-    failures.push(`Endpoint ${ep} must import SSOT catalog-data.js`);
-  }
   if (HARDCODED_PRICE_RE.test(src)) {
     failures.push(`Hardcoded dollar price found in ${ep}`);
   }
 }
 
+const checkoutSrc = fs.readFileSync(path.join(ROOT, 'api/create-checkout-session.js'), 'utf8');
+if (!checkoutSrc.includes('catalog-data.js')) {
+  failures.push('api/create-checkout-session.js must import SSOT catalog-data.js');
+}
+const webhookSrc = fs.readFileSync(path.join(ROOT, 'api/stripe-webhook.js'), 'utf8');
+if (!webhookSrc.includes('bodyParser: false') || !webhookSrc.includes('constructEvent')) {
+  failures.push('api/stripe-webhook.js must disable bodyParser and verify webhook signature with constructEvent');
+}
+const m2Src = fs.readFileSync(path.join(ROOT, 'api/charge-milestone-2.js'), 'utf8');
+if (!m2Src.includes('resolveActor') || !m2Src.includes('isAdmin')) {
+  failures.push('api/charge-milestone-2.js must gate access with resolveActor().isAdmin');
+}
+const zipSrc = fs.readFileSync(path.join(ROOT, 'api/handoff-zip.js'), 'utf8');
+if (!zipSrc.includes('resolveActor') || !zipSrc.includes('HANDED_OFF') || !zipSrc.includes('balance_due_cents > 0')) {
+  failures.push('api/handoff-zip.js must gate downloads on resolveActor, HANDED_OFF, and balance_due_cents === 0');
+}
+const zipBuilderSrc = fs.readFileSync(path.join(ROOT, 'api/_lib/handoff-zip-builder.js'), 'utf8');
+if (!zipBuilderSrc.includes('FORBIDDEN_ZIP_ENTRY_RE') || !zipBuilderSrc.includes('FORBIDDEN_CONTENT_RE')) {
+  failures.push('api/_lib/handoff-zip-builder.js must enforce zip entry and secret exclusion guards');
+}
+
+// Verify Vite dev/preview middleware mounts all 7 API routes
+const viteSrc = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
+for (const route of [
+  '/api/session',
+  '/api/orders',
+  '/api/create-checkout-session',
+  '/api/stripe-webhook',
+  '/api/checkout-status',
+  '/api/charge-milestone-2',
+  '/api/handoff-zip'
+]) {
+  if (!viteSrc.includes(route)) {
+    failures.push(`vite.config.ts missing middleware route: ${route}`);
+  }
+}
+
+// Verify vercel.json does not hijack /api/* paths with an SPA fallback
+const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+if (Array.isArray(vercelCfg.rewrites)) {
+  for (const rw of vercelCfg.rewrites) {
+    if (rw.source === '/(.*)' || rw.source === '/:path*') {
+      failures.push(`vercel.json catch-all rewrite "${rw.source}" would shadow /api/* endpoints`);
+    }
+  }
+  const hasApiPassthrough = vercelCfg.rewrites.some((rw) => rw.source === '/api/(.*)' && rw.destination === '/api/$1');
+  if (!hasApiPassthrough) {
+    failures.push('vercel.json must include explicit /api/(.*) -> /api/$1 rewrite');
+  }
+} else {
+  failures.push('vercel.json missing rewrites array for /api/(.*)');
+}
+
+// Verify SSOT SKU integrity
 const allItems = getAllCatalogItems();
 const seenSkus = new Set();
 for (const item of allItems) {
@@ -81,6 +141,7 @@ for (const item of allItems) {
   }
 }
 
+// Verify HTML hygiene & data-sku validity
 for (const htmlFile of htmlFiles) {
   const rel = path.relative(ROOT, htmlFile).replace(/\\/g, '/');
   const html = fs.readFileSync(htmlFile, 'utf8');
@@ -99,4 +160,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`verify-build PASS: ${files.length} text files scanned, ${seenSkus.size} unique SSOT SKUs and ${requiredApiEndpoints.length} Stripe endpoints verified.`);
+console.log(`verify-build PASS: ${files.length} text files scanned, ${seenSkus.size} unique SSOT SKUs, ${requiredApiEndpoints.length} API endpoints, auth gates, zip exclusions, and vercel.json verified.`);

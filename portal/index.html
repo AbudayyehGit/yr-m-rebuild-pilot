@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Account — Client Portal | YouRadius.com</title>
-  <meta name="description" content="YouRadius.com client portal for reviewing Reg 1521 quote breakdowns, $99.00 Sheet &amp; Quote Audit credit eligibility, and proposal previews." />
+  <meta name="description" content="YouRadius.com client portal for reviewing Reg 1521 quote breakdowns, $49.00 Sheet &amp; Quote Audit credit eligibility, and proposal previews." />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="color-scheme" content="light only" />
   <meta name="theme-color" content="#F5F2EB" />
@@ -50,6 +50,7 @@
     <main id="yrPortalCanvas" class="yr-canvas is-locked" aria-hidden="true">
 
       <section id="portalCtxStrip" class="portal-ctx-strip" aria-label="Active account preview context">
+        <div class="portal-ctx-chip"><span class="k">Account</span><span id="portalCtxEmail" class="v">Signed Out</span></div>
         <div class="portal-ctx-chip"><span class="k">Active Trade</span><span id="portalCtxTrade" class="v">All Trades</span></div>
         <div class="portal-ctx-chip"><span class="k">Quote Scope</span><span id="portalCtxScope" class="v">HVAC 4-Ton Heat Pump Changeout</span></div>
         <div class="portal-ctx-chip"><span class="k">Founder Credit</span><span id="portalCtxCredit" class="v">$49.00 Founder Credit (Tools Only)</span></div>
@@ -76,21 +77,31 @@
                   <td class="yr-col-label yr-col-label--indent">Audit Credit Applied</td>
                   <td class="yr-col-num yr-tabular-nums" id="portalReceiptCredit">$0.00</td>
                 </tr>
-                <tr class="yr-row-subtotal">
-                  <td class="yr-col-label">Paid Today</td>
+                <tr>
+                  <td class="yr-col-label">Milestone 1 Paid Today</td>
                   <td class="yr-col-num yr-tabular-nums" id="portalReceiptDueToday">$0.00</td>
                 </tr>
                 <tr>
-                  <td class="yr-col-label">Balance Due at Handoff</td>
+                  <td class="yr-col-label">Milestone 2 Balance Due at Handoff</td>
                   <td class="yr-col-num yr-tabular-nums" id="portalReceiptBalance">$0.00</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
+        <div class="cta-row" id="portalReceiptActions">
+          <a id="portalCompleteM2Btn" data-btn="cta" hidden rel="noopener noreferrer">Complete Final 50% Balance</a>
+          <button type="button" id="portalDownloadZipBtn" data-btn="cta" hidden>Download Shop Handoff Bundle (.zip)</button>
+        </div>
         <div id="portalReceiptUploadWrap" class="field-group checkout-file-group" hidden>
           <label for="portalPostPayFile">Upload Your Trade Sheet (.xlsx, .csv, .pdf) — Optional now or email later</label>
           <input type="file" id="portalPostPayFile" accept=".xlsx,.csv,.pdf" />
+          <div class="checkout-row-2">
+            <input type="text" id="portalIntakeTrade" placeholder="Primary trade (e.g. HVAC)" aria-label="Primary trade" />
+            <input type="text" id="portalIntakeTrucks" placeholder="Truck / crew count" aria-label="Truck or crew count" />
+          </div>
+          <input type="text" id="portalIntakeNotes" placeholder="Key sheet note (optional)" aria-label="Key sheet note" />
+          <button type="button" id="portalIntakeSaveBtn" data-btn="nav">Save Optional Intake</button>
           <p id="portalPostPayStatus" class="yr-inline-note" aria-live="polite"></p>
         </div>
       </section>
@@ -100,14 +111,15 @@
           <div>
             <div class="sec-tag">My Account · Client Portal</div>
             <h1>Your saved quotes, Reg 1521 breakdowns, and audit credit.</h1>
-            <p>Review sample quote records stored locally in this preview session and check $99.00 Sheet &amp; Quote Audit credit eligibility on individual tool tiers. To run live calculators, open the 16-Tool Catalog.</p>
+            <p>Review your server-synced orders, sample Reg 1521 quote breakdowns, and $49.00 Sheet &amp; Quote Audit credit eligibility on individual tool tiers and builds. To run live calculators, open the 16-Tool Catalog.</p>
           </div>
           <div class="cta-row">
             <a href="/catalog" data-btn="cta">Open 16-Tool Catalog</a>
-            <button type="button" data-btn="nav" data-sku="YR-AUD-049">Start $99.00 Audit</button>
+            <button type="button" data-btn="nav" data-sku="YR-AUD-049">Start $49.00 Audit</button>
+            <a href="/admin" id="portalAdminLink" data-btn="nav" hidden>Build Queue Admin</a>
             <button type="button" id="lockPortalBtn" data-btn="nav"><svg class="btn-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Lock Portal</button>
           </div>
-          <p class="hero-spec-line">Founder Special: $49.00 credit (tools only) · +5% off entire purchase per extra tool · $99.00 Audit credited in 30 days.</p>
+          <p class="hero-spec-line">Founder Special: $49.00 credit (tools only) · +5% off entire purchase per extra tool · $49.00 Audit credited in 30 days.</p>
         </div>
 
         <div class="panel portal-credit-card">
@@ -116,14 +128,14 @@
             <span id="portalCreditStatus" class="margin-badge">Outside Quote Math</span>
           </div>
           <div class="lcd-readout" aria-live="polite">
-            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$100.00</span></div>
+            <div class="lcd-row lcd-total"><span>Net Invoice Due</span><span id="portalNetInvoice">$150.00</span></div>
             <div class="lcd-row"><span>Item Price (Unchanged Quote Math)</span><span id="portalQuoteTotal">$199.00</span></div>
-            <div class="lcd-row"><span>Audit Credit (30 Days)</span><span id="portalCreditApplied">-$99.00</span></div>
+            <div class="lcd-row"><span>Audit Credit (30 Days)</span><span id="portalCreditApplied">-$49.00</span></div>
           </div>
           <div class="field-group">
             <label for="portalPackageSelect">Example Purchase Tier</label>
             <select id="portalPackageSelect" class="portal-select">
-              <option value="audit">Sheet &amp; Quote Audit — $99.00</option>
+              <option value="audit">Sheet &amp; Quote Audit — $49.00</option>
               <option value="field">Field &amp; Calc Tool — $129.00</option>
               <option value="trade">Trade &amp; Compliance Tool — $149.00</option>
               <option value="flagship" selected>Flagship Tool — $199.00</option>
@@ -131,7 +143,7 @@
           </div>
           <label class="checkbox-line">
             <input type="checkbox" id="portalWithin30Days" checked />
-            <span>Apply $99.00 Audit Credit (within 30 days, tool purchases only).</span>
+            <span>Apply $49.00 Audit Credit (within 30 days, tool purchases only).</span>
           </label>
           <button type="button" id="portalAddPkgBtn" data-btn="cta">Select Tool in Catalog</button>
         </div>
@@ -158,18 +170,18 @@
 
       <section class="panel filter-section" aria-label="Orders and build slot">
         <div class="filter-bar">
-          <span class="sec-tag">Local Orders &amp; Build Slot</span>
+          <span class="sec-tag">Account Orders &amp; Build Slot</span>
           <span id="portalBuildSlotStatus" class="status-pill">Build Slot: Open</span>
         </div>
         <div class="table-wrap yr-statement-wrapper">
           <table class="ledger-table yr-statement">
-            <thead><tr><th class="yr-col-label">Order</th><th class="yr-col-label">SKU</th><th class="yr-col-label">Shop / Email</th><th class="yr-col-label">Status</th><th class="yr-col-num">Due Today</th></tr></thead>
+            <thead><tr><th class="yr-col-label">Order</th><th class="yr-col-label">SKU</th><th class="yr-col-label">Shop / Email</th><th class="yr-col-label">Status</th><th class="yr-col-num">Due Today</th><th class="yr-col-label">Action</th></tr></thead>
             <tbody id="portalOrdersBody"></tbody>
           </table>
         </div>
       </section>
 
-      <p class="yr-footnote">Founder Special: $49.00 credit applies to orders containing tools only (not audit-only). The $99.00 Sheet &amp; Quote Audit (limit 1 per cart) is credited toward any tool purchase within 30 days. Multi-tool discount takes an additional 5% off the entire purchase for each tool after the first (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, etc.). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
+      <p class="yr-footnote">Founder Special: $49.00 credit applies to orders containing tools only (not audit-only). The $49.00 Sheet &amp; Quote Audit (limit 1 per cart) is credited toward any tool purchase within 30 days. Multi-tool discount takes an additional 5% off the entire purchase for each tool after the first (2 tools = 5%, 3 tools = 10%, 4 tools = 15%, etc.). Tax figures are estimates—confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.</p>
 
       <footer id="sec-footer" class="yr-footer" aria-label="Site footer">
         <div class="footer-cols">
@@ -184,7 +196,7 @@
               <li class="footer-pkg-row"><span>Flagship (5)</span><span class="footer-pkg-price">$199.00</span></li>
               <li class="footer-pkg-row"><span>Trade &amp; Compliance (6)</span><span class="footer-pkg-price">$149.00</span></li>
               <li class="footer-pkg-row"><span>Field &amp; Calc (5)</span><span class="footer-pkg-price">$129.00</span></li>
-              <li class="footer-pkg-row"><span>Standalone Audit</span><span class="footer-pkg-price">$99.00</span></li>
+              <li class="footer-pkg-row"><span>Standalone Audit</span><span class="footer-pkg-price">$49.00</span></li>
             </ul>
           </div>
           <div>
@@ -288,7 +300,7 @@
         <span>Apply $49.00 Founder Credit (orders with tools)</span>
       </label>
       <div class="cart-row total"><span>Build Total</span><span id="yrCartDrawerSubtotal">$0.00</span></div>
-      <div class="yr-cart-note">$49.00 Founder Credit applies to orders with tools only. The $99.00 Audit (limit 1 per cart) is credited toward any tool within 30 days. Each tool after the first takes an extra 5% off the entire purchase.</div>
+      <div class="yr-cart-note">$49.00 Founder Credit applies to orders with tools only. The $49.00 Audit (limit 1 per cart) is credited toward any tool within 30 days. Each tool after the first takes an extra 5% off the entire purchase.</div>
       <div class="cta-row">
         <button type="button" id="cartContinueBtn" data-btn="nav">Continue Shopping</button>
         <a href="/#sec-cart" id="cartCheckoutLink" data-btn="cta">Go to Checkout</a>

@@ -14,6 +14,32 @@ export function setNodeText(id, text) {
   if (el) el.textContent = text;
 }
 
+export function scrubFormulaCell(value, maxLen = 160) {
+  const raw = String(value ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, maxLen);
+  if (!raw) return '';
+  return /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+}
+
+export function getSafeCheckoutUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  try {
+    const parsed = new URL(rawUrl, window.location.origin);
+    const isStripeHost = parsed.hostname === 'checkout.stripe.com'
+      || parsed.hostname === 'buy.stripe.com'
+      || parsed.hostname === 'invoice.stripe.com';
+    const isSameOrigin = parsed.origin === window.location.origin;
+    if (parsed.protocol === 'https:' && (isStripeHost || isSameOrigin)) {
+      return parsed.href;
+    }
+    if (parsed.protocol === 'http:' && isSameOrigin && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+      return parsed.href;
+    }
+    return null;
+  } catch (_err) {
+    return null;
+  }
+}
+
 export function closeMobileMenu() {
   const menu = document.getElementById('yrMobileMenu');
   const toggle = document.getElementById('navMenuToggle');

@@ -70,7 +70,7 @@ function renderBuildSummaryBar() {
     setNodeText('buildFoundingSum', '');
   } else if (bundle.toolCount === 0 && bundle.buildCount === 0 && bundle.auditCount > 0) {
     setNodeText('buildCountLabel', '1 × Sheet & Quote Audit');
-    setNodeText('buildTierLabel', 'Founder credit applies to tool orders only · $99.00 credited toward any tool within 30 days (limit 1)');
+    setNodeText('buildTierLabel', 'Founder credit applies to tool orders only · $49.00 credited toward any tool within 30 days (limit 1)');
     setNodeText('buildFoundingSum', '');
   } else {
     const selectedCount = bundle.toolCount + bundle.buildCount;
@@ -93,7 +93,7 @@ function renderBuildSummaryBar() {
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $99.00 Sheet & Quote Audit (limit 1).`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit (limit 1).`,
     applyFounderCredit: getApplyFounderCredit(),
     onToggleCredit: () => {
       renderCartDrawer();

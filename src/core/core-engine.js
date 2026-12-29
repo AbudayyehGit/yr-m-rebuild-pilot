@@ -4,7 +4,7 @@
 export const AI_ENABLED = false;
 export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
-export const DEFAULT_AUDIT_PRICE_CENTS = 9900; // $99.00
+export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
 export const FOUNDER_CREDIT_CENTS = 4900; // $49.00
 const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
 export const ADDITIONAL_TOOL_DISCOUNT_BPS_STEP = 500; // +5% for each tool after the first
@@ -116,7 +116,7 @@ export function calculateQuote(state, lastValidState = null) {
   return { ok: true, error: null, state: nextState, totals };
 }
 
-// $99.00 Audit credit (within 30 days, tool purchases only) is strictly tracked outside quote/tax math
+// $49.00 Audit credit (within 30 days, build/tool purchases only) is strictly tracked outside quote/tax math
 export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFAULT_AUDIT_PRICE_CENTS, isWithin30Days = false) {
   assertSafeInt(totalCents, "totalCents");
   assertSafeInt(auditCreditCents, "auditCreditCents");
@@ -139,10 +139,10 @@ export const AUDIT_ITEM = Object.freeze({
   sku: "YR-AUD-049",
   name: "Sheet & Quote Audit",
   priceCents: DEFAULT_AUDIT_PRICE_CENTS,
-  amountCents: 9900,
+  amountCents: 4900,
   regularCents: 9900,
   billing: "one_time",
-  depositCents: 9900,
+  depositCents: 4900,
   balanceCents: 0,
   creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS,
   kind: "audit"
@@ -193,20 +193,32 @@ export const BUILD_OFFERS = Object.freeze([
 export const CHECKOUT_STATES = Object.freeze({
   DRAFT: "draft",
   VALIDATING: "validating",
+  REDIRECTING_TO_STRIPE: "REDIRECTING_TO_STRIPE",
   PENDING_PAYMENT: "pending_payment",
   PAID: "paid",
   AWAITING_SHEET: "AWAITING_SHEET",
+  AUDIT_IN_PROGRESS: "AUDIT_IN_PROGRESS",
+  IN_BUILD: "IN_BUILD",
+  READY_FOR_HANDOFF: "READY_FOR_HANDOFF",
+  HANDED_OFF: "HANDED_OFF",
+  REFUNDED: "REFUNDED",
   RECONCILIATION_REVIEW: "RECONCILIATION_REVIEW",
   FAILED: "failed"
 });
 
 const ALLOWED_CHECKOUT_TRANSITIONS = Object.freeze({
   draft: Object.freeze(["validating", "draft"]),
-  validating: Object.freeze(["pending_payment", "draft", "failed"]),
-  pending_payment: Object.freeze(["paid", "AWAITING_SHEET", "RECONCILIATION_REVIEW", "failed", "draft"]),
-  AWAITING_SHEET: Object.freeze(["paid", "draft"]),
-  RECONCILIATION_REVIEW: Object.freeze(["paid", "failed"]),
-  paid: Object.freeze(["draft"]),
+  validating: Object.freeze(["REDIRECTING_TO_STRIPE", "pending_payment", "draft", "failed"]),
+  REDIRECTING_TO_STRIPE: Object.freeze(["pending_payment", "paid", "failed", "draft"]),
+  pending_payment: Object.freeze(["paid", "AWAITING_SHEET", "AUDIT_IN_PROGRESS", "IN_BUILD", "RECONCILIATION_REVIEW", "failed", "draft"]),
+  AWAITING_SHEET: Object.freeze(["AUDIT_IN_PROGRESS", "IN_BUILD", "READY_FOR_HANDOFF", "paid", "draft"]),
+  AUDIT_IN_PROGRESS: Object.freeze(["paid", "REFUNDED", "draft"]),
+  IN_BUILD: Object.freeze(["READY_FOR_HANDOFF", "HANDED_OFF", "REFUNDED"]),
+  READY_FOR_HANDOFF: Object.freeze(["HANDED_OFF", "REFUNDED"]),
+  HANDED_OFF: Object.freeze(["REFUNDED"]),
+  REFUNDED: Object.freeze([]),
+  RECONCILIATION_REVIEW: Object.freeze(["paid", "failed", "REFUNDED"]),
+  paid: Object.freeze(["draft", "REFUNDED"]),
   failed: Object.freeze(["validating", "draft"])
 });
 
@@ -291,7 +303,7 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
   let bundleLabel = "No items selected";
   if (toolCount === 0 && buildCount === 0 && auditCount > 0) {
     bundleTier = "audit-only";
-    bundleLabel = "Audit only — $99.00 credited toward any tool within 30 days (limit 1)";
+    bundleLabel = "Audit only — $49.00 credited toward any build within 30 days (limit 1)";
   } else if (toolCount > 0 || buildCount > 0) {
     bundleTier = "founder-special";
     if (discountBps > 0 && auditCreditCents > 0) {
@@ -351,6 +363,8 @@ export function canPlaceBuildOrder(existingOrders = [], sku = "") {
         order.state === CHECKOUT_STATES.PENDING_PAYMENT
         || order.state === CHECKOUT_STATES.PAID
         || order.state === CHECKOUT_STATES.AWAITING_SHEET
+        || order.state === CHECKOUT_STATES.IN_BUILD
+        || order.state === CHECKOUT_STATES.READY_FOR_HANDOFF
         || order.state === CHECKOUT_STATES.RECONCILIATION_REVIEW
       )
   );

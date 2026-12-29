@@ -2,12 +2,25 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import {pathToFileURL} from 'url';
 import type {Connect} from 'vite';
 import {defineConfig} from 'vite';
 
-const ROOT_DIR = import.meta.dirname;
+const ROOT_DIR = fs.existsSync(path.resolve(import.meta.dirname, 'api'))
+  ? import.meta.dirname
+  : process.cwd();
 const CLEAN_ROUTES = new Set(['/catalog', '/la', '/hvac', '/electrical', '/plumbing', '/portal', '/admin']);
 const REDIRECTS = new Map([['/los-angeles-trade-shops', '/la']]);
+
+const API_ROUTES = new Map([
+  ['/api/session', './api/session.js'],
+  ['/api/orders', './api/orders.js'],
+  ['/api/create-checkout-session', './api/create-checkout-session.js'],
+  ['/api/stripe-webhook', './api/stripe-webhook.js'],
+  ['/api/checkout-status', './api/checkout-status.js'],
+  ['/api/charge-milestone-2', './api/charge-milestone-2.js'],
+  ['/api/handoff-zip', './api/handoff-zip.js'],
+]);
 
 function createRouteMiddleware(): Connect.NextHandleFunction {
   return async (req, res, next) => {
@@ -17,14 +30,27 @@ function createRouteMiddleware(): Connect.NextHandleFunction {
     const search = qIndex >= 0 ? req.url.slice(qIndex) : '';
     const pathname = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
 
-    if (pathname === '/api/create-checkout-session') {
-      const mod = await import('./api/create-checkout-session.js');
-      await mod.default(req, res);
-      return;
-    }
-    if (pathname === '/api/stripe-webhook') {
-      const mod = await import('./api/stripe-webhook.js');
-      await mod.default(req, res);
+    const apiModule = API_ROUTES.get(pathname);
+    if (apiModule) {
+      try {
+        const modUrl = pathToFileURL(path.resolve(ROOT_DIR, apiModule)).href;
+        const mod = await import(/* @vite-ignore */ modUrl);
+        await mod.default(req, res);
+      } catch (err) {
+        if (!res.headersSent) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: {
+                code: 'INTERNAL_API_ERROR',
+                message: err instanceof Error ? err.message : 'Unexpected server error',
+              },
+            }),
+          );
+        }
+      }
       return;
     }
 

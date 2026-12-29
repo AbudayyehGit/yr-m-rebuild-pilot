@@ -37,6 +37,14 @@ import {
   getCatalogItemBySku
 } from '../src/data/catalog-data.js';
 import { TOOL_ENGINES } from '../src/engines/tool-engines.js';
+import JSZip from 'jszip';
+import sessionHandler from '../api/session.js';
+import createCheckoutHandler from '../api/create-checkout-session.js';
+import ordersHandler from '../api/orders.js';
+import checkoutStatusHandler from '../api/checkout-status.js';
+import chargeMilestone2Handler from '../api/charge-milestone-2.js';
+import handoffZipHandler from '../api/handoff-zip.js';
+import { resetServerStoreForTests, saveServerOrder } from '../api/_lib/store.js';
 
 const EXPECTED_MENU = [
   [1, 'Flat-Rate Pricebook & Good-Better-Best Quoter', 'Flagship', 'flagship', 19900],
@@ -63,7 +71,7 @@ test('core invariants match schema contract', () => {
   assert.equal(SCHEMA_VERSION, schema.properties.schema.const);
   assert.equal(DEFAULT_TAX_BPS, schema.properties.taxBps.default);
   assert.equal(DEFAULT_AUDIT_PRICE_CENTS, schema.properties.auditTracking.properties.auditCreditCents.const);
-  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, 9900);
+  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, 4900);
   assert.equal(FOUNDER_CREDIT_CENTS, 4900);
   assert.equal(PRICING_TIERS.flagship.priceCents, 19900);
   assert.equal(PRICING_TIERS.trade.priceCents, 14900);
@@ -77,10 +85,10 @@ test('core invariants match schema contract', () => {
 
 test('SSOT SKUs and billing specs are unique and resolve cleanly', () => {
   assert.equal(AUDIT_ITEM.sku, 'YR-AUD-049');
-  assert.equal(AUDIT_ITEM.amountCents, 9900);
+  assert.equal(AUDIT_ITEM.amountCents, 4900);
   assert.equal(AUDIT_ITEM.regularCents, 9900);
   assert.equal(AUDIT_ITEM.billing, 'one_time');
-  assert.equal(AUDIT_ITEM.depositCents, 9900);
+  assert.equal(AUDIT_ITEM.depositCents, 4900);
   assert.equal(AUDIT_ITEM.balanceCents, 0);
 
   assert.deepEqual(
@@ -105,8 +113,11 @@ test('SSOT SKUs and billing specs are unique and resolve cleanly', () => {
 
 test('checkout state machine, split 50/50 credit math, and build slot lock enforce invariants', () => {
   assert.equal(transitionCheckoutState(CHECKOUT_STATES.DRAFT, CHECKOUT_STATES.VALIDATING), CHECKOUT_STATES.VALIDATING);
-  assert.equal(transitionCheckoutState(CHECKOUT_STATES.VALIDATING, CHECKOUT_STATES.PENDING_PAYMENT), CHECKOUT_STATES.PENDING_PAYMENT);
-  assert.equal(transitionCheckoutState(CHECKOUT_STATES.PENDING_PAYMENT, CHECKOUT_STATES.PAID), CHECKOUT_STATES.PAID);
+  assert.equal(transitionCheckoutState(CHECKOUT_STATES.VALIDATING, CHECKOUT_STATES.REDIRECTING_TO_STRIPE), CHECKOUT_STATES.REDIRECTING_TO_STRIPE);
+  assert.equal(transitionCheckoutState(CHECKOUT_STATES.REDIRECTING_TO_STRIPE, CHECKOUT_STATES.PENDING_PAYMENT), CHECKOUT_STATES.PENDING_PAYMENT);
+  assert.equal(transitionCheckoutState(CHECKOUT_STATES.PENDING_PAYMENT, CHECKOUT_STATES.IN_BUILD), CHECKOUT_STATES.IN_BUILD);
+  assert.equal(transitionCheckoutState(CHECKOUT_STATES.IN_BUILD, CHECKOUT_STATES.READY_FOR_HANDOFF), CHECKOUT_STATES.READY_FOR_HANDOFF);
+  assert.equal(transitionCheckoutState(CHECKOUT_STATES.READY_FOR_HANDOFF, CHECKOUT_STATES.HANDED_OFF), CHECKOUT_STATES.HANDED_OFF);
   assert.throws(() => transitionCheckoutState(CHECKOUT_STATES.DRAFT, CHECKOUT_STATES.PAID));
 
   const starter = getCatalogItemBySku('YR-BLD-595');
@@ -177,12 +188,12 @@ test('calculateQuote taxes parts only ($0 labor tax) and preserves last valid st
   assert.deepEqual(invalid.totals, res.totals);
 });
 
-test('applyAuditCreditOutsideQuote keeps quote total unchanged ($99.00 audit credit)', () => {
+test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49.00 audit credit)', () => {
   const active = applyAuditCreditOutsideQuote(19900, DEFAULT_AUDIT_PRICE_CENTS, true);
   assert.deepEqual(active, {
     quoteTotalCents: 19900,
-    auditCreditAppliedCents: 9900,
-    netInvoiceCents: 10000
+    auditCreditAppliedCents: 4900,
+    netInvoiceCents: 15000
   });
   const expired = applyAuditCreditOutsideQuote(19900, DEFAULT_AUDIT_PRICE_CENTS, false);
   assert.equal(expired.auditCreditAppliedCents, 0);
@@ -196,17 +207,17 @@ test('cart operations accumulate and remove items accurately', () => {
 
   cart = addItemToCart(cart, AUDIT_ITEM);
   assert.equal(cart.itemCount, 1);
-  assert.equal(cart.rawSubtotalCents, 9900);
+  assert.equal(cart.rawSubtotalCents, 4900);
   assert.equal(cart.bundle.auditCreditCents, 0);
-  assert.equal(cart.subtotalCents, 9900);
+  assert.equal(cart.subtotalCents, 4900);
   assert.equal(cart.bundle.bundleTier, 'audit-only');
 
   // Audit may only be purchased once per cart
   cart = addItemToCart(cart, AUDIT_ITEM);
   assert.equal(cart.itemCount, 1);
-  assert.equal(cart.rawSubtotalCents, 9900);
+  assert.equal(cart.rawSubtotalCents, 4900);
   assert.equal(cart.bundle.auditCreditCents, 0);
-  assert.equal(cart.subtotalCents, 9900);
+  assert.equal(cart.subtotalCents, 4900);
   assert.equal(cart.bundle.bundleTier, 'audit-only');
 
   cart = removeItemFromCart(cart, AUDIT_ITEM.id);
@@ -232,14 +243,14 @@ test('Founder Credit applies $49.00 to orders containing tools only (not audit-o
   assert.equal(emptyOff.grandTotalCents, 0);
 
   const auditOnly = addItemToCart(createEmptyCart(), AUDIT_ITEM);
-  assert.equal(auditOnly.bundle.rawGrandTotalCents, 9900);
+  assert.equal(auditOnly.bundle.rawGrandTotalCents, 4900);
   assert.equal(auditOnly.bundle.auditCreditCents, 0);
-  assert.equal(auditOnly.subtotalCents, 9900);
+  assert.equal(auditOnly.subtotalCents, 4900);
   assert.equal(auditOnly.bundle.bundleTier, 'audit-only');
 
   const auditOnlyNoCredit = computeBuildBundleSummary(auditOnly.items, { applyFounderCredit: false });
   assert.equal(auditOnlyNoCredit.auditCreditCents, 0);
-  assert.equal(auditOnlyNoCredit.grandTotalCents, 9900);
+  assert.equal(auditOnlyNoCredit.grandTotalCents, 4900);
 
   let one = createEmptyCart();
   one = toggleToolInCart(one, flagship, true);
@@ -258,23 +269,23 @@ test('Founder Credit applies $49.00 to orders containing tools only (not audit-o
 
   let twoPlusAudit = toggleToolInCart(one, trade, true);
   twoPlusAudit = addItemToCart(twoPlusAudit, AUDIT_ITEM);
-  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 44700);
-  assert.equal(twoPlusAudit.bundle.multiToolDiscountCents, 2235);
+  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 39700);
+  assert.equal(twoPlusAudit.bundle.multiToolDiscountCents, 1985);
   assert.equal(twoPlusAudit.bundle.auditCreditCents, 4900);
-  assert.equal(twoPlusAudit.subtotalCents, 37565);
+  assert.equal(twoPlusAudit.subtotalCents, 32815);
 
   const twoPlusAuditNoCredit = computeBuildBundleSummary(twoPlusAudit.items, { applyFounderCredit: false });
   assert.equal(twoPlusAuditNoCredit.auditCreditCents, 0);
-  assert.equal(twoPlusAuditNoCredit.grandTotalCents, 42465);
+  assert.equal(twoPlusAuditNoCredit.grandTotalCents, 37715);
 
   const three = toggleToolInCart(toggleToolInCart(one, trade, true), field, true);
   assert.equal(three.bundle.discountBps, 1000);
   assert.equal(three.subtotalCents, 38030);
 
   const threePlusAudit = addItemToCart(three, AUDIT_ITEM);
-  assert.equal(threePlusAudit.bundle.rawGrandTotalCents, 57600);
+  assert.equal(threePlusAudit.bundle.rawGrandTotalCents, 52600);
   assert.equal(threePlusAudit.bundle.auditCreditCents, 4900);
-  assert.equal(threePlusAudit.subtotalCents, 46940);
+  assert.equal(threePlusAudit.subtotalCents, 42440);
 
   const four = toggleToolInCart(three, flagship2, true);
   assert.equal(four.bundle.discountBps, 1500);
@@ -402,8 +413,6 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP/cart invari
   }
   assert.equal(allCode.includes('Verified Reg 1521'), false, 'Stale Verified Reg 1521 label found');
   assert.equal(codeAndDocs.includes('toward any purchase'), false, 'Stale "toward any purchase" copy found');
-  assert.equal(codeAndDocs.includes('$49.00 Audit'), false, 'Stale "$49.00 Audit" copy found');
-  assert.equal(codeAndDocs.includes('$49 Audit'), false, 'Stale "$49 Audit" copy found');
   assert.equal(codeAndDocs.includes('Back to Home'), false, 'Stale "Back to Home" button label found');
 });
 
@@ -437,4 +446,281 @@ test('catalog filters and sorts accurately by trade and price without tier pills
   assert.ok(catalogHtml.includes('id="catalogResetFiltersBtn"'));
   assert.equal(catalogHtml.includes('id="catalogFilterBar"'), false);
   assert.equal(catalogHtml.includes('id="catalogPurposeSelect"'), false);
+});
+
+function createMockReqRes({ method = 'GET', url = '/', headers = {}, body = undefined } = {}) {
+  const normalizedHeaders = {};
+  for (const [k, v] of Object.entries(headers)) {
+    normalizedHeaders[k.toLowerCase()] = v;
+  }
+  const req = {
+    method,
+    url,
+    headers: normalizedHeaders,
+    body
+  };
+  const resHeaders = new Map();
+  let rawBody = null;
+  const res = {
+    statusCode: 200,
+    setHeader(name, value) {
+      resHeaders.set(String(name).toLowerCase(), value);
+    },
+    getHeader(name) {
+      return resHeaders.get(String(name).toLowerCase());
+    },
+    end(payload) {
+      rawBody = payload;
+    }
+  };
+  return {
+    req,
+    res,
+    getJson() {
+      return rawBody ? JSON.parse(Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody)) : null;
+    },
+    getBuffer() {
+      return Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody || '');
+    },
+    getCookies() {
+      const sc = res.getHeader('set-cookie');
+      const list = Array.isArray(sc) ? sc : sc ? [sc] : [];
+      return list.map((c) => String(c).split(';')[0]).join('; ');
+    }
+  };
+}
+
+test('integrated API lifecycle: checkout, session auth, portal orders, admin queue, and single-tenant handoff zip', async () => {
+  resetServerStoreForTests();
+  const prevStripeKey = process.env.STRIPE_SECRET_KEY;
+  const prevAdminSecret = process.env.ADMIN_SECRET;
+  delete process.env.STRIPE_SECRET_KEY;
+  delete process.env.ADMIN_SECRET;
+
+  try {
+    // 1. Reject unknown SKU
+    const badSku = createMockReqRes({
+      method: 'POST',
+      url: '/api/create-checkout-session',
+      body: { sku: 'YR-FAKE-999', contactEmail: 'owner@valleyair.example', shopName: 'Valley Air' }
+    });
+    await createCheckoutHandler(badSku.req, badSku.res);
+    assert.equal(badSku.res.statusCode, 400);
+    assert.equal(badSku.getJson().error.code, 'UNKNOWN_SKU');
+
+    // 2. Preview checkout persists server order + issues portalToken & HttpOnly cookie
+    const checkout = createMockReqRes({
+      method: 'POST',
+      url: '/api/create-checkout-session',
+      headers: { host: 'localhost:3000' },
+      body: {
+        sku: 'YR-BLD-595',
+        tradeRoute: '/hvac',
+        shopName: 'Valley Air',
+        contactEmail: 'owner@valleyair.example',
+        attachmentName: 'pricebook.csv'
+      }
+    });
+    await createCheckoutHandler(checkout.req, checkout.res);
+    assert.equal(checkout.res.statusCode, 503);
+    const checkoutJson = checkout.getJson();
+    assert.equal(checkoutJson.error.code, 'STRIPE_NOT_CONFIGURED');
+    const orderId = checkoutJson.data.orderId;
+    const portalToken = checkoutJson.data.portalToken;
+    const portalCookie = checkout.getCookies();
+    assert.ok(orderId && orderId.startsWith('YR-'));
+    assert.ok(portalToken);
+    assert.ok(portalCookie.includes('yr_portal_session='));
+
+    // 3. Unauthenticated checkout-status redacts buyerEmail; authenticated owner sees it
+    const orderSessionId = `cs_preview_${orderId}`;
+    saveServerOrder({
+      orderId,
+      sku: 'YR-BLD-595',
+      tradeRoute: '/hvac',
+      shop_name: 'Valley Air',
+      buyer_email: 'owner@valleyair.example',
+      stripe_session_id: orderSessionId,
+      stripe_customer_id: 'cus_test_123',
+      subtotal_cents: 59500,
+      due_today_cents: 29750,
+      amount_paid_cents: 29750,
+      balance_due_cents: 29750,
+      milestone_1_status: 'PAID',
+      status: 'AWAITING_SHEET',
+      state: 'AWAITING_SHEET'
+    });
+    const anonStatus = createMockReqRes({
+      method: 'GET',
+      url: `/api/checkout-status?session_id=${encodeURIComponent(orderSessionId)}`
+    });
+    await checkoutStatusHandler(anonStatus.req, anonStatus.res);
+    assert.equal(anonStatus.res.statusCode, 200);
+    assert.equal(anonStatus.getJson().data.order.buyerEmail, undefined);
+    assert.equal(anonStatus.getJson().data.order.stripeCustomerId, undefined);
+
+    const ownerStatus = createMockReqRes({
+      method: 'GET',
+      url: `/api/checkout-status?session_id=${encodeURIComponent(orderSessionId)}`,
+      headers: { authorization: `Bearer ${portalToken}` }
+    });
+    await checkoutStatusHandler(ownerStatus.req, ownerStatus.res);
+    assert.equal(ownerStatus.res.statusCode, 200);
+    assert.equal(ownerStatus.getJson().data.order.buyerEmail, 'owner@valleyair.example');
+
+    // 4. Owner fetches orders via cookie & updates intake + sheet upload -> transitions to IN_BUILD
+    const ownerOrders = createMockReqRes({
+      method: 'GET',
+      url: '/api/orders',
+      headers: { cookie: portalCookie }
+    });
+    await ordersHandler(ownerOrders.req, ownerOrders.res);
+    assert.equal(ownerOrders.res.statusCode, 200);
+    assert.equal(ownerOrders.getJson().data.orders.length, 1);
+    assert.equal(ownerOrders.getJson().data.orders[0].orderId, orderId);
+
+    const intakeUpdate = createMockReqRes({
+      method: 'POST',
+      url: '/api/orders',
+      headers: { authorization: `Bearer ${portalToken}` },
+      body: {
+        action: 'save_intake',
+        orderId,
+        attachmentName: '=malicious.csv',
+        intake: { trade: 'HVAC', trucks: '6 trucks', notes: 'Add flat-rate tiers' }
+      }
+    });
+    await ordersHandler(intakeUpdate.req, intakeUpdate.res);
+    assert.equal(intakeUpdate.res.statusCode, 200);
+    assert.equal(intakeUpdate.getJson().data.order.status, 'IN_BUILD');
+    assert.equal(intakeUpdate.getJson().data.order.attachmentName.startsWith('='), false);
+
+    // 5. Different portal buyer cannot access owner's order or admin queue
+    const otherLogin = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      body: { action: 'portal_login', email: 'other@shop.example', name: 'Other Shop' }
+    });
+    await sessionHandler(otherLogin.req, otherLogin.res);
+    assert.equal(otherLogin.res.statusCode, 200);
+    const otherToken = otherLogin.getJson().data.portalToken;
+    assert.ok(otherToken);
+
+    const forbiddenIntake = createMockReqRes({
+      method: 'POST',
+      url: '/api/orders',
+      headers: { authorization: `Bearer ${otherToken}` },
+      body: { action: 'save_intake', orderId, attachmentName: 'hack.csv' }
+    });
+    await ordersHandler(forbiddenIntake.req, forbiddenIntake.res);
+    assert.equal(forbiddenIntake.res.statusCode, 403);
+
+    const forbiddenAdminQueue = createMockReqRes({
+      method: 'GET',
+      url: '/api/orders?scope=all',
+      headers: { authorization: `Bearer ${otherToken}` }
+    });
+    await ordersHandler(forbiddenAdminQueue.req, forbiddenAdminQueue.res);
+    assert.equal(forbiddenAdminQueue.res.statusCode, 403);
+
+    // 6. First-run admin password claim & login via /api/session
+    const claimAdmin = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      body: { action: 'admin_claim', password: 'StrongAdminPassword123!' }
+    });
+    await sessionHandler(claimAdmin.req, claimAdmin.res);
+    assert.equal(claimAdmin.res.statusCode, 200);
+    const adminToken = claimAdmin.getJson().data.adminToken;
+    assert.ok(adminToken);
+
+    // Second claim must fail with 409
+    const duplicateClaim = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      body: { action: 'admin_claim', password: 'AnotherPassword123!' }
+    });
+    await sessionHandler(duplicateClaim.req, duplicateClaim.res);
+    assert.equal(duplicateClaim.res.statusCode, 409);
+
+    // Admin fetches full build queue & marks build READY_FOR_HANDOFF
+    const adminQueue = createMockReqRes({
+      method: 'GET',
+      url: '/api/orders?scope=all',
+      headers: { authorization: `Bearer ${adminToken}` }
+    });
+    await ordersHandler(adminQueue.req, adminQueue.res);
+    assert.equal(adminQueue.res.statusCode, 200);
+    assert.equal(adminQueue.getJson().data.orders.length, 1);
+
+    const markReady = createMockReqRes({
+      method: 'POST',
+      url: '/api/orders',
+      headers: { authorization: `Bearer ${adminToken}` },
+      body: { action: 'mark_ready', orderId }
+    });
+    await ordersHandler(markReady.req, markReady.res);
+    assert.equal(markReady.res.statusCode, 200);
+    assert.equal(markReady.getJson().data.order.status, 'READY_FOR_HANDOFF');
+
+    // 7. Milestone 2 charge rejects unauthenticated callers (401)
+    const unauthM2 = createMockReqRes({
+      method: 'POST',
+      url: '/api/charge-milestone-2',
+      body: { orderId }
+    });
+    await chargeMilestone2Handler(unauthM2.req, unauthM2.res);
+    assert.equal(unauthM2.res.statusCode, 401);
+
+    // 8. Handoff zip gates: 401 unauth, 403 wrong user, 402 unpaid balance, 409 not HANDED_OFF, 200 clean zip
+    const zipUnauth = createMockReqRes({ method: 'GET', url: `/api/handoff-zip?orderId=${encodeURIComponent(orderId)}` });
+    await handoffZipHandler(zipUnauth.req, zipUnauth.res);
+    assert.equal(zipUnauth.res.statusCode, 401);
+
+    const zipForbidden = createMockReqRes({
+      method: 'GET',
+      url: `/api/handoff-zip?orderId=${encodeURIComponent(orderId)}`,
+      headers: { authorization: `Bearer ${otherToken}` }
+    });
+    await handoffZipHandler(zipForbidden.req, zipForbidden.res);
+    assert.equal(zipForbidden.res.statusCode, 403);
+
+    const zipUnpaid = createMockReqRes({
+      method: 'GET',
+      url: `/api/handoff-zip?orderId=${encodeURIComponent(orderId)}`,
+      headers: { authorization: `Bearer ${portalToken}` }
+    });
+    await handoffZipHandler(zipUnpaid.req, zipUnpaid.res);
+    assert.equal(zipUnpaid.res.statusCode, 402);
+
+    // Mark balance settled + HANDED_OFF and verify clean single-tenant zip
+    saveServerOrder({
+      orderId,
+      balance_due_cents: 0,
+      balanceDueCents: 0,
+      milestone_2_status: 'PAID',
+      status: 'HANDED_OFF',
+      state: 'HANDED_OFF'
+    });
+    const zipOk = createMockReqRes({
+      method: 'GET',
+      url: `/api/handoff-zip?orderId=${encodeURIComponent(orderId)}`,
+      headers: { authorization: `Bearer ${portalToken}` }
+    });
+    await handoffZipHandler(zipOk.req, zipOk.res);
+    assert.equal(zipOk.res.statusCode, 200);
+    assert.equal(zipOk.res.getHeader('content-type'), 'application/zip');
+
+    const loadedZip = await JSZip.loadAsync(zipOk.getBuffer());
+    const zipPaths = Object.keys(loadedZip.files);
+    assert.ok(zipPaths.includes('index.html'));
+    assert.ok(zipPaths.includes('HANDOFF.md'));
+    assert.ok(zipPaths.includes('RULEBOOK.md'));
+    assert.ok(zipPaths.includes('OWNER-KEYS.md'));
+    assert.equal(zipPaths.some((p) => p.includes('admin') || p.includes('stripe-webhook') || p.includes('.env')), false);
+  } finally {
+    resetServerStoreForTests();
+    if (prevStripeKey !== undefined) process.env.STRIPE_SECRET_KEY = prevStripeKey;
+    if (prevAdminSecret !== undefined) process.env.ADMIN_SECRET = prevAdminSecret;
+  }
 });

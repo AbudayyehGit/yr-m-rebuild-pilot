@@ -115,6 +115,17 @@ function saveCartState(cart) {
   }
 }
 
+export function clearCartState() {
+  const empty = createEmptyCart();
+  try {
+    window.localStorage.removeItem(CART_STORAGE_KEY);
+  } catch (_err) {
+    // Ignore storage errors in restricted frames
+  }
+  dispatchCartUpdated(empty, empty.bundle);
+  return empty;
+}
+
 function dispatchCartUpdated(cartState, bundle) {
   try {
     window.dispatchEvent(new CustomEvent(CART_UPDATED_EVENT, {
@@ -311,7 +322,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
     if (cartState.items.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'yr-cart-empty';
-      empty.textContent = emptyMessage || `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool in the Catalog ($129.00–$199.00) or add the standalone $99.00 Sheet & Quote Audit (limit 1).`;
+      empty.textContent = emptyMessage || `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool in the Catalog ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit (limit 1).`;
       host.replaceChildren(empty);
     } else {
       const rows = cartState.items.map((item) => {

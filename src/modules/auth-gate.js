@@ -4,6 +4,9 @@ const SESSION_TTL_MS = 30 * 60 * 1000;
 const TOTP_WINDOW_SECONDS = 30;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+let memoryPortalToken = '';
+let memoryAdminToken = '';
+
 export const DEFAULT_TRADE_SCOPES = {
   HVAC: 'HVAC 4-Ton Heat Pump Changeout',
   Electrical: 'Electrical 200A Main Panel Upgrade',
@@ -16,6 +19,98 @@ function sanitizeTrade(value) {
     return value;
   }
   return 'all';
+}
+
+export function setPortalSessionToken(token, email = '') {
+  memoryPortalToken = typeof token === 'string' ? token.trim() : '';
+  if (email) {
+    unlockPortalSession(email, 'server');
+  }
+}
+
+export function setAdminSessionToken(token) {
+  memoryAdminToken = typeof token === 'string' ? token.trim() : '';
+}
+
+export function clearAdminSessionToken() {
+  memoryAdminToken = '';
+}
+
+export function getPortalAuthHeaders() {
+  const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+  if (memoryPortalToken) {
+    headers.Authorization = `Bearer ${memoryPortalToken}`;
+  }
+  return headers;
+}
+
+export function getAdminAuthHeaders() {
+  const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+  if (memoryAdminToken) {
+    headers.Authorization = `Bearer ${memoryAdminToken}`;
+  }
+  return headers;
+}
+
+export async function fetchServerSession() {
+  try {
+    const res = await fetch('/api/session', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: getAdminAuthHeaders()
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json && json.ok && json.data) {
+      return json.data;
+    }
+  } catch (_err) {
+    // Offline fallback
+  }
+  return {
+    isAdmin: false,
+    buyerEmail: null,
+    authMethod: 'anonymous',
+    adminSecretConfigured: false,
+    adminClaimed: false
+  };
+}
+
+async function syncPortalServerLogin(email, trade = 'all') {
+  try {
+    const res = await fetch('/api/session', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ action: 'portal_login', email, trade })
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json && json.ok && json.data) {
+      if (json.data.portalToken) {
+        memoryPortalToken = json.data.portalToken;
+      }
+      return { ok: true, data: json.data };
+    }
+    return {
+      ok: false,
+      error: (json && json.error && json.error.message) || 'Unable to establish portal session.'
+    };
+  } catch (_err) {
+    return { ok: false, error: 'Network error while establishing session.' };
+  }
+}
+
+export async function logoutAdminSession() {
+  memoryAdminToken = '';
+  try {
+    await fetch('/api/session', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ action: 'admin_logout' })
+    });
+  } catch (_err) {
+    // Ignore network failures on sign-out
+  }
 }
 
 export function readPortalContext() {
@@ -84,7 +179,7 @@ export function isPortalUnlocked() {
   return readSession() !== null;
 }
 
-function unlockPortalSession(email, method, context = {}) {
+export function unlockPortalSession(email, method, context = {}) {
   const safeEmail = typeof email === 'string' && email.trim().length > 0
     ? email.trim()
     : 'shop-owner@local.preview';
@@ -92,7 +187,7 @@ function unlockPortalSession(email, method, context = {}) {
   const record = {
     unlocked: true,
     email: safeEmail,
-    method: method === 'passkey' ? 'passkey' : 'totp',
+    method: method === 'passkey' ? 'passkey' : method === 'server' ? 'server' : 'totp',
     trade: savedCtx.trade,
     quoteScope: savedCtx.quoteScope,
     auditCreditActive: savedCtx.auditCreditActive,
@@ -107,11 +202,18 @@ function unlockPortalSession(email, method, context = {}) {
 }
 
 export function lockPortalSession() {
+  memoryPortalToken = '';
   try {
     window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
   } catch (_err) {
     // Ignore restricted sessionStorage errors
   }
+  fetch('/api/session', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    body: JSON.stringify({ action: 'portal_logout' })
+  }).catch(() => {});
 }
 
 function getDemoTotpState() {
@@ -492,7 +594,7 @@ export function buildAuthGateCard({
     if (typeof onCancel === 'function') onCancel();
   });
 
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const email = emailInput.value.trim();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -517,6 +619,14 @@ export function buildAuthGateCard({
     }
 
     showError('');
+    submitBtn.disabled = true;
+    const serverAuth = await syncPortalServerLogin(email, tradeSelect.value);
+    submitBtn.disabled = false;
+    if (!serverAuth.ok) {
+      showError(serverAuth.error);
+      return;
+    }
+
     const session = unlockPortalSession(email, activeMethod, {
       trade: tradeSelect.value,
       quoteScope: scopeInput.value.trim() || DEFAULT_TRADE_SCOPES[tradeSelect.value] || DEFAULT_TRADE_SCOPES.all,
@@ -541,7 +651,7 @@ export function buildAuthGateCard({
 
 let activeOverlayCleanup = null;
 
-export function closePortalGateOverlay() {
+function closePortalGateOverlay() {
   if (typeof activeOverlayCleanup === 'function') {
     const fn = activeOverlayCleanup;
     activeOverlayCleanup = null;
@@ -549,7 +659,7 @@ export function closePortalGateOverlay() {
   }
 }
 
-export function openPortalGateOverlay({
+function openPortalGateOverlay({
   targetHref = '/portal',
   headingText = 'Verify access to /portal',
   onAuthenticated
@@ -610,7 +720,7 @@ export function openPortalGateOverlay({
   cardHandle.focusInitial();
 }
 
-export function bindPortalGateLinks() {
+function bindPortalGateLinks() {
   if (typeof document === 'undefined' || document.body.dataset.portalGateLinksBound === '1') return;
   document.body.dataset.portalGateLinksBound = '1';
   document.addEventListener('click', (event) => {

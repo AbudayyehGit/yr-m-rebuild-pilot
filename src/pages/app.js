@@ -21,11 +21,18 @@ import {
   renderCartDrawer as renderCartDrawerUI,
   saveOrder
 } from '../modules/cart-ui.js';
-import { readPortalContext, savePortalContext } from '../modules/auth-gate.js';
+import {
+  fetchServerSession,
+  readPortalContext,
+  savePortalContext,
+  setPortalSessionToken
+} from '../modules/auth-gate.js';
 import {
   fmtUSDCents,
   fmtAccountingCents,
   setNodeText,
+  scrubFormulaCell,
+  getSafeCheckoutUrl,
   closeMobileMenu,
   bindMobileMenuToggle,
   bindCartDrawerShell
@@ -223,7 +230,7 @@ function renderCartDrawer() {
   const applyCreditEl = document.getElementById('applyCredit');
   const applyCredit = applyCreditEl ? Boolean(applyCreditEl.checked) : readPortalContext().auditCreditActive;
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $99.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: applyCredit,
     onToggleCredit: (nextChecked) => {
       if (applyCreditEl) applyCreditEl.checked = nextChecked;
@@ -319,7 +326,7 @@ function updateCheckoutSummary(showErrors = false) {
   if (showErrors || checkoutTouched) {
     if (!hasItems) {
       if (statusEl) statusEl.classList.add('is-error');
-      setNodeText('checkoutStatus', 'Add the $99.00 Sheet & Quote Audit or select tools in /catalog before continuing.');
+      setNodeText('checkoutStatus', 'Add the $49.00 Sheet & Quote Audit or select tools in /catalog before continuing.');
     } else if (!nameOk) {
       if (statusEl) statusEl.classList.add('is-error');
       setNodeText('checkoutStatus', 'Enter your name to continue.');
@@ -436,37 +443,48 @@ function bindListeners() {
 
       const applyCreditFlag = Boolean(applyCredit ? applyCredit.checked : readPortalContext().auditCreditActive);
       const totals = computeCheckoutOrderTotals({ items: cartState.items, applyFounderCredit: applyCreditFlag });
-      const primarySku = cartState.items[0].sku || AUDIT_ITEM.sku;
+      const primaryItem = cartState.items[0];
+      const primarySku = primaryItem.sku || AUDIT_ITEM.sku;
       const auditInput = document.getElementById('checkoutAuditOrderId');
       const auditOrderId = auditInput ? auditInput.value.trim() : '';
       const statusEl = document.getElementById('checkoutStatus');
       const submitBtn = checkoutForm.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
+      setCheckoutState(CHECKOUT_STATES.REDIRECTING_TO_STRIPE);
 
       let apiData = null;
       let fallbackReason = '';
       try {
         const res = await fetch('/api/create-checkout-session', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
           body: JSON.stringify({
             sku: primarySku,
-            tradeRoute: activeRouteKey,
-            shopName: name,
+            buyerEmail: email,
             contactEmail: email,
+            shopName: scrubFormulaCell(name, 120),
+            trade: scrubFormulaCell(getActiveConfig().defaultTrade || 'Multi-Trade', 40),
+            returnPath: activeRouteKey,
+            tradeRoute: activeRouteKey,
             applyAuditCredit: applyCreditFlag,
             auditOrderId,
-            hasUploadedFile: Boolean(attachmentName)
+            attachmentName: scrubFormulaCell(attachmentName, 120),
+            hasOptionalUpload: Boolean(attachmentName),
+            hasUploadedFile: Boolean(attachmentName),
+            cartId: `yr_${Date.now().toString(36)}`
           })
         });
         apiData = await res.json().catch(() => null);
         if (!res.ok) {
-          if (res.status === 503 && apiData && apiData.code === 'STRIPE_NOT_CONFIGURED') {
+          const errCode = apiData && apiData.error && typeof apiData.error === 'object' ? apiData.error.code : (apiData && apiData.code);
+          const errMsg = apiData && apiData.error && typeof apiData.error === 'object' ? apiData.error.message : (apiData && apiData.error);
+          if (res.status === 503 && errCode === 'STRIPE_NOT_CONFIGURED') {
             fallbackReason = 'Stripe secret key is not set in local preview';
           } else {
             setCheckoutState(CHECKOUT_STATES.FAILED);
             if (statusEl) statusEl.classList.add('is-error');
-            setNodeText('checkoutStatus', (apiData && apiData.error) || 'Unable to start checkout session.');
+            setNodeText('checkoutStatus', errMsg || 'Unable to start checkout session.');
             if (submitBtn) submitBtn.disabled = false;
             return;
           }
@@ -475,25 +493,29 @@ function bindListeners() {
         fallbackReason = 'Checkout API unavailable in local preview';
       }
 
-      const orderId = (apiData && apiData.orderId) || `YR-${Date.now().toString(36).toUpperCase()}`;
-      const sessionId = (apiData && apiData.sessionId) || `local_preview_${orderId}`;
-      const dueTodayCents = apiData && Number.isSafeInteger(apiData.dueTodayCents)
-        ? apiData.dueTodayCents
-        : totals.dueTodayCents;
-      const creditAppliedCents = apiData && Number.isSafeInteger(apiData.creditAppliedCents)
-        ? apiData.creditAppliedCents
-        : totals.creditAppliedCents;
-      const balanceDueCents = apiData && Number.isSafeInteger(apiData.balanceDueCents)
-        ? apiData.balanceDueCents
-        : totals.balanceDueCents;
+      const payload = (apiData && apiData.data && typeof apiData.data === 'object') ? apiData.data : (apiData || {});
+      const orderId = (apiData && apiData.orderId) || payload.orderId || `YR-${Date.now().toString(36).toUpperCase()}`;
+      const sessionId = (apiData && apiData.sessionId) || payload.sessionId || `local_preview_${orderId}`;
+      if (payload.portalToken) {
+        setPortalSessionToken(payload.portalToken, email);
+      }
+      const dueTodayCents = Number.isSafeInteger(payload.dueTodayCents)
+        ? payload.dueTodayCents
+        : (apiData && Number.isSafeInteger(apiData.dueTodayCents) ? apiData.dueTodayCents : totals.dueTodayCents);
+      const creditAppliedCents = Number.isSafeInteger(payload.creditAppliedCents)
+        ? payload.creditAppliedCents
+        : (apiData && Number.isSafeInteger(apiData.creditAppliedCents) ? apiData.creditAppliedCents : totals.creditAppliedCents);
+      const balanceDueCents = Number.isSafeInteger(payload.balanceDueCents)
+        ? payload.balanceDueCents
+        : (apiData && Number.isSafeInteger(apiData.balanceDueCents) ? apiData.balanceDueCents : totals.balanceDueCents);
 
       const saved = saveOrder({
         orderId,
         sku: primarySku,
         tradeRoute: activeRouteKey,
-        shopName: name,
+        shopName: scrubFormulaCell(name, 120),
         contactEmail: email,
-        attachmentName,
+        attachmentName: scrubFormulaCell(attachmentName, 120),
         subtotalCents: totals.subtotalCents,
         creditAppliedCents,
         dueTodayCents,
@@ -514,25 +536,30 @@ function bindListeners() {
       setCheckoutState(CHECKOUT_STATES.PENDING_PAYMENT);
       if (statusEl) statusEl.classList.remove('is-error');
 
-      if (!fallbackReason && apiData && typeof apiData.url === 'string') {
-        try {
-          const parsedUrl = new URL(apiData.url, window.location.origin);
-          if (parsedUrl.protocol === 'https:' && (parsedUrl.hostname === 'checkout.stripe.com' || parsedUrl.origin === window.location.origin)) {
-            window.location.assign(parsedUrl.href);
-            return;
-          }
-        } catch (_err) {
-          // Fall through to inline status
-        }
+      const redirectUrl = getSafeCheckoutUrl((apiData && apiData.url) || payload.url);
+      if (!fallbackReason && redirectUrl) {
+        window.location.assign(redirectUrl);
+        return;
       }
 
       const fileNote = attachmentName ? ` · Sheet attached: ${attachmentName}` : ' · Upload now or email later';
       const balanceNote = balanceDueCents > 0 ? ` · Balance on delivery: ${fmtUSDCents(balanceDueCents)}` : '';
-      const modeNote = fallbackReason ? ` (${fallbackReason} — preview receipt ready on /portal?session_id=${sessionId}&sku=${primarySku})` : '';
-      setNodeText(
-        'checkoutStatus',
-        `Order ${saved.order.orderId} (${saved.order.sku}) pending_payment — Due today: ${fmtUSDCents(dueTodayCents)}${balanceNote}${fileNote}.${modeNote}`
-      );
+      const receiptHref = getSafeCheckoutUrl(payload.previewReceiptUrl || `/portal?session_id=${encodeURIComponent(sessionId)}&checkout=success`);
+      if (statusEl) {
+        statusEl.replaceChildren();
+        statusEl.appendChild(
+          document.createTextNode(
+            `Order ${saved.order.orderId} (${saved.order.sku}) created — Due today: ${fmtUSDCents(dueTodayCents)}${balanceNote}${fileNote}. `
+          )
+        );
+        if (receiptHref) {
+          const link = document.createElement('a');
+          link.href = receiptHref;
+          link.className = 'footer-link';
+          link.textContent = 'Open Receipt in Client Portal';
+          statusEl.appendChild(link);
+        }
+      }
       if (submitBtn) submitBtn.disabled = false;
     });
   }
@@ -546,7 +573,7 @@ function bindListeners() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const canvas = document.getElementById('yrCanvas');
   const attrRoute = canvas ? canvas.getAttribute('data-initial-route') : '/';
   const normalizedPath = normalizeRoutePath(window.location.pathname);
@@ -563,7 +590,18 @@ document.addEventListener('DOMContentLoaded', () => {
   renderCartDrawer();
   updateCheckoutSummary();
 
-  if (window.location.hash === '#sec-cart') {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('checkout') === 'cancelled') {
+    openCheckoutPanel(false);
+    setNodeText('checkoutStatus', 'Checkout was cancelled. Your cart items are still saved.');
+  } else if (window.location.hash === '#sec-cart') {
     openCheckoutPanel(true);
+  }
+
+  const session = await fetchServerSession();
+  const emailEl = document.getElementById('checkoutEmail');
+  if (session && session.buyerEmail && emailEl && !emailEl.value.trim()) {
+    emailEl.value = session.buyerEmail;
+    updateCheckoutSummary(false);
   }
 });
