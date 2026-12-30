@@ -156,7 +156,7 @@ function renderBuildSummaryBar() {
 
   if (bundle.toolCount === 0 && bundle.auditCount === 0 && bundle.buildCount === 0) {
     setNodeText('buildCountLabel', '0 tools selected');
-    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit (tools only) · +5% off entire purchase per extra tool');
+    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit (tools only) · +5% off per extra tool (max 25% at 6+ tools)');
     setNodeText('buildFoundingSum', '');
   } else if (bundle.toolCount === 0 && bundle.buildCount === 0 && bundle.auditCount > 0) {
     setNodeText('buildCountLabel', '1 × Sheet & Quote Audit');
@@ -167,9 +167,10 @@ function renderBuildSummaryBar() {
     setNodeText('buildCountLabel', `${selectedCount} item${selectedCount === 1 ? '' : 's'} selected`);
     const parts = [];
     if (bundle.discountBps > 0) {
-      parts.push(`${bundle.discountBps / 100}% off entire purchase (-${fmtUSDCents(bundle.multiToolDiscountCents)})`);
+      const capTag = bundle.discountBps >= 2500 ? ' max' : '';
+      parts.push(`${bundle.discountBps / 100}%${capTag} off entire purchase (-${fmtUSDCents(bundle.multiToolDiscountCents)})`);
     } else {
-      parts.push('Add another tool for 5% off entire purchase');
+      parts.push('Add another tool for 5% off entire purchase (max 25%)');
     }
     if (bundle.auditCreditCents > 0) {
       parts.push(`Founder Credit -${fmtUSDCents(bundle.auditCreditCents)}`);

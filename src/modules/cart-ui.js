@@ -3,6 +3,7 @@ import {
   BUILD_OFFERS,
   createEmptyCart,
   addItemToCart,
+  MAX_MULTI_TOOL_DISCOUNT_BPS,
   computeBuildBundleSummary,
   canPlaceBuildOrder,
   createOrderRecord
@@ -327,7 +328,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         const rowDisc = document.createElement('div');
         rowDisc.className = 'cart-row';
         const kDisc = document.createElement('span');
-        kDisc.textContent = `+${bundle.discountBps / 100}% Multi-Tool Bundle Discount`;
+        kDisc.textContent = `+${bundle.discountBps / 100}%${bundle.discountBps >= MAX_MULTI_TOOL_DISCOUNT_BPS ? ' max' : ''} Multi-Tool Bundle Discount`;
         const vDisc = document.createElement('span');
         vDisc.className = 'yr-tabular-nums';
         vDisc.textContent = `-${fmtUSDCents(bundle.multiToolDiscountCents)}`;

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { AUDIT_ITEM } from '../src/core/core-engine.js';
+import { AUDIT_ITEM, computeBuildBundleSummary } from '../src/core/core-engine.js';
 import { getCatalogItemBySku } from '../src/data/catalog-data.js';
 import {
   isValidEmail,
@@ -49,14 +49,40 @@ export default async function handler(req, res) {
     return sendError(res, 400, 'INVALID_BUYER', 'Valid shopName and buyerEmail are required');
   }
 
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  const normalizedCartItems = [];
+  for (const entry of rawItems) {
+    if (!entry || typeof entry !== 'object') continue;
+    const entryItem = getCatalogItemBySku(String(entry.sku || '').trim());
+    if (!entryItem) continue;
+    const qty = Number.isInteger(entry.quantity) && entry.quantity > 0 ? Math.min(entry.quantity, 50) : 1;
+    normalizedCartItems.push({
+      id: entryItem.id || entryItem.sku,
+      sku: entryItem.sku,
+      name: entryItem.name,
+      quantity: qty,
+      amountCents: entryItem.amountCents,
+      priceCents: entryItem.amountCents,
+      depositCents: entryItem.depositCents,
+      balanceCents: entryItem.balanceCents,
+      kind: entryItem.sku === AUDIT_ITEM.sku ? 'audit' : (entryItem.sku.startsWith('YR-BLD-') ? 'build' : 'tool')
+    });
+  }
+
   const isBuildSku = item.sku.startsWith('YR-BLD-');
   const isAuditSku = item.sku === AUDIT_ITEM.sku;
   const orderTier = isAuditSku ? 'audit' : (isBuildSku ? 'build' : 'tool');
-  const milestone1BaseCents = item.depositCents;
-  const milestone2Cents = item.balanceCents;
+  const multiBundle = normalizedCartItems.length > 0
+    ? computeBuildBundleSummary(normalizedCartItems, { applyFounderCredit: false })
+    : null;
+  const hasMultiCartDiscount = Boolean(multiBundle && multiBundle.toolCount >= 2);
+  const milestone1BaseCents = hasMultiCartDiscount ? multiBundle.dueTodayCents : item.depositCents;
+  const milestone2Cents = hasMultiCartDiscount ? multiBundle.balanceDueCents : item.balanceCents;
+  const discountBps = hasMultiCartDiscount ? multiBundle.discountBps : 0;
+  const multiToolDiscountCents = hasMultiCartDiscount ? multiBundle.multiToolDiscountCents : 0;
 
   let matchedAuditOrderId = '';
-  if (isBuildSku) {
+  if (isBuildSku || (multiBundle && multiBundle.toolCount > 0)) {
     if (auditOrderIdInput && isEligibleAuditOrder(auditOrderIdInput, buyerEmail)) {
       matchedAuditOrderId = auditOrderIdInput;
     } else if (!auditOrderIdInput) {
@@ -65,7 +91,7 @@ export default async function handler(req, res) {
     }
   }
 
-  const creditAppliedCents = matchedAuditOrderId ? AUDIT_ITEM.amountCents : 0;
+  const creditAppliedCents = matchedAuditOrderId ? Math.min(milestone1BaseCents, AUDIT_ITEM.amountCents) : 0;
   const milestone1Cents = Math.max(0, milestone1BaseCents - creditAppliedCents);
   const orderId = `YR-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
 
@@ -77,6 +103,8 @@ export default async function handler(req, res) {
     trade,
     shop_name: shopName,
     credit_applied_cents: String(creditAppliedCents),
+    discount_bps: String(discountBps),
+    multi_tool_discount_cents: String(multiToolDiscountCents),
     milestone_1_cents: String(milestone1Cents),
     milestone_2_cents: String(milestone2Cents),
     has_optional_upload: String(hasOptionalUpload),
@@ -119,14 +147,16 @@ export default async function handler(req, res) {
     const portalToken = issuePortalSessionCookie(res, buyerEmail);
     const previewMsg = isStripePublishableKeyMisconfigured()
       ? 'STRIPE_SECRET_KEY is set to a publishable key (pk_...). Replace it with a Stripe secret key (sk_test_... or sk_live_...) in Settings -> Secrets to enable live Stripe Checkout.'
-      : 'Stripe is not configured in this preview environment.';
+      : 'Stripe checkout is not configured in this environment.';
     return sendError(res, 503, 'STRIPE_NOT_CONFIGURED', previewMsg, {
       orderId,
       sessionId: previewSessionId,
       portalToken,
       sku: item.sku,
       orderTier,
-      subtotalCents: item.amountCents,
+      subtotalCents: hasMultiCartDiscount ? multiBundle.rawGrandTotalCents : item.amountCents,
+      discountBps,
+      multiToolDiscountCents,
       creditAppliedCents,
       milestone1Cents,
       dueTodayCents: milestone1Cents,

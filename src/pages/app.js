@@ -290,7 +290,21 @@ function isValidEmail(email) {
 
 function updateCheckoutSummary(showErrors = false) {
   const applyCreditEl = document.getElementById('applyCredit');
-  const applyCredit = Boolean(applyCreditEl ? readSwitchState(applyCreditEl) : readPortalContext().auditCreditActive);
+  const rawTotals = computeCheckoutOrderTotals({ items: cartState.items, applyFounderCredit: false });
+  const hasToolEligibility = rawTotals.bundle.toolCount > 0 || rawTotals.bundle.buildCount > 0;
+  const applyCredit = hasToolEligibility && Boolean(applyCreditEl ? readSwitchState(applyCreditEl) : readPortalContext().auditCreditActive);
+  if (applyCreditEl) {
+    applyCreditEl.disabled = !hasToolEligibility;
+    if (!hasToolEligibility) {
+      applyCreditEl.setAttribute('aria-disabled', 'true');
+      applyCreditEl.classList.remove('is-checked');
+      applyCreditEl.setAttribute('aria-checked', 'false');
+      syncApplyCreditBadge(applyCreditEl, false);
+    } else {
+      applyCreditEl.removeAttribute('aria-disabled');
+      syncApplyCreditBadge(applyCreditEl, applyCredit);
+    }
+  }
   const totals = computeCheckoutOrderTotals({ items: cartState.items, applyFounderCredit: applyCredit });
   const { bundle } = totals;
 
@@ -309,7 +323,7 @@ function updateCheckoutSummary(showErrors = false) {
   if (discRow && discVal) {
     if (totals.multiToolDiscountCents > 0) {
       discRow.hidden = false;
-      if (discLabel) discLabel.textContent = `Multi-Tool Discount (${bundle.discountBps / 100}%)`;
+      if (discLabel) discLabel.textContent = `Multi-Tool Discount (${bundle.discountBps / 100}%${bundle.discountBps >= 2500 ? ' max' : ''})`;
       discVal.textContent = `(${fmtAccountingCents(totals.multiToolDiscountCents)})`;
       discVal.className = 'yr-num-neg';
     } else {
@@ -488,6 +502,7 @@ function bindListeners() {
           headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
           body: JSON.stringify({
             sku: primarySku,
+            items: cartState.items.map((it) => ({ sku: it.sku, quantity: it.quantity || 1 })),
             buyerEmail: email,
             contactEmail: email,
             shopName: scrubFormulaCell(name, 120),

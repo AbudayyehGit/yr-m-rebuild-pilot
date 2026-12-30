@@ -300,14 +300,18 @@ test('Founder Credit applies $49.00 to orders containing tools only (not audit-o
   assert.equal(four.bundle.discountBps, 1500);
   assert.equal(four.subtotalCents, 52560);
 
+  const six = toggleToolInCart(toggleToolInCart(four, TOOL_CATALOG.find((t) => t.rank === 3), true), TOOL_CATALOG.find((t) => t.rank === 5), true);
+  assert.equal(six.bundle.discountBps, 2500);
+
   let all16 = createEmptyCart();
   for (const tool of TOOL_CATALOG) {
     all16 = toggleToolInCart(all16, tool, true);
   }
   const all16Raw = 5 * 19900 + 6 * 14900 + 5 * 12900;
-  assert.equal(all16.bundle.discountBps, 7500);
-  assert.equal(all16.bundle.multiToolDiscountCents, divRoundHalfUp(all16Raw * 7500, 10000));
-  assert.equal(all16.subtotalCents, all16Raw - 190050 - 4900);
+  const expectedCapDiscount = divRoundHalfUp(all16Raw * 2500, 10000);
+  assert.equal(all16.bundle.discountBps, 2500);
+  assert.equal(all16.bundle.multiToolDiscountCents, expectedCapDiscount);
+  assert.equal(all16.subtotalCents, all16Raw - expectedCapDiscount - 4900);
 });
 
 test('all 16 catalog tools match exact demand-sorted menu with engines and unique previews', () => {

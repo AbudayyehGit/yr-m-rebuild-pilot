@@ -8,6 +8,7 @@ export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
 export const FOUNDER_CREDIT_CENTS = 4900; // $49.00
 const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
 export const ADDITIONAL_TOOL_DISCOUNT_BPS_STEP = 500; // +5% for each tool after the first
+export const MAX_MULTI_TOOL_DISCOUNT_BPS = 2500; // 25% maximum (6+ tools)
 export const PRICING_TIERS = Object.freeze({
   flagship: Object.freeze({ key: "flagship", label: "Flagship", priceCents: 19900 }),
   trade: Object.freeze({ key: "trade", label: "Trade & Compliance", priceCents: 14900 }),
@@ -273,9 +274,9 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
   const toolCount = toolPrices.length;
   const rawToolsCents = toolPrices.reduce((acc, p) => acc + p, 0);
   const rawGrandTotalCents = rawToolsCents + auditCents + buildCents;
-  // +5% stacking discount off the entire purchase total for each tool after the first
+  // +5% stacking discount off the entire purchase total for each tool after the first, capped at 25% (6+ tools)
   const discountBps = toolCount >= 2
-    ? Math.min(10000, (toolCount - 1) * ADDITIONAL_TOOL_DISCOUNT_BPS_STEP)
+    ? Math.min(MAX_MULTI_TOOL_DISCOUNT_BPS, (toolCount - 1) * ADDITIONAL_TOOL_DISCOUNT_BPS_STEP)
     : 0;
   const multiToolDiscountCents = discountBps > 0
     ? divRoundHalfUp(rawGrandTotalCents * discountBps, 10000)
@@ -307,9 +308,9 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
   } else if (toolCount > 0 || buildCount > 0) {
     bundleTier = "founder-special";
     if (discountBps > 0 && auditCreditCents > 0) {
-      bundleLabel = `Founder Special · $49.00 credit + ${discountBps / 100}% off entire purchase`;
+      bundleLabel = `Founder Special · $49.00 credit + ${discountBps / 100}%${discountBps >= MAX_MULTI_TOOL_DISCOUNT_BPS ? ' max' : ''} off entire purchase`;
     } else if (discountBps > 0) {
-      bundleLabel = `${discountBps / 100}% off entire purchase`;
+      bundleLabel = `${discountBps / 100}%${discountBps >= MAX_MULTI_TOOL_DISCOUNT_BPS ? ' max' : ''} off entire purchase`;
     } else if (auditCreditCents > 0) {
       bundleLabel = "Founder Special · $49.00 credit applied";
     } else {
