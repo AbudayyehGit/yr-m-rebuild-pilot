@@ -257,7 +257,7 @@ export const TOOL_ENGINES = Object.freeze({
         totalValue: `${(totalMin / 60).toFixed(2)} HR · ${otMin > 0 ? 'OT' : 'OK'}`,
         badgeText: otMin > 0 ? 'OVER 8H SHIFT CAP' : 'CAPACITY BALANCED',
         badgeTone: otMin > 0 ? 'warn' : 'verified',
-        formula: `Total min/truck = (${jobsPerCrew} × ${jobMin}m job) + (${jobsPerCrew + 1} × ${driveMin}m drive). Zero per-seat SaaS fees.`,
+        formula: `Assigned/truck = ceil(${jobs} total ÷ ${crews} trucks) = ${jobsPerCrew} jobs/truck · Unassigned pool = 0 (add buffer for overflow). Min/truck = (${jobsPerCrew} × ${jobMin}m job) + (${jobsPerCrew + 1} × ${driveMin}m drive).`,
         reportMeta: `Dispatch Board · ${crews} Trucks · ${jobs} Jobs`
       };
     }
@@ -579,11 +579,13 @@ export const TOOL_ENGINES = Object.freeze({
       const targetCfm = Math.round(tons * 400);
       const trunkCap = toSafeNum(v.trunk, 1400, 300, 25000);
       const loadRatio = (targetCfm / trunkCap) * 100;
-      const status = tesp <= 0.50 && loadRatio <= 105
+      const status = tesp <= 0.50 && loadRatio < 95
         ? { text: 'PASS · WITHIN OEM SPEC', tone: 'verified', note: 'Static pressure is at or below 0.50 in. w.g. with balanced trunk capacity.' }
-        : tesp <= 0.70
-          ? { text: 'WARN · RESTRICTED FLOW', tone: 'warn', note: 'Add return drop area or upsize main trunk to relieve blower amp draw.' }
-          : { text: 'HIGH · STATIC FAULT', tone: 'warn', note: 'Excessive back-pressure (>0.70 in. w.g.). Inspect coil, filter rack & flex kinks.' };
+        : tesp <= 0.50 && loadRatio <= 105
+          ? { text: 'NEAR CAP · WARNING', tone: 'warn', note: `Main trunk is near/at rated capacity (${loadRatio.toFixed(0)}% of ${trunkCap.toLocaleString('en-US')} CFM). Verify return sizing & duct leakage.` }
+          : tesp <= 0.70
+            ? { text: 'WARN · RESTRICTED FLOW', tone: 'warn', note: 'Add return drop area or upsize main trunk to relieve blower amp draw.' }
+            : { text: 'HIGH · STATIC FAULT', tone: 'warn', note: 'Excessive back-pressure (>0.70 in. w.g.). Inspect coil, filter rack & flex kinks.' };
       return {
         rows: [
           { label: 'Supply + Return Reading', value: `${supply.toFixed(2)} + ${ret.toFixed(2)} in. w.g.` },

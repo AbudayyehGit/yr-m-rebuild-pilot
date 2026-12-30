@@ -223,17 +223,43 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
 
   creditChangeHandler = typeof onToggleCredit === 'function' ? onToggleCredit : null;
   const creditToggle = document.getElementById('cartApplyCredit');
+  const hasToolEligibility = bundle.toolCount > 0 || bundle.buildCount > 0;
+  const effectiveCreditChecked = hasToolEligibility && creditChecked;
   if (creditToggle) {
     const isSwitch = creditToggle.getAttribute('role') === 'switch';
-    writeSwitchState(creditToggle, creditChecked);
+    creditToggle.disabled = !hasToolEligibility;
+    if (!hasToolEligibility) {
+      creditToggle.setAttribute('aria-disabled', 'true');
+      creditToggle.classList.remove('is-checked');
+      creditToggle.setAttribute('aria-checked', 'false');
+    } else {
+      creditToggle.removeAttribute('aria-disabled');
+      writeSwitchState(creditToggle, effectiveCreditChecked);
+    }
     const badgeEl = creditToggle.querySelector('.yr-toggle-card__badge');
     if (badgeEl) {
-      badgeEl.textContent = creditChecked ? '-$49.00 tools' : '$0.00';
-      badgeEl.classList.toggle('is-positive', creditChecked);
+      badgeEl.textContent = effectiveCreditChecked ? '-$49.00 tools' : '$0.00';
+      badgeEl.classList.toggle('is-positive', effectiveCreditChecked);
+    }
+    let helperEl = document.getElementById('cartCreditHelper');
+    if (!hasToolEligibility) {
+      if (!helperEl && creditToggle.parentElement) {
+        helperEl = document.createElement('p');
+        helperEl.id = 'cartCreditHelper';
+        helperEl.className = 'yr-cart-credit-helper';
+        creditToggle.insertAdjacentElement('afterend', helperEl);
+      }
+      if (helperEl) {
+        helperEl.hidden = false;
+        helperEl.textContent = 'Add a tool ($129.00–$199.00) from /catalog to apply your $49.00 audit credit.';
+      }
+    } else if (helperEl) {
+      helperEl.hidden = true;
     }
     if (creditToggle.dataset.bound !== '1') {
       creditToggle.dataset.bound = '1';
       creditToggle.addEventListener(isSwitch ? 'click' : 'change', () => {
+        if (creditToggle.disabled || creditToggle.getAttribute('aria-disabled') === 'true') return;
         const nextChecked = isSwitch ? !readSwitchState(creditToggle) : Boolean(creditToggle.checked);
         writeSwitchState(creditToggle, nextChecked);
         savePortalContext({ auditCreditActive: nextChecked });
@@ -242,6 +268,18 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         }
       });
     }
+  }
+
+  const checkoutBtn = document.getElementById('cartCheckoutBtn');
+  const checkoutLink = document.getElementById('cartCheckoutLink');
+  const isEmptyCart = cartState.itemCount === 0;
+  if (checkoutBtn) {
+    checkoutBtn.textContent = isEmptyCart ? 'Browse Catalog' : 'Go to Checkout';
+    checkoutBtn.dataset.empty = isEmptyCart ? '1' : '0';
+  }
+  if (checkoutLink) {
+    checkoutLink.textContent = isEmptyCart ? 'Browse Catalog' : 'Go to Checkout';
+    checkoutLink.setAttribute('href', isEmptyCart ? '/catalog' : '/#sec-cart');
   }
 
   const trigger = document.getElementById('cartTriggerBtn');

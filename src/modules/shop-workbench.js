@@ -449,8 +449,8 @@ export function mountShopWorkbench({
     if (res.marginBadgeText) {
       kpiMarginBadge.hidden = false;
       kpiMarginBadge.textContent = privacyMaskActive
-        ? 'Shop Margin: •••• (Hidden)'
-        : `Shop Margin: ${res.marginBadgeText}`;
+        ? 'Est. Pre-Tax GM: •••• (Hidden)'
+        : `Est. Pre-Tax GM: ${res.marginBadgeText}`;
     } else {
       kpiMarginBadge.hidden = true;
       kpiMarginBadge.textContent = '';
@@ -485,7 +485,7 @@ export function mountShopWorkbench({
     railLoopText.textContent = activeTabMeta.loopCta;
     mobileBarLabel.textContent = privacyMaskActive
       ? res.headlineLabel
-      : (res.marginBadgeText ? `${res.headlineLabel} · GM ${res.marginBadgeText.split(' · ')[0]}` : res.headlineLabel);
+      : (res.marginBadgeText ? `${res.headlineLabel} · Est. Pre-Tax GM ${res.marginBadgeText.split(' · ')[0]}` : res.headlineLabel);
     mobileBarValue.textContent = res.headlineValue;
     mobileCommitBtn.textContent = activeTabMeta.cta;
     mobileLoopBtn.textContent = activeTabMeta.loopCta;

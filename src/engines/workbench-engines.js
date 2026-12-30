@@ -348,7 +348,8 @@ export function computeQuoteWorkbench(state = {}) {
   const taxBaseTag = taxMode === 'exempt'
     ? '$0.00 exempt'
     : `${fmtUSDCents(taxableCents)} ${taxMode === 'lump-sum' ? 'cost base' : 'parts base'}`;
-  const formulaLine = `${fmtUSDCents(partsSellCents)} parts + ${fmtUSDCents(laborSellCents)} labor + ${diagExpr} diag + ${fmtUSDCents(permitCents)} permit + ${fmtUSDCents(taxCents)} tax (${taxBaseTag}) = ${fmtUSDCents(totalCents)}`;
+  const partsDerive = `Parts (${fmtUSDCents(baseMaterialCents)} base + ${fmtUSDCents(specCostCents)} spec) × ${(1 + markupPct / 100).toFixed(2)} = ${fmtUSDCents(partsSellCents)}`;
+  const formulaLine = `${partsDerive} + ${fmtUSDCents(laborSellCents)} labor + ${diagExpr} diag + ${fmtUSDCents(permitCents)} permit + ${fmtUSDCents(taxCents)} tax (${taxBaseTag}) = ${fmtUSDCents(totalCents)}`;
 
   return {
     toolKey: 'quote',

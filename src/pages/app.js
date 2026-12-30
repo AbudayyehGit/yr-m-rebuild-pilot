@@ -481,7 +481,6 @@ function bindListeners() {
       setCheckoutState(CHECKOUT_STATES.REDIRECTING_TO_STRIPE);
 
       let apiData = null;
-      let fallbackReason = '';
       try {
         const res = await fetch('/api/create-checkout-session', {
           method: 'POST',
@@ -505,25 +504,24 @@ function bindListeners() {
         });
         apiData = await res.json().catch(() => null);
         if (!res.ok) {
-          const errCode = apiData && apiData.error && typeof apiData.error === 'object' ? apiData.error.code : (apiData && apiData.code);
           const errMsg = apiData && apiData.error && typeof apiData.error === 'object' ? apiData.error.message : (apiData && apiData.error);
-          if (res.status === 503 && errCode === 'STRIPE_NOT_CONFIGURED') {
-            fallbackReason = 'Stripe secret key is not set in local preview';
-          } else {
-            setCheckoutState(CHECKOUT_STATES.FAILED);
-            if (statusEl) statusEl.classList.add('is-error');
-            setNodeText('checkoutStatus', errMsg || 'Unable to start checkout session.');
-            if (submitBtn) submitBtn.disabled = false;
-            return;
-          }
+          setCheckoutState(CHECKOUT_STATES.FAILED);
+          if (statusEl) statusEl.classList.add('is-error');
+          setNodeText('checkoutStatus', errMsg || 'Unable to start checkout session. Please try again.');
+          if (submitBtn) submitBtn.disabled = false;
+          return;
         }
       } catch (_err) {
-        fallbackReason = 'Checkout API unavailable in local preview';
+        setCheckoutState(CHECKOUT_STATES.FAILED);
+        if (statusEl) statusEl.classList.add('is-error');
+        setNodeText('checkoutStatus', 'Network error while connecting to checkout. Please check your connection and try again.');
+        if (submitBtn) submitBtn.disabled = false;
+        return;
       }
 
       const payload = (apiData && apiData.data && typeof apiData.data === 'object') ? apiData.data : (apiData || {});
       const orderId = (apiData && apiData.orderId) || payload.orderId || `YR-${Date.now().toString(36).toUpperCase()}`;
-      const sessionId = (apiData && apiData.sessionId) || payload.sessionId || `local_preview_${orderId}`;
+      const sessionId = (apiData && apiData.sessionId) || payload.sessionId || '';
       if (payload.portalToken) {
         setPortalSessionToken(payload.portalToken, email);
       }
@@ -565,7 +563,7 @@ function bindListeners() {
       if (statusEl) statusEl.classList.remove('is-error');
 
       const redirectUrl = getSafeCheckoutUrl((apiData && apiData.url) || payload.url);
-      if (!fallbackReason && redirectUrl) {
+      if (redirectUrl) {
         window.location.assign(redirectUrl);
         return;
       }

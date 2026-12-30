@@ -105,7 +105,14 @@ export function bindCartDrawerShell({ onOpen, onClose, onReset, onCheckout, onCo
   }
   const cartCheckoutBtn = document.getElementById('cartCheckoutBtn');
   if (cartCheckoutBtn && typeof onCheckout === 'function') {
-    cartCheckoutBtn.addEventListener('click', onCheckout);
+    cartCheckoutBtn.addEventListener('click', () => {
+      if (cartCheckoutBtn.dataset.empty === '1') {
+        onClose();
+        window.location.assign('/catalog');
+        return;
+      }
+      onCheckout();
+    });
   }
 }
 
