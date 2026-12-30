@@ -23,9 +23,13 @@ import {
 } from '../modules/cart-ui.js';
 import {
   fetchServerSession,
+  getPortalAuthHeaders,
+  lockPortalSession,
+  loginPortalAccount,
   readPortalContext,
   savePortalContext,
-  setPortalSessionToken
+  setPortalSessionToken,
+  unlockPortalSession
 } from '../modules/auth-gate.js';
 import {
   fmtUSDCents,
@@ -110,6 +114,12 @@ let cartState = loadCartState();
 let activeRouteKey = '/';
 let checkoutTouched = false;
 let checkoutState = CHECKOUT_STATES.DRAFT;
+const checkoutAccountState = {
+  mode: 'register',
+  signedInEmail: '',
+  signedInShopName: ''
+};
+let syncCheckoutAccountUI = () => {};
 
 function normalizeRoutePath(rawPath) {
   if (typeof rawPath !== 'string' || rawPath.length === 0) return '/';
@@ -349,14 +359,22 @@ function updateCheckoutSummary(showErrors = false) {
   const statusEl = document.getElementById('checkoutStatus');
   const nameEl = document.getElementById('checkoutName');
   const emailEl = document.getElementById('checkoutEmail');
+  const passwordEl = document.getElementById('checkoutPassword');
   const name = nameEl ? nameEl.value.trim() : '';
   const email = emailEl ? emailEl.value.trim() : '';
+  const password = passwordEl ? passwordEl.value : '';
   const hasItems = cartState.items.length > 0 && totals.subtotalCents > 0;
   const nameOk = name.length > 0;
   const emailOk = isValidEmail(email);
+  const signedInMatchesEmail = Boolean(
+    checkoutAccountState.signedInEmail
+    && checkoutAccountState.signedInEmail.toLowerCase() === email.toLowerCase()
+  );
+  const passwordOk = signedInMatchesEmail
+    || (checkoutAccountState.mode === 'login' ? password.length > 0 : password.length >= 8);
 
   if (submitBtn) {
-    submitBtn.disabled = !(hasItems && nameOk && emailOk);
+    submitBtn.disabled = !(hasItems && nameOk && emailOk && passwordOk);
     submitBtn.textContent = hasItems
       ? `Continue to Order — ${fmtUSDCents(totals.dueTodayCents)}`
       : CART_UI_STRINGS.addToCartCta;
@@ -372,11 +390,249 @@ function updateCheckoutSummary(showErrors = false) {
     } else if (!emailOk) {
       if (statusEl) statusEl.classList.add('is-error');
       setNodeText('checkoutStatus', 'Enter a valid delivery email address to continue.');
+    } else if (!passwordOk) {
+      if (statusEl) statusEl.classList.add('is-error');
+      setNodeText(
+        'checkoutStatus',
+        checkoutAccountState.mode === 'login'
+          ? 'Enter your Client Portal password (or click Sign In) to continue.'
+          : 'Create a Client Portal password (at least 8 characters) to continue.'
+      );
     } else if (checkoutState !== CHECKOUT_STATES.PENDING_PAYMENT && checkoutState !== CHECKOUT_STATES.FAILED) {
       if (statusEl) statusEl.classList.remove('is-error');
       setNodeText('checkoutStatus', '');
     }
   }
+}
+
+async function hydrateEligibleAuditForSignedInBuyer() {
+  if (!checkoutAccountState.signedInEmail) return;
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: getPortalAuthHeaders()
+    });
+    if (!res.ok) return;
+    const json = await res.json().catch(() => null);
+    const eligible = json && json.ok && json.data ? json.data.eligibleAudit : null;
+    const auditInput = document.getElementById('checkoutAuditOrderId');
+    if (eligible && eligible.orderId && auditInput && !auditInput.value.trim()) {
+      auditInput.value = eligible.orderId;
+      const applyCreditEl = document.getElementById('applyCredit');
+      if (applyCreditEl && !readSwitchState(applyCreditEl)) {
+        syncApplyCreditBadge(applyCreditEl, true);
+        savePortalContext({ auditCreditActive: true });
+        renderCartDrawer();
+        updateCheckoutSummary(false);
+      }
+    }
+  } catch (_err) {
+    // Non-fatal
+  }
+}
+
+function mountCheckoutAccountSection() {
+  const checkoutForm = document.querySelector('.checkout-form');
+  const submitBtn = document.getElementById('checkoutSubmitBtn');
+  if (!checkoutForm || !submitBtn || document.getElementById('checkoutAccountSection')) return;
+
+  const box = document.createElement('div');
+  box.id = 'checkoutAccountSection';
+  box.className = 'tsc-checkout-account-box';
+
+  const signedInView = document.createElement('div');
+  signedInView.className = 'tsc-checkout-signed-row';
+  const signedInCopy = document.createElement('div');
+  const signedTag = document.createElement('span');
+  signedTag.className = 'sec-tag';
+  signedTag.textContent = 'Client Portal Connected';
+  const signedText = document.createElement('p');
+  signedText.id = 'checkoutSignedEmailText';
+  signedText.className = 'tsc-inline-note';
+  signedInCopy.append(signedTag, signedText);
+
+  const switchAccountBtn = document.createElement('button');
+  switchAccountBtn.type = 'button';
+  switchAccountBtn.id = 'checkoutSignOutBtn';
+  switchAccountBtn.setAttribute('data-btn', 'nav');
+  switchAccountBtn.textContent = 'Switch Account';
+  signedInView.append(signedInCopy, switchAccountBtn);
+
+  const authView = document.createElement('div');
+  authView.className = 'field-group';
+
+  const tabRow = document.createElement('div');
+  tabRow.className = 'tsc-checkout-account-tabs';
+  tabRow.setAttribute('role', 'tablist');
+  tabRow.setAttribute('aria-label', 'Client account mode');
+
+  const regTab = document.createElement('button');
+  regTab.type = 'button';
+  regTab.setAttribute('data-btn', 'toggle');
+  regTab.setAttribute('role', 'tab');
+  regTab.textContent = 'Create Portal Account';
+
+  const loginTab = document.createElement('button');
+  loginTab.type = 'button';
+  loginTab.setAttribute('data-btn', 'toggle');
+  loginTab.setAttribute('role', 'tab');
+  loginTab.textContent = 'Returning Client Sign In';
+
+  tabRow.append(regTab, loginTab);
+
+  const pwdGroup = document.createElement('div');
+  pwdGroup.className = 'field-group';
+  const pwdLabel = document.createElement('label');
+  pwdLabel.setAttribute('for', 'checkoutPassword');
+  pwdLabel.textContent = 'Create Client Portal Password (min. 8 characters)';
+  const pwdInput = document.createElement('input');
+  pwdInput.id = 'checkoutPassword';
+  pwdInput.name = 'password';
+  pwdInput.type = 'password';
+  pwdInput.placeholder = 'Min. 8 chars (unlocks /portal receipts & downloads)';
+  pwdInput.autocomplete = 'new-password';
+  pwdGroup.append(pwdLabel, pwdInput);
+
+  const helperNote = document.createElement('p');
+  helperNote.id = 'checkoutAccountHelper';
+  helperNote.className = 'tsc-inline-note';
+  helperNote.textContent = 'Sets your Client Portal login automatically when you proceed to Stripe Checkout.';
+
+  const actionsRow = document.createElement('div');
+  actionsRow.className = 'tsc-checkout-account-actions';
+  const inlineSignInBtn = document.createElement('button');
+  inlineSignInBtn.type = 'button';
+  inlineSignInBtn.id = 'checkoutLoginBtn';
+  inlineSignInBtn.setAttribute('data-btn', 'nav');
+  inlineSignInBtn.textContent = 'Sign In Now';
+  actionsRow.append(inlineSignInBtn);
+
+  authView.append(tabRow, pwdGroup, actionsRow, helperNote);
+  box.append(signedInView, authView);
+  checkoutForm.insertBefore(box, submitBtn);
+
+  const applyModeUi = () => {
+    const emailEl = document.getElementById('checkoutEmail');
+    const nameEl = document.getElementById('checkoutName');
+    const currentEmail = emailEl ? emailEl.value.trim() : '';
+    const isSignedIn = Boolean(
+      checkoutAccountState.signedInEmail
+      && (!currentEmail || checkoutAccountState.signedInEmail.toLowerCase() === currentEmail.toLowerCase())
+    );
+
+    box.classList.toggle('is-signed-in', isSignedIn);
+    signedInView.hidden = !isSignedIn;
+    authView.hidden = isSignedIn;
+
+    if (isSignedIn) {
+      signedText.textContent = `Signed in as ${checkoutAccountState.signedInEmail}${checkoutAccountState.signedInShopName ? ` (${checkoutAccountState.signedInShopName})` : ''}. Receipts, uploads, and downloads sync to /portal.`;
+      if (emailEl && !emailEl.value.trim()) emailEl.value = checkoutAccountState.signedInEmail;
+      if (nameEl && !nameEl.value.trim() && checkoutAccountState.signedInShopName) {
+        nameEl.value = checkoutAccountState.signedInShopName;
+      }
+    } else {
+      const isLogin = checkoutAccountState.mode === 'login';
+      regTab.setAttribute('aria-selected', isLogin ? 'false' : 'true');
+      regTab.setAttribute('aria-pressed', isLogin ? 'false' : 'true');
+      loginTab.setAttribute('aria-selected', isLogin ? 'true' : 'false');
+      loginTab.setAttribute('aria-pressed', isLogin ? 'true' : 'false');
+      pwdLabel.textContent = isLogin
+        ? 'Client Portal Password'
+        : 'Create Client Portal Password (min. 8 characters)';
+      pwdInput.placeholder = isLogin
+        ? 'Enter your Client Portal password'
+        : 'Min. 8 chars (unlocks /portal receipts & downloads)';
+      pwdInput.autocomplete = isLogin ? 'current-password' : 'new-password';
+      actionsRow.hidden = !isLogin;
+      helperNote.textContent = isLogin
+        ? 'Sign in with your existing password to link this order and auto-apply eligible $49.00 Founder Credit.'
+        : 'Sets your Client Portal login automatically when you proceed to Stripe Checkout.';
+    }
+    updateCheckoutSummary(false);
+  };
+
+  syncCheckoutAccountUI = applyModeUi;
+
+  regTab.addEventListener('click', () => {
+    checkoutAccountState.mode = 'register';
+    applyModeUi();
+    pwdInput.focus();
+  });
+
+  loginTab.addEventListener('click', () => {
+    checkoutAccountState.mode = 'login';
+    applyModeUi();
+    pwdInput.focus();
+  });
+
+  pwdInput.addEventListener('input', () => {
+    checkoutTouched = true;
+    if (checkoutState === CHECKOUT_STATES.FAILED || checkoutState === CHECKOUT_STATES.PENDING_PAYMENT) {
+      setCheckoutState(CHECKOUT_STATES.DRAFT);
+    }
+    updateCheckoutSummary(true);
+  });
+
+  inlineSignInBtn.addEventListener('click', async () => {
+    const emailEl = document.getElementById('checkoutEmail');
+    const nameEl = document.getElementById('checkoutName');
+    const statusEl = document.getElementById('checkoutStatus');
+    const email = emailEl ? emailEl.value.trim() : '';
+    const password = pwdInput.value;
+    if (!isValidEmail(email)) {
+      if (statusEl) statusEl.classList.add('is-error');
+      setNodeText('checkoutStatus', 'Enter your account email before signing in.');
+      if (emailEl) emailEl.focus();
+      return;
+    }
+    if (!password) {
+      if (statusEl) statusEl.classList.add('is-error');
+      setNodeText('checkoutStatus', 'Enter your Client Portal password.');
+      pwdInput.focus();
+      return;
+    }
+    inlineSignInBtn.disabled = true;
+    const authRes = await loginPortalAccount({
+      email,
+      password,
+      trade: getActiveConfig().defaultTrade || 'all'
+    });
+    inlineSignInBtn.disabled = false;
+    if (!authRes.ok) {
+      if (statusEl) statusEl.classList.add('is-error');
+      setNodeText('checkoutStatus', authRes.error);
+      return;
+    }
+    checkoutAccountState.signedInEmail = authRes.data.buyerEmail || email;
+    checkoutAccountState.signedInShopName = authRes.data.buyerShopName || '';
+    unlockPortalSession(checkoutAccountState.signedInEmail, 'password', {
+      trade: authRes.data.buyerTrade || getActiveConfig().defaultTrade || 'all'
+    });
+    if (nameEl && !nameEl.value.trim() && checkoutAccountState.signedInShopName) {
+      nameEl.value = checkoutAccountState.signedInShopName;
+    }
+    pwdInput.value = '';
+    if (statusEl) statusEl.classList.remove('is-error');
+    setNodeText('checkoutStatus', `Signed in as ${checkoutAccountState.signedInEmail}.`);
+    applyModeUi();
+    await hydrateEligibleAuditForSignedInBuyer();
+  });
+
+  switchAccountBtn.addEventListener('click', async () => {
+    await lockPortalSession();
+    checkoutAccountState.signedInEmail = '';
+    checkoutAccountState.signedInShopName = '';
+    checkoutAccountState.mode = 'login';
+    const emailEl = document.getElementById('checkoutEmail');
+    const nameEl = document.getElementById('checkoutName');
+    if (emailEl) emailEl.value = '';
+    if (nameEl) nameEl.value = '';
+    pwdInput.value = '';
+    applyModeUi();
+  });
+
+  applyModeUi();
 }
 
 function bindListeners() {
@@ -460,7 +716,11 @@ function bindListeners() {
       if (checkoutState === CHECKOUT_STATES.FAILED || checkoutState === CHECKOUT_STATES.PENDING_PAYMENT) {
         setCheckoutState(CHECKOUT_STATES.DRAFT);
       }
-      updateCheckoutSummary(true);
+      if (inputEl === checkoutEmail) {
+        syncCheckoutAccountUI();
+      } else {
+        updateCheckoutSummary(true);
+      }
     });
   });
 
@@ -474,11 +734,22 @@ function bindListeners() {
 
       const name = checkoutName ? checkoutName.value.trim() : '';
       const email = checkoutEmail ? checkoutEmail.value.trim() : '';
+      const passwordInput = document.getElementById('checkoutPassword');
+      const password = passwordInput ? passwordInput.value : '';
+      const signedInMatchesEmail = Boolean(
+        checkoutAccountState.signedInEmail
+        && checkoutAccountState.signedInEmail.toLowerCase() === email.toLowerCase()
+      );
       const attachmentName = checkoutAttachment && checkoutAttachment.files && checkoutAttachment.files[0]
         ? checkoutAttachment.files[0].name
         : '';
 
-      if (!cartState.items.length || !name || !isValidEmail(email)) {
+      if (
+        !cartState.items.length
+        || !name
+        || !isValidEmail(email)
+        || (!signedInMatchesEmail && (checkoutAccountState.mode === 'login' ? !password : password.length < 8))
+      ) {
         setCheckoutState(CHECKOUT_STATES.FAILED);
         return;
       }
@@ -499,12 +770,16 @@ function bindListeners() {
         const res = await fetch('/api/create-checkout-session', {
           method: 'POST',
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...getPortalAuthHeaders()
+          },
           body: JSON.stringify({
             sku: primarySku,
             items: cartState.items.map((it) => ({ sku: it.sku, quantity: it.quantity || 1 })),
             buyerEmail: email,
             contactEmail: email,
+            password: signedInMatchesEmail ? '' : password,
             shopName: scrubFormulaCell(name, 120),
             trade: scrubFormulaCell(getActiveConfig().defaultTrade || 'Multi-Trade', 40),
             returnPath: activeRouteKey,
@@ -636,6 +911,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   renderFeaturedDirectoryLinks();
+  mountCheckoutAccountSection();
   bindListeners();
   const applyCreditEl = document.getElementById('applyCredit');
   if (applyCreditEl) {
@@ -652,9 +928,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const session = await fetchServerSession();
-  const emailEl = document.getElementById('checkoutEmail');
-  if (session && session.buyerEmail && emailEl && !emailEl.value.trim()) {
-    emailEl.value = session.buyerEmail;
-    updateCheckoutSummary(false);
+  if (session && session.buyerEmail) {
+    checkoutAccountState.signedInEmail = session.buyerEmail;
+    checkoutAccountState.signedInShopName = session.buyerShopName || '';
+    syncCheckoutAccountUI();
+    await hydrateEligibleAuditForSignedInBuyer();
   }
 });

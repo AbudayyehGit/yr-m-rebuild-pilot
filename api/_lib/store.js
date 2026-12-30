@@ -20,7 +20,14 @@ function getBackingStore() {
   return globalThis.__tscServerStore;
 }
 
-export function upsertUserIdentity({ email, shopName = '', trade = 'all', stripeCustomerId = '' }) {
+export function getUserIdentity(email) {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return null;
+  const found = getBackingStore().usersByEmail.get(normalized);
+  return found ? { ...found } : null;
+}
+
+export function upsertUserIdentity({ email, shopName = '', trade = 'all', stripeCustomerId = '', passwordHash = '' }) {
   const normalized = normalizeEmail(email);
   if (!normalized) return null;
   const store = getBackingStore();
@@ -29,6 +36,7 @@ export function upsertUserIdentity({ email, shopName = '', trade = 'all', stripe
     shopName: '',
     trade: 'all',
     stripeCustomerId: '',
+    passwordHash: '',
     createdAt: new Date().toISOString()
   };
   const next = {
@@ -37,6 +45,7 @@ export function upsertUserIdentity({ email, shopName = '', trade = 'all', stripe
     shopName: shopName || prev.shopName,
     trade: trade || prev.trade,
     stripeCustomerId: stripeCustomerId || prev.stripeCustomerId,
+    passwordHash: passwordHash || prev.passwordHash || '',
     updatedAt: new Date().toISOString()
   };
   store.usersByEmail.set(normalized, next);

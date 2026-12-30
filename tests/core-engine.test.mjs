@@ -524,7 +524,7 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     assert.equal(badSku.res.statusCode, 400);
     assert.equal(badSku.getJson().error.code, 'UNKNOWN_SKU');
 
-    // 2. Preview checkout persists server order + issues portalToken & HttpOnly cookie
+    // 2. Preview checkout registers password, persists server order + issues portalToken & HttpOnly cookie
     const checkout = createMockReqRes({
       method: 'POST',
       url: '/api/create-checkout-session',
@@ -534,6 +534,7 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
         tradeRoute: '/hvac',
         shopName: 'Valley Air',
         contactEmail: 'owner@valleyair.example',
+        password: 'ValleyAirPassword1!',
         attachmentName: 'pricebook.csv'
       }
     });
@@ -547,6 +548,38 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     assert.ok(orderId && orderId.startsWith('TSC-'));
     assert.ok(portalToken);
     assert.ok(portalCookie.includes('tsc_portal_session='));
+
+    // Unauthenticated repeat checkout for registered buyer without matching password must reject (401)
+    const unauthRepeat = createMockReqRes({
+      method: 'POST',
+      url: '/api/create-checkout-session',
+      headers: { host: 'localhost:3000' },
+      body: {
+        sku: 'TSC-AUD-099',
+        shopName: 'Valley Air',
+        contactEmail: 'owner@valleyair.example'
+      }
+    });
+    await createCheckoutHandler(unauthRepeat.req, unauthRepeat.res);
+    assert.equal(unauthRepeat.res.statusCode, 401);
+
+    // Owner can log into /api/session with password registered during checkout; wrong password fails (401)
+    const wrongLogin = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      body: { action: 'portal_login', email: 'owner@valleyair.example', password: 'WrongPassword!' }
+    });
+    await sessionHandler(wrongLogin.req, wrongLogin.res);
+    assert.equal(wrongLogin.res.statusCode, 401);
+
+    const ownerLogin = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      body: { action: 'portal_login', email: 'owner@valleyair.example', password: 'ValleyAirPassword1!' }
+    });
+    await sessionHandler(ownerLogin.req, ownerLogin.res);
+    assert.equal(ownerLogin.res.statusCode, 200);
+    assert.equal(ownerLogin.getJson().data.buyerRegistered, true);
 
     // 3. Unauthenticated checkout-status redacts buyerEmail; authenticated owner sees it
     const orderSessionId = `cs_preview_${orderId}`;
@@ -611,16 +644,34 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     assert.equal(intakeUpdate.getJson().data.order.status, 'IN_BUILD');
     assert.equal(intakeUpdate.getJson().data.order.attachmentName.startsWith('='), false);
 
-    // 5. Different portal buyer cannot access owner's order or admin queue
-    const otherLogin = createMockReqRes({
+    // 5. Different portal buyer registers & logs in, cannot access owner's order or admin queue
+    const otherRegister = createMockReqRes({
       method: 'POST',
       url: '/api/session',
-      body: { action: 'portal_login', email: 'other@shop.example', name: 'Other Shop' }
+      body: {
+        action: 'portal_register',
+        email: 'other@shop.example',
+        shopName: 'Other Shop',
+        password: 'OtherShopPassword1!'
+      }
     });
-    await sessionHandler(otherLogin.req, otherLogin.res);
-    assert.equal(otherLogin.res.statusCode, 200);
-    const otherToken = otherLogin.getJson().data.portalToken;
+    await sessionHandler(otherRegister.req, otherRegister.res);
+    assert.equal(otherRegister.res.statusCode, 200);
+    const otherToken = otherRegister.getJson().data.portalToken;
     assert.ok(otherToken);
+
+    const dupRegister = createMockReqRes({
+      method: 'POST',
+      url: '/api/session',
+      body: {
+        action: 'portal_register',
+        email: 'other@shop.example',
+        shopName: 'Other Shop',
+        password: 'AnotherPassword1!'
+      }
+    });
+    await sessionHandler(dupRegister.req, dupRegister.res);
+    assert.equal(dupRegister.res.statusCode, 409);
 
     const forbiddenIntake = createMockReqRes({
       method: 'POST',

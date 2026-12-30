@@ -3,7 +3,6 @@ import { createSegmentedRadioGroup, createToggleSwitchCard } from './ergonomic-c
 const AUTH_STORAGE_KEY = 'tsc_portal_auth_v1';
 const CTX_STORAGE_KEY = 'tsc_portal_ctx_v1';
 const SESSION_TTL_MS = 30 * 60 * 1000;
-const TOTP_WINDOW_SECONDS = 30;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 let memoryPortalToken = '';
@@ -66,24 +65,27 @@ export async function fetchServerSession() {
       return json.data;
     }
   } catch (_err) {
-    // Offline fallback
+    // Fallback if server is temporarily unreachable
   }
   return {
     isAdmin: false,
     buyerEmail: null,
+    buyerShopName: '',
+    buyerTrade: 'all',
+    buyerRegistered: false,
     authMethod: 'anonymous',
     adminSecretConfigured: false,
     adminClaimed: false
   };
 }
 
-async function syncPortalServerLogin(email, trade = 'all') {
+export async function loginPortalAccount({ email, password, trade = 'all' }) {
   try {
     const res = await fetch('/api/session', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      body: JSON.stringify({ action: 'portal_login', email, trade })
+      body: JSON.stringify({ action: 'portal_login', email, password, trade })
     });
     const json = await res.json().catch(() => null);
     if (res.ok && json && json.ok && json.data) {
@@ -94,10 +96,61 @@ async function syncPortalServerLogin(email, trade = 'all') {
     }
     return {
       ok: false,
-      error: (json && json.error && json.error.message) || 'Unable to establish portal session.'
+      error: (json && json.error && json.error.message) || 'Unable to sign in to your account.'
     };
   } catch (_err) {
-    return { ok: false, error: 'Network error while establishing session.' };
+    return { ok: false, error: 'Network error while signing in.' };
+  }
+}
+
+export async function registerPortalAccount({ email, password, shopName = '', trade = 'all' }) {
+  try {
+    const res = await fetch('/api/session', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ action: 'portal_register', email, password, shopName, trade })
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json && json.ok && json.data) {
+      if (json.data.portalToken) {
+        memoryPortalToken = json.data.portalToken;
+      }
+      return { ok: true, data: json.data };
+    }
+    return {
+      ok: false,
+      error: (json && json.error && json.error.message) || 'Unable to create Client Portal account.'
+    };
+  } catch (_err) {
+    return { ok: false, error: 'Network error while creating account.' };
+  }
+}
+
+export async function setPortalAccountPassword(password) {
+  try {
+    const res = await fetch('/api/session', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getPortalAuthHeaders()
+      },
+      body: JSON.stringify({ action: 'portal_set_password', password })
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json && json.ok && json.data) {
+      if (json.data.portalToken) {
+        memoryPortalToken = json.data.portalToken;
+      }
+      return { ok: true, data: json.data };
+    }
+    return {
+      ok: false,
+      error: (json && json.error && json.error.message) || 'Unable to save portal password.'
+    };
+  } catch (_err) {
+    return { ok: false, error: 'Network error while saving password.' };
   }
 }
 
@@ -181,15 +234,15 @@ export function isPortalUnlocked() {
   return readSession() !== null;
 }
 
-export function unlockPortalSession(email, method, context = {}) {
+export function unlockPortalSession(email, method = 'password', context = {}) {
   const safeEmail = typeof email === 'string' && email.trim().length > 0
     ? email.trim()
-    : 'shop-owner@local.preview';
+    : '';
   const savedCtx = savePortalContext(context);
   const record = {
-    unlocked: true,
+    unlocked: Boolean(safeEmail),
     email: safeEmail,
-    method: method === 'passkey' ? 'passkey' : method === 'server' ? 'server' : 'totp',
+    method: method === 'register' ? 'register' : method === 'server' ? 'server' : 'password',
     trade: savedCtx.trade,
     quoteScope: savedCtx.quoteScope,
     auditCreditActive: savedCtx.auditCreditActive,
@@ -210,21 +263,12 @@ export function lockPortalSession() {
   } catch (_err) {
     // Ignore restricted sessionStorage errors
   }
-  fetch('/api/session', {
+  return fetch('/api/session', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     body: JSON.stringify({ action: 'portal_logout' })
   }).catch(() => {});
-}
-
-function getDemoTotpState() {
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  const step = Math.floor(nowSeconds / TOTP_WINDOW_SECONDS);
-  const secondsLeft = TOTP_WINDOW_SECONDS - (nowSeconds % TOTP_WINDOW_SECONDS);
-  const mixed = Math.imul(step ^ 0x5bd1e995, 0x27d4eb2d) >>> 0;
-  const code = String(mixed % 1000000).padStart(6, '0');
-  return { code, secondsLeft };
 }
 
 function createShieldLockIcon() {
@@ -252,50 +296,21 @@ function createShieldLockIcon() {
   return svg;
 }
 
-function createPasskeyIcon() {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2.1');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-
-  const ring = document.createElementNS(SVG_NS, 'circle');
-  ring.setAttribute('cx', '8.5');
-  ring.setAttribute('cy', '12');
-  ring.setAttribute('r', '4');
-  const stem = document.createElementNS(SVG_NS, 'path');
-  stem.setAttribute('d', 'M12.5 12H21');
-  const tooth1 = document.createElementNS(SVG_NS, 'path');
-  tooth1.setAttribute('d', 'M17.5 12v3');
-  const tooth2 = document.createElementNS(SVG_NS, 'path');
-  tooth2.setAttribute('d', 'M20 12v2.2');
-
-  svg.append(ring, stem, tooth1, tooth2);
-  return svg;
-}
-
 export function buildAuthGateCard({
   onAuthenticated,
   onCancel,
   onContextChange,
   initialContext,
+  initialMode = 'login',
   cancelLabel = 'Back',
-  headingText = 'Verify access to /portal'
+  headingText = 'Sign in to Client Portal'
 }) {
   const seedCtx = initialContext || readPortalContext();
-  let activeMethod = 'totp';
+  let mode = initialMode === 'register' ? 'register' : 'login';
   let scopeTouched = false;
-  let timerId = null;
 
   const wrapper = document.createElement('div');
   wrapper.className = 'portal-gate-scrim-inner';
-
-  const demoBanner = document.createElement('div');
-  demoBanner.className = 'demo-preview-banner';
-  demoBanner.textContent = 'DEMO PREVIEW · Client Portal Sign-In';
 
   const card = document.createElement('div');
   card.className = 'modal-card auth-gate-card';
@@ -315,7 +330,7 @@ export function buildAuthGateCard({
 
   const eyebrow = document.createElement('div');
   eyebrow.className = 'sec-tag';
-  eyebrow.textContent = 'Authenticator Gate · Local Mockup';
+  eyebrow.textContent = 'Client Account · /portal';
 
   const title = document.createElement('h3');
   title.id = 'authGateTitle';
@@ -326,7 +341,42 @@ export function buildAuthGateCard({
 
   const desc = document.createElement('p');
   desc.className = 'auth-gate-desc';
-  desc.textContent = 'Simulated 2-factor check for the client portal preview. No password, email, or SMS is sent.';
+  desc.textContent = 'Access your order receipts, trade sheet uploads, $49.00 Founder Credit status, and delivered handoff bundles.';
+
+  const tabRow = document.createElement('div');
+  tabRow.className = 'auth-gate-tabs';
+  tabRow.setAttribute('role', 'tablist');
+  tabRow.setAttribute('aria-label', 'Account access mode');
+
+  const loginTab = document.createElement('button');
+  loginTab.type = 'button';
+  loginTab.setAttribute('data-btn', 'toggle');
+  loginTab.setAttribute('role', 'tab');
+  loginTab.setAttribute('aria-selected', 'true');
+  loginTab.setAttribute('aria-pressed', 'true');
+  loginTab.textContent = 'Sign In';
+
+  const registerTab = document.createElement('button');
+  registerTab.type = 'button';
+  registerTab.setAttribute('data-btn', 'toggle');
+  registerTab.setAttribute('role', 'tab');
+  registerTab.setAttribute('aria-selected', 'false');
+  registerTab.setAttribute('aria-pressed', 'false');
+  registerTab.textContent = 'Create Account';
+
+  tabRow.append(loginTab, registerTab);
+
+  const shopGroup = document.createElement('div');
+  shopGroup.className = 'field-group';
+  const shopLabel = document.createElement('label');
+  shopLabel.setAttribute('for', 'authShopInput');
+  shopLabel.textContent = 'Shop or Your Name';
+  const shopInput = document.createElement('input');
+  shopInput.id = 'authShopInput';
+  shopInput.type = 'text';
+  shopInput.placeholder = 'e.g. Valley Air Heating & Cooling';
+  shopInput.autocomplete = 'organization';
+  shopGroup.append(shopLabel, shopInput);
 
   const emailGroup = document.createElement('div');
   emailGroup.className = 'field-group';
@@ -338,16 +388,38 @@ export function buildAuthGateCard({
   emailInput.type = 'email';
   emailInput.placeholder = 'owner@yourshop.com';
   emailInput.autocomplete = 'email';
-  emailInput.value = 'owner@yourshop.com';
   emailGroup.append(emailLabel, emailInput);
 
-  // Hydrate preview context: Trade, Quote Scope, Audit Credit
+  const passwordGroup = document.createElement('div');
+  passwordGroup.className = 'field-group';
+  const passwordLabel = document.createElement('label');
+  passwordLabel.setAttribute('for', 'authPasswordInput');
+  passwordLabel.textContent = 'Portal Password';
+  const passwordInput = document.createElement('input');
+  passwordInput.id = 'authPasswordInput';
+  passwordInput.type = 'password';
+  passwordInput.placeholder = 'Enter portal password';
+  passwordInput.autocomplete = 'current-password';
+  passwordGroup.append(passwordLabel, passwordInput);
+
+  const confirmGroup = document.createElement('div');
+  confirmGroup.className = 'field-group';
+  const confirmLabel = document.createElement('label');
+  confirmLabel.setAttribute('for', 'authConfirmInput');
+  confirmLabel.textContent = 'Confirm Password';
+  const confirmInput = document.createElement('input');
+  confirmInput.id = 'authConfirmInput';
+  confirmInput.type = 'password';
+  confirmInput.placeholder = 'Re-enter password';
+  confirmInput.autocomplete = 'new-password';
+  confirmGroup.append(confirmLabel, confirmInput);
+
   const ctxRow = document.createElement('div');
   ctxRow.className = 'tsc-auth-ctx-stack';
 
   const tradeControl = createSegmentedRadioGroup({
     id: 'authTradeSelect',
-    label: 'Trade',
+    label: 'Primary Trade',
     options: [
       { value: 'all', label: 'All Trades' },
       { value: 'HVAC', label: 'HVAC' },
@@ -392,97 +464,6 @@ export function buildAuthGateCard({
   });
   const creditLabel = creditSwitch.element;
 
-  const tabRow = document.createElement('div');
-  tabRow.className = 'auth-gate-tabs';
-  tabRow.setAttribute('role', 'tablist');
-  tabRow.setAttribute('aria-label', 'Verification method');
-
-  const totpTab = document.createElement('button');
-  totpTab.type = 'button';
-  totpTab.setAttribute('data-btn', 'toggle');
-  totpTab.setAttribute('role', 'tab');
-  totpTab.setAttribute('aria-selected', 'true');
-  totpTab.setAttribute('aria-pressed', 'true');
-  totpTab.textContent = 'Authenticator Code';
-
-  const passkeyTab = document.createElement('button');
-  passkeyTab.type = 'button';
-  passkeyTab.setAttribute('data-btn', 'toggle');
-  passkeyTab.setAttribute('role', 'tab');
-  passkeyTab.setAttribute('aria-selected', 'false');
-  passkeyTab.setAttribute('aria-pressed', 'false');
-  passkeyTab.textContent = 'Passkey Mock';
-
-  tabRow.append(totpTab, passkeyTab);
-
-  // TOTP panel
-  const totpPanel = document.createElement('div');
-  totpPanel.className = 'auth-gate-panel';
-
-  const demoBox = document.createElement('div');
-  demoBox.className = 'auth-demo-box';
-
-  const demoTop = document.createElement('div');
-  demoTop.className = 'auth-demo-top';
-
-  const demoMeta = document.createElement('div');
-  const demoLabel = document.createElement('span');
-  demoLabel.className = 'auth-demo-label';
-  demoLabel.textContent = 'Demo TOTP Code';
-  const demoCode = document.createElement('span');
-  demoCode.className = 'auth-demo-code';
-  demoMeta.append(demoLabel, demoCode);
-
-  const fillBtn = document.createElement('button');
-  fillBtn.type = 'button';
-  fillBtn.setAttribute('data-btn', 'nav');
-  fillBtn.textContent = 'Use Demo Code';
-
-  demoTop.append(demoMeta, fillBtn);
-
-  const progressRow = document.createElement('div');
-  progressRow.className = 'auth-progress-row';
-  const progress = document.createElement('progress');
-  progress.className = 'auth-progress';
-  progress.max = TOTP_WINDOW_SECONDS;
-  const countdown = document.createElement('span');
-  countdown.className = 'auth-countdown';
-  progressRow.append(progress, countdown);
-
-  demoBox.append(demoTop, progressRow);
-
-  const codeGroup = document.createElement('div');
-  codeGroup.className = 'field-group';
-  const codeLabel = document.createElement('label');
-  codeLabel.setAttribute('for', 'authCodeInput');
-  codeLabel.textContent = '6-Digit Verification Code';
-  const codeInput = document.createElement('input');
-  codeInput.id = 'authCodeInput';
-  codeInput.className = 'auth-code-input';
-  codeInput.type = 'text';
-  codeInput.inputMode = 'numeric';
-  codeInput.maxLength = 6;
-  codeInput.placeholder = '000000';
-  codeInput.autocomplete = 'one-time-code';
-  codeGroup.append(codeLabel, codeInput);
-
-  totpPanel.append(demoBox, codeGroup);
-
-  // Passkey panel
-  const passkeyPanel = document.createElement('div');
-  passkeyPanel.className = 'auth-gate-panel auth-passkey-box';
-  passkeyPanel.hidden = true;
-
-  const passkeyIcon = document.createElement('div');
-  passkeyIcon.className = 'auth-passkey-icon';
-  passkeyIcon.appendChild(createPasskeyIcon());
-
-  const passkeyText = document.createElement('p');
-  passkeyText.className = 'auth-passkey-text';
-  passkeyText.textContent = 'Simulate a device passkey (Touch ID / Face ID / Windows Hello) approval to open the local client portal preview.';
-
-  passkeyPanel.append(passkeyIcon, passkeyText);
-
   const errorEl = document.createElement('p');
   errorEl.className = 'auth-error';
   errorEl.setAttribute('role', 'alert');
@@ -499,21 +480,31 @@ export function buildAuthGateCard({
   const submitBtn = document.createElement('button');
   submitBtn.type = 'submit';
   submitBtn.setAttribute('data-btn', 'cta');
-  submitBtn.textContent = 'Verify & Open /portal';
+  submitBtn.textContent = 'Sign In to /portal';
 
   actions.append(cancelBtn, submitBtn);
 
   const footnote = document.createElement('p');
   footnote.className = 'auth-gate-footnote';
-  footnote.textContent = 'Session stays unlocked in this browser tab only (30 min preview TTL).';
+  footnote.textContent = 'Accounts created at Checkout work directly here. Passwords use server-side scrypt hashing and HttpOnly session cookies.';
 
   const form = document.createElement('form');
   form.className = 'auth-gate-form';
   form.setAttribute('novalidate', 'novalidate');
-  form.append(emailGroup, ctxRow, creditLabel, tabRow, totpPanel, passkeyPanel, errorEl, actions);
+  form.append(
+    tabRow,
+    shopGroup,
+    emailGroup,
+    passwordGroup,
+    confirmGroup,
+    ctxRow,
+    creditLabel,
+    errorEl,
+    actions
+  );
 
   card.append(header, desc, form, footnote);
-  wrapper.append(demoBanner, card);
+  wrapper.append(card);
 
   function emitContextPreview() {
     if (typeof onContextChange === 'function') {
@@ -531,117 +522,116 @@ export function buildAuthGateCard({
     errorEl.hidden = !msg;
   }
 
-  function refreshDemoTotp() {
-    const state = getDemoTotpState();
-    demoCode.textContent = state.code;
-    progress.value = state.secondsLeft;
-    countdown.textContent = `${state.secondsLeft}s`;
-  }
-
-  function setMethod(method) {
-    activeMethod = method;
+  function setMode(nextMode) {
+    mode = nextMode === 'register' ? 'register' : 'login';
+    const isReg = mode === 'register';
     showError('');
-    const isTotp = method === 'totp';
-    totpTab.setAttribute('aria-selected', isTotp ? 'true' : 'false');
-    totpTab.setAttribute('aria-pressed', isTotp ? 'true' : 'false');
-    passkeyTab.setAttribute('aria-selected', !isTotp ? 'true' : 'false');
-    passkeyTab.setAttribute('aria-pressed', !isTotp ? 'true' : 'false');
-    totpPanel.hidden = !isTotp;
-    passkeyPanel.hidden = isTotp;
-    submitBtn.textContent = isTotp ? 'Verify & Open /portal' : 'Approve Passkey (Preview)';
+    loginTab.setAttribute('aria-selected', isReg ? 'false' : 'true');
+    loginTab.setAttribute('aria-pressed', isReg ? 'false' : 'true');
+    registerTab.setAttribute('aria-selected', isReg ? 'true' : 'false');
+    registerTab.setAttribute('aria-pressed', isReg ? 'true' : 'false');
+
+    shopGroup.hidden = !isReg;
+    confirmGroup.hidden = !isReg;
+    ctxRow.hidden = !isReg;
+    creditLabel.hidden = !isReg;
+
+    passwordLabel.textContent = isReg ? 'Create Password (min. 8 characters)' : 'Portal Password';
+    passwordInput.placeholder = isReg ? 'At least 8 characters' : 'Enter portal password';
+    passwordInput.autocomplete = isReg ? 'new-password' : 'current-password';
+    submitBtn.textContent = isReg ? 'Create Account & Open /portal' : 'Sign In to /portal';
   }
 
-  function cleanup() {
-    if (timerId !== null) {
-      window.clearInterval(timerId);
-      timerId = null;
-    }
-  }
-
-  refreshDemoTotp();
-  timerId = window.setInterval(refreshDemoTotp, 1000);
+  setMode(mode);
 
   scopeInput.addEventListener('input', () => {
     scopeTouched = true;
     emitContextPreview();
   });
 
-  totpTab.addEventListener('click', () => setMethod('totp'));
-  passkeyTab.addEventListener('click', () => setMethod('passkey'));
-
-  fillBtn.addEventListener('click', () => {
-    const { code } = getDemoTotpState();
-    codeInput.value = code;
-    showError('');
-    codeInput.focus();
-  });
-
-  codeInput.addEventListener('input', () => {
-    const digitsOnly = codeInput.value.replace(/\D+/g, '').slice(0, 6);
-    if (codeInput.value !== digitsOnly) {
-      codeInput.value = digitsOnly;
-    }
-    if (!errorEl.hidden) showError('');
-  });
+  loginTab.addEventListener('click', () => setMode('login'));
+  registerTab.addEventListener('click', () => setMode('register'));
 
   cancelBtn.addEventListener('click', () => {
-    cleanup();
     if (typeof onCancel === 'function') onCancel();
   });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showError('Enter a valid account email address to continue.');
       emailInput.focus();
       return;
     }
 
-    if (activeMethod === 'totp') {
-      const entered = codeInput.value.trim();
-      const { code } = getDemoTotpState();
-      if (!/^\d{6}$/.test(entered)) {
-        showError('Enter a 6-digit code, or click Use Demo Code above.');
-        codeInput.focus();
+    if (mode === 'register') {
+      const shopName = shopInput.value.trim();
+      if (!shopName) {
+        showError('Enter your shop or owner name to create your account.');
+        shopInput.focus();
         return;
       }
-      if (entered !== code) {
-        showError(`Code did not match the current demo token (${code}).`);
-        codeInput.focus();
+      if (password.length < 8) {
+        showError('Choose a portal password of at least 8 characters.');
+        passwordInput.focus();
         return;
       }
+      if (confirmInput.value !== password) {
+        showError('Passwords do not match.');
+        confirmInput.focus();
+        return;
+      }
+    } else if (!password) {
+      showError('Enter your Client Portal password.');
+      passwordInput.focus();
+      return;
     }
 
     showError('');
     submitBtn.disabled = true;
     const selectedTrade = tradeControl.getValue();
-    const serverAuth = await syncPortalServerLogin(email, selectedTrade);
+    const authResult = mode === 'register'
+      ? await registerPortalAccount({
+          email,
+          password,
+          shopName: shopInput.value.trim(),
+          trade: selectedTrade
+        })
+      : await loginPortalAccount({
+          email,
+          password,
+          trade: selectedTrade
+        });
     submitBtn.disabled = false;
-    if (!serverAuth.ok) {
-      showError(serverAuth.error);
+
+    if (!authResult.ok) {
+      showError(authResult.error);
       return;
     }
 
-    const session = unlockPortalSession(email, activeMethod, {
-      trade: selectedTrade,
-      quoteScope: scopeInput.value.trim() || DEFAULT_TRADE_SCOPES[selectedTrade] || DEFAULT_TRADE_SCOPES.all,
+    const effectiveTrade = (authResult.data && authResult.data.buyerTrade) || selectedTrade;
+    const session = unlockPortalSession(email, mode === 'register' ? 'register' : 'password', {
+      trade: effectiveTrade,
+      quoteScope: scopeInput.value.trim() || DEFAULT_TRADE_SCOPES[effectiveTrade] || DEFAULT_TRADE_SCOPES.all,
       auditCreditActive: creditSwitch.isChecked()
     });
-    cleanup();
-    if (typeof onAuthenticated === 'function') onAuthenticated(session);
+    if (typeof onAuthenticated === 'function') {
+      onAuthenticated({
+        ...session,
+        shopName: (authResult.data && authResult.data.buyerShopName) || shopInput.value.trim()
+      });
+    }
   });
 
   return {
     element: wrapper,
     focusInitial() {
-      if (activeMethod === 'totp') {
-        codeInput.focus();
-      } else {
-        submitBtn.focus();
-      }
+      emailInput.focus();
     },
-    destroy: cleanup
+    destroy() {}
   };
 }
 
@@ -657,7 +647,7 @@ function closePortalGateOverlay() {
 
 function openPortalGateOverlay({
   targetHref = '/portal',
-  headingText = 'Verify access to /portal',
+  headingText = 'Sign in to Client Portal',
   onAuthenticated
 } = {}) {
   closePortalGateOverlay();

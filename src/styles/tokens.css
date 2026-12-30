@@ -94,13 +94,13 @@
 
 @media (min-width: 600px) {
   :root {
-    --header-height: 76px;
+    --header-height: 64px;
   }
 }
 
 @media (min-width: 920px) {
   :root {
-    --header-height: 82px;
+    --header-height: 72px;
   }
 }
 

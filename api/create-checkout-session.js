@@ -11,10 +11,11 @@ import {
   sendError,
   sendOk
 } from './_lib/http.js';
-import { issuePortalSessionCookie } from './_lib/auth.js';
+import { hashPassword, issuePortalSessionCookie, resolveActor, verifyPasswordHash } from './_lib/auth.js';
 import { getStripeClient, isStripePublishableKeyMisconfigured } from './_lib/stripe.js';
 import {
   findEligibleAuditOrderForEmail,
+  getUserIdentity,
   isEligibleAuditOrder,
   saveServerOrder,
   upsertUserIdentity
@@ -47,6 +48,42 @@ export default async function handler(req, res) {
 
   if (!shopName || !isValidEmail(buyerEmail)) {
     return sendError(res, 400, 'INVALID_BUYER', 'Valid shopName and buyerEmail are required');
+  }
+
+  const actor = resolveActor(req);
+  const existingUser = getUserIdentity(buyerEmail);
+  const rawPassword = typeof body.password === 'string' ? body.password : '';
+  let nextPasswordHash = '';
+
+  if (existingUser && existingUser.passwordHash) {
+    const signedInAsBuyer = Boolean(
+      actor.buyerEmail
+      && actor.buyerEmail === buyerEmail
+      && actor.authMethod !== 'stripe_session_lookup'
+    );
+    if (!signedInAsBuyer) {
+      if (!rawPassword) {
+        return sendError(
+          res,
+          401,
+          'ACCOUNT_LOGIN_REQUIRED',
+          'An account already exists for this email. Sign in with your Client Portal password to link this order and apply account credits.'
+        );
+      }
+      if (!verifyPasswordHash(rawPassword, existingUser.passwordHash)) {
+        return sendError(
+          res,
+          401,
+          'INVALID_CREDENTIALS',
+          'Incorrect Client Portal password for this email. Sign in or reset your email to continue.'
+        );
+      }
+    }
+  } else if (rawPassword) {
+    if (rawPassword.length < 8 || rawPassword.length > 160) {
+      return sendError(res, 400, 'WEAK_PASSWORD', 'Choose a Client Portal password of at least 8 characters.');
+    }
+    nextPasswordHash = hashPassword(rawPassword);
   }
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
@@ -117,7 +154,7 @@ export default async function handler(req, res) {
   const stripe = getStripeClient();
   if (!stripe) {
     const previewSessionId = `local_preview_${orderId}`;
-    upsertUserIdentity({ email: buyerEmail, shopName, trade });
+    upsertUserIdentity({ email: buyerEmail, shopName, trade, passwordHash: nextPasswordHash });
     saveServerOrder({
       orderId,
       sku: item.sku,
@@ -208,7 +245,8 @@ export default async function handler(req, res) {
     upsertUserIdentity({
       email: buyerEmail,
       shopName,
-      trade
+      trade,
+      passwordHash: nextPasswordHash
     });
 
     saveServerOrder({

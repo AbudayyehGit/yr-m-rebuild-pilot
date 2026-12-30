@@ -22,6 +22,7 @@ import {
   getPortalSession,
   isPortalUnlocked,
   lockPortalSession,
+  setPortalAccountPassword,
   unlockPortalSession,
   readPortalContext,
   savePortalContext,
@@ -849,6 +850,36 @@ function bindListeners() {
     });
   }
 
+  const setPwdForm = document.getElementById('portalSetPasswordForm');
+  if (setPwdForm) {
+    setPwdForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const inputEl = document.getElementById('portalNewPassword');
+      const saveBtn = document.getElementById('portalSavePasswordBtn');
+      const statusEl = document.getElementById('portalPasswordSetupStatus');
+      const pwd = inputEl ? inputEl.value : '';
+      if (pwd.length < 8) {
+        if (statusEl) statusEl.classList.add('is-error');
+        setNodeText('portalPasswordSetupStatus', 'Choose a password of at least 8 characters.');
+        if (inputEl) inputEl.focus();
+        return;
+      }
+      if (saveBtn) saveBtn.disabled = true;
+      const result = await setPortalAccountPassword(pwd);
+      if (saveBtn) saveBtn.disabled = false;
+      if (!result.ok) {
+        if (statusEl) statusEl.classList.add('is-error');
+        setNodeText('portalPasswordSetupStatus', result.error);
+        return;
+      }
+      if (statusEl) statusEl.classList.remove('is-error');
+      setNodeText('portalPasswordSetupStatus', 'Client Portal password saved.');
+      if (inputEl) inputEl.value = '';
+      const cardEl = document.getElementById('portalPasswordSetupCard');
+      if (cardEl) cardEl.hidden = true;
+    });
+  }
+
   ['lockPortalBtn', 'navLockPortalBtn'].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
@@ -986,12 +1017,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     adminLink.hidden = !srvSession.isAdmin;
   }
 
+  const pwdSetupCard = document.getElementById('portalPasswordSetupCard');
   if (srvSession && srvSession.buyerEmail) {
     const synced = unlockPortalSession(srvSession.buyerEmail, 'server', portalContext);
+    if (pwdSetupCard) {
+      pwdSetupCard.hidden = Boolean(srvSession.buyerRegistered);
+    }
     await showPortalContent(synced);
-  } else if (isPortalUnlocked()) {
-    await showPortalContent(getPortalSession());
   } else {
+    if (isPortalUnlocked()) {
+      lockPortalSession();
+    }
+    if (pwdSetupCard) {
+      pwdSetupCard.hidden = true;
+    }
     showPortalGate();
   }
 });

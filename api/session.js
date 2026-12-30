@@ -1,6 +1,7 @@
-import crypto from 'node:crypto';
 import {
   getAdminClaimHash,
+  getUserIdentity,
+  listOrdersByEmail,
   setAdminClaimHash,
   upsertUserIdentity
 } from './_lib/store.js';
@@ -16,6 +17,7 @@ import {
 import {
   ADMIN_COOKIE_NAME,
   PORTAL_COOKIE_NAME,
+  hashPassword,
   hasStableSigningSecret,
   isAdminSecretConfigured,
   isServerlessRuntime,
@@ -23,6 +25,7 @@ import {
   issuePortalSessionCookie,
   resolveActor,
   safeEqual,
+  verifyPasswordHash,
   verifySameOriginMutation
 } from './_lib/auth.js';
 import { getStripeClient, isStripeSandboxMode } from './_lib/stripe.js';
@@ -36,22 +39,6 @@ function clearCookie(res, name, req) {
     ? 'Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
     : 'Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0';
   appendSetCookie(res, `${name}=; ${attrs}`);
-}
-
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `scrypt:${salt}:${derived}`;
-}
-
-function verifyPasswordHash(password, storedHash) {
-  if (typeof password !== 'string' || typeof storedHash !== 'string') return false;
-  const parts = storedHash.split(':');
-  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
-  const [, salt, expectedHex] = parts;
-  if (!salt || !expectedHex) return false;
-  const derivedHex = crypto.scryptSync(password, salt, 64).toString('hex');
-  return safeEqual(derivedHex, expectedHex);
 }
 
 function getServerlessSetupNotice() {
@@ -68,9 +55,13 @@ function getServerlessSetupNotice() {
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     const actor = resolveActor(req);
+    const user = actor.buyerEmail ? getUserIdentity(actor.buyerEmail) : null;
     return sendOk(res, {
       isAdmin: actor.isAdmin,
       buyerEmail: actor.buyerEmail,
+      buyerShopName: user ? (user.shopName || '') : '',
+      buyerTrade: user ? (user.trade || 'all') : 'all',
+      buyerRegistered: Boolean(user && user.passwordHash),
       authMethod: actor.authMethod,
       adminSecretConfigured: isAdminSecretConfigured(),
       adminClaimed: Boolean(getAdminClaimHash()),
@@ -96,18 +87,91 @@ export default async function handler(req, res) {
 
   const action = String(body.action || '').trim();
 
-  if (action === 'portal_login') {
+  if (action === 'portal_register') {
     const email = normalizeEmail(body.email || '');
     if (!isValidEmail(email)) {
-      return sendError(res, 400, 'INVALID_EMAIL', 'Enter a valid account email address');
+      return sendError(res, 400, 'INVALID_EMAIL', 'Enter a valid account email address.');
     }
+    const password = String(body.password || '');
+    if (password.length < 8 || password.length > 160) {
+      return sendError(res, 400, 'WEAK_PASSWORD', 'Choose a portal password of at least 8 characters.');
+    }
+    const existing = getUserIdentity(email);
+    const actor = resolveActor(req);
+    if (existing && existing.passwordHash) {
+      return sendError(res, 409, 'ACCOUNT_EXISTS', 'An account already exists for this email. Switch to Sign In.');
+    }
+    if (listOrdersByEmail(email).length > 0 && actor.buyerEmail !== email) {
+      return sendError(res, 409, 'ACCOUNT_EXISTS', 'Orders already exist for this email. Sign in using your checkout account or complete a new checkout to link orders.');
+    }
+    const shopName = scrubFormulaString(body.shopName || body.name || '', 120);
     const trade = scrubFormulaString(body.trade || 'all', 40) || 'all';
-    upsertUserIdentity({ email, trade });
+    const passwordHash = hashPassword(password);
+    const saved = upsertUserIdentity({ email, shopName, trade, passwordHash });
     const portalToken = issuePortalSessionCookie(res, email, undefined, req);
     return sendOk(res, {
       buyerEmail: email,
+      buyerShopName: saved ? (saved.shopName || '') : shopName,
+      buyerTrade: saved ? (saved.trade || trade) : trade,
+      buyerRegistered: true,
+      portalToken,
+      isAdmin: actor.isAdmin
+    });
+  }
+
+  if (action === 'portal_login') {
+    const email = normalizeEmail(body.email || '');
+    if (!isValidEmail(email)) {
+      return sendError(res, 400, 'INVALID_EMAIL', 'Enter a valid account email address.');
+    }
+    const password = String(body.password || '');
+    if (!password) {
+      return sendError(res, 400, 'MISSING_CREDENTIALS', 'Enter your account email and portal password.');
+    }
+    const existing = getUserIdentity(email);
+    if (!existing || !existing.passwordHash) {
+      return sendError(res, 401, 'INVALID_CREDENTIALS', 'No registered Client Portal account found for this email. Switch to Create Account.');
+    }
+    if (!verifyPasswordHash(password, existing.passwordHash)) {
+      return sendError(res, 401, 'INVALID_CREDENTIALS', 'Incorrect email or portal password.');
+    }
+    const trade = scrubFormulaString(body.trade || existing.trade || 'all', 40) || 'all';
+    const updated = upsertUserIdentity({ email, trade });
+    const portalToken = issuePortalSessionCookie(res, email, undefined, req);
+    return sendOk(res, {
+      buyerEmail: email,
+      buyerShopName: updated ? (updated.shopName || '') : (existing.shopName || ''),
+      buyerTrade: updated ? (updated.trade || trade) : trade,
+      buyerRegistered: true,
       portalToken,
       isAdmin: resolveActor(req).isAdmin
+    });
+  }
+
+  if (action === 'portal_set_password') {
+    const actor = resolveActor(req);
+    if (!actor.buyerEmail || actor.authMethod === 'stripe_session_lookup') {
+      return sendError(res, 401, 'UNAUTHORIZED', 'Sign in to an active checkout or portal session to set a password.');
+    }
+    const password = String(body.password || '');
+    if (password.length < 8 || password.length > 160) {
+      return sendError(res, 400, 'WEAK_PASSWORD', 'Choose a portal password of at least 8 characters.');
+    }
+    const existing = getUserIdentity(actor.buyerEmail);
+    if (existing && existing.passwordHash) {
+      return sendError(res, 409, 'PASSWORD_ALREADY_SET', 'A portal password is already set for this account.');
+    }
+    const saved = upsertUserIdentity({
+      email: actor.buyerEmail,
+      passwordHash: hashPassword(password)
+    });
+    const portalToken = issuePortalSessionCookie(res, actor.buyerEmail, undefined, req);
+    return sendOk(res, {
+      buyerEmail: actor.buyerEmail,
+      buyerShopName: saved ? (saved.shopName || '') : '',
+      buyerTrade: saved ? (saved.trade || 'all') : 'all',
+      buyerRegistered: true,
+      portalToken
     });
   }
 

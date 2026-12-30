@@ -24,7 +24,7 @@
       </ul>
       <a href="/" class="tsc-nav-logo" aria-label="TrueShopCalc Home"><img src="/assets/brand/trueshopcalc-logo.png" alt="TrueShopCalc" width="201" height="40" class="tsc-nav-logo-img" /></a>
       <div class="tsc-nav-controls">
-        <button type="button" id="navLockPortalBtn" class="tsc-account-link" data-btn="nav" aria-label="Lock Portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></button>
+        <button type="button" id="navLockPortalBtn" class="tsc-account-link" data-btn="nav" aria-label="Sign Out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></button>
         <button type="button" id="navMenuToggle" class="tsc-nav-toggle" data-btn="nav" aria-label="Menu" aria-expanded="false" aria-pressed="false" aria-controls="tscMobileMenu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
         </button>
@@ -54,6 +54,20 @@
         <div class="portal-ctx-chip"><span class="k">Active Trade</span><span id="portalCtxTrade" class="v">All Trades</span></div>
         <div class="portal-ctx-chip"><span class="k">Quote Scope</span><span id="portalCtxScope" class="v">HVAC 4-Ton Heat Pump Changeout</span></div>
         <div class="portal-ctx-chip"><span class="k">Founder Credit</span><span id="portalCtxCredit" class="v">$49.00 Founder Credit (Tools Only)</span></div>
+      </section>
+
+      <section id="portalPasswordSetupCard" class="panel" aria-label="Set client portal password" hidden>
+        <div class="filter-bar">
+          <span class="sec-tag">Account Setup Required</span>
+        </div>
+        <p class="checkout-helper">Save a Client Portal password (min. 8 characters) so you can sign back in on any device to track your audit, redeem your $49.00 Founder Credit, and download deliverables.</p>
+        <form id="portalSetPasswordForm" class="checkout-form" novalidate>
+          <div class="checkout-row-2">
+            <input type="password" id="portalNewPassword" placeholder="Create Password (min. 8 chars)" aria-label="Create Password" autocomplete="new-password" />
+            <button type="submit" id="portalSavePasswordBtn" data-btn="cta">Save Portal Password</button>
+          </div>
+          <p id="portalPasswordSetupStatus" class="tsc-inline-note" aria-live="polite"></p>
+        </form>
       </section>
 
       <section id="portalReceiptCard" class="panel" aria-label="Checkout order receipt" hidden>
@@ -117,7 +131,7 @@
             <a href="/catalog" data-btn="cta">Open 16-Tool Catalog</a>
             <button type="button" data-btn="nav" data-sku="TSC-AUD-099">Start $99.00 Audit</button>
             <a href="/admin" id="portalAdminLink" data-btn="nav" hidden>Build Queue Admin</a>
-            <button type="button" id="lockPortalBtn" data-btn="nav"><svg class="btn-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Lock Portal</button>
+            <button type="button" id="lockPortalBtn" data-btn="nav"><svg class="btn-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Sign Out</button>
           </div>
           <p class="hero-spec-line">$99.00 Standalone Audit · $49.00 Founder Credit once per order containing tools (30-day window); +5% off per additional tool (tools only; confirm stacking rules on /terms).</p>
         </div>
