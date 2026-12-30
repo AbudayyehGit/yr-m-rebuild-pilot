@@ -381,7 +381,7 @@ export function buildAuthGateCard({
 
   const creditSwitch = createToggleSwitchCard({
     id: 'authCreditCheck',
-    label: 'Apply $49 Audit Credit (tools only)',
+    label: 'Apply $49 Founder Credit (tools only)',
     badgeText: seedCtx.auditCreditActive ? '-$49.00 preview' : 'Off',
     badgeTone: seedCtx.auditCreditActive ? 'positive' : 'neutral',
     checked: Boolean(seedCtx.auditCreditActive),

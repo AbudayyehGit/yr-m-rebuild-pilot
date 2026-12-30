@@ -84,14 +84,14 @@ test("TC-03: CDTFA Reg 1521 separates taxable materials from exempt labor", () =
     [
       { kind: "materials", cents: 45000 }, // $450.00 taxable
       { kind: "labor", cents: 85000 }, // $850.00 exempt installation labor
-      { kind: "fee", cents: 4900, taxable: false } // $49.00 audit credit/fee
+      { kind: "fee", cents: 9900, taxable: false } // $99.00 standalone audit fee
     ],
     95_000
   );
 
   assert.equal(quote.taxableCents, 45000);
   assert.equal(quote.taxCents, 4275); // $42.75
-  assert.equal(quote.totalCents, 134900 + 4275);
+  assert.equal(quote.totalCents, 139900 + 4275);
 });
 
 test("TC-04: zero and empty inputs stay safe with no NaN/Infinity", () => {

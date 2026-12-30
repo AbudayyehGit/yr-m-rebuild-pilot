@@ -3,6 +3,7 @@ import {
   SCHEMA_VERSION,
   DEFAULT_TAX_BPS,
   DEFAULT_AUDIT_PRICE_CENTS,
+  FOUNDER_CREDIT_CENTS,
   PRICING_TIERS,
   CART_UI_STRINGS,
   AUDIT_ITEM,
@@ -256,7 +257,7 @@ async function syncServerOrders() {
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $99.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: Boolean(portalContext.auditCreditActive),
     onToggleCredit: (nextChecked) => {
       portalContext = savePortalContext({ auditCreditActive: nextChecked });
@@ -542,7 +543,7 @@ function renderContextStrip() {
   const emailLabel = activeAccountEmail || (session && session.email) || 'Signed Out';
   const tradeLabel = portalContext.trade === 'all' ? 'All Trades' : portalContext.trade;
   const scopeLabel = portalContext.quoteScope || DEFAULT_TRADE_SCOPES[portalContext.trade] || DEFAULT_TRADE_SCOPES.all;
-  const creditLabel = portalContext.auditCreditActive ? '$49.00 Audit Credit (Tools Only)' : 'Not Applied';
+  const creditLabel = portalContext.auditCreditActive ? '$49.00 Founder Credit (Tools Only)' : 'Not Applied';
   setNodeText('portalCtxEmail', emailLabel);
   setNodeText('portalCtxTrade', tradeLabel);
   setNodeText('portalCtxScope', scopeLabel);
@@ -663,7 +664,7 @@ function updateCreditChecker() {
   const pkg = CREDIT_ESTIMATES[pkgKey] || CREDIT_ESTIMATES.flagship;
   const applyCredit = Boolean(toggle && readSwitchState(toggle) && pkg.eligible);
   syncWithin30Switch(Boolean(toggle && readSwitchState(toggle)));
-  const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, DEFAULT_AUDIT_PRICE_CENTS, applyCredit);
+  const settlement = applyAuditCreditOutsideQuote(pkg.priceCents, FOUNDER_CREDIT_CENTS, applyCredit);
 
   setNodeText('portalQuoteTotal', fmtUSD(settlement.quoteTotalCents));
   setNodeText('portalCreditApplied', settlement.auditCreditAppliedCents > 0 ? `-${fmtUSD(settlement.auditCreditAppliedCents)}` : '$0.00');
@@ -673,7 +674,7 @@ function updateCreditChecker() {
     !pkg.eligible
       ? 'Tools Only · No Credit'
       : settlement.auditCreditAppliedCents > 0
-        ? `Audit Credit · -${fmtUSD(DEFAULT_AUDIT_PRICE_CENTS)} (30 days)`
+        ? `Founder Credit · -${fmtUSD(FOUNDER_CREDIT_CENTS)} (30 days)`
         : 'No Credit Applied'
   );
   if (addBtn) {

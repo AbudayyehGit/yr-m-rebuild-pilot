@@ -18,7 +18,7 @@ let cartState = loadCartState();
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
-    emptyMessage: 'Your cart is empty. Select tools in the catalog or start with the $49.00 Sheet & Quote Audit.',
+    emptyMessage: 'Your cart is empty. Select tools in the catalog or start with the $99.00 Sheet & Quote Audit.',
     applyFounderCredit: Boolean(readPortalContext().auditCreditActive),
     onToggleCredit: renderCartDrawer,
     onRemove: (itemId) => {

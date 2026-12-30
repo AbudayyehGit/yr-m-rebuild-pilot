@@ -10,7 +10,7 @@ const LEGACY_TERM_RE = new RegExp(['b', 'a', 'g'].join(''), 'i');
 const SSOT_FILES = new Set(['src/core/core-engine.js', 'src/data/catalog-data.js']);
 const SKU_LITERAL_RE = /YR-(?:AUD|BLD|TOOL)-[A-Z0-9-]+/;
 const SERVER_SECRET_RE = /\b(?:STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|ADMIN_SECRET)\b/;
-const HARDCODED_PRICE_RE = /\b(?:4900|29750|59750|89750|59500|119500|179500)\b|\$(?:49|595|1195|1795)\b/;
+const HARDCODED_PRICE_RE = /\b(?:9900|4900|29750|59750|89750|59500|119500|179500)\b|\$(?:99|49|595|1195|1795)\b/;
 const failures = [];
 
 function walk(dir) {

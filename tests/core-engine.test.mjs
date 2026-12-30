@@ -79,8 +79,8 @@ test('core invariants match schema contract', () => {
   assert.equal(AI_ENABLED, false);
   assert.equal(SCHEMA_VERSION, schema.properties.schema.const);
   assert.equal(DEFAULT_TAX_BPS, schema.properties.taxBps.default);
-  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, schema.properties.auditTracking.properties.auditCreditCents.const);
-  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, 4900);
+  assert.equal(FOUNDER_CREDIT_CENTS, schema.properties.auditTracking.properties.auditCreditCents.const);
+  assert.equal(DEFAULT_AUDIT_PRICE_CENTS, 9900);
   assert.equal(FOUNDER_CREDIT_CENTS, 4900);
   assert.equal(PRICING_TIERS.flagship.priceCents, 19900);
   assert.equal(PRICING_TIERS.trade.priceCents, 14900);
@@ -93,11 +93,11 @@ test('core invariants match schema contract', () => {
 });
 
 test('SSOT SKUs and billing specs are unique and resolve cleanly', () => {
-  assert.equal(AUDIT_ITEM.sku, 'YR-AUD-049');
-  assert.equal(AUDIT_ITEM.amountCents, 4900);
-  assert.equal(AUDIT_ITEM.regularCents, 4900);
+  assert.equal(AUDIT_ITEM.sku, 'YR-AUD-099');
+  assert.equal(AUDIT_ITEM.amountCents, 9900);
+  assert.equal(AUDIT_ITEM.regularCents, 9900);
   assert.equal(AUDIT_ITEM.billing, 'one_time');
-  assert.equal(AUDIT_ITEM.depositCents, 4900);
+  assert.equal(AUDIT_ITEM.depositCents, 9900);
   assert.equal(AUDIT_ITEM.balanceCents, 0);
 
   assert.deepEqual(
@@ -153,7 +153,7 @@ test('checkout state machine, split 50/50 credit math, and build slot lock enfor
   });
   assert.equal(order.sku, 'YR-BLD-595');
   assert.equal(canPlaceBuildOrder([order], 'YR-BLD-1195'), false);
-  assert.equal(canPlaceBuildOrder([order], 'YR-AUD-049'), true);
+  assert.equal(canPlaceBuildOrder([order], 'YR-AUD-099'), true);
 });
 
 test('divRoundHalfUp rounds halves away from zero', () => {
@@ -197,14 +197,14 @@ test('calculateQuote taxes parts only ($0 labor tax) and preserves last valid st
   assert.deepEqual(invalid.totals, res.totals);
 });
 
-test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49.00 audit credit)', () => {
-  const active = applyAuditCreditOutsideQuote(19900, DEFAULT_AUDIT_PRICE_CENTS, true);
+test('applyAuditCreditOutsideQuote keeps quote total unchanged ($49.00 Founder Credit)', () => {
+  const active = applyAuditCreditOutsideQuote(19900, FOUNDER_CREDIT_CENTS, true);
   assert.deepEqual(active, {
     quoteTotalCents: 19900,
     auditCreditAppliedCents: 4900,
     netInvoiceCents: 15000
   });
-  const expired = applyAuditCreditOutsideQuote(19900, DEFAULT_AUDIT_PRICE_CENTS, false);
+  const expired = applyAuditCreditOutsideQuote(19900, FOUNDER_CREDIT_CENTS, false);
   assert.equal(expired.auditCreditAppliedCents, 0);
   assert.equal(expired.netInvoiceCents, 19900);
 });
@@ -216,17 +216,17 @@ test('cart operations accumulate and remove items accurately', () => {
 
   cart = addItemToCart(cart, AUDIT_ITEM);
   assert.equal(cart.itemCount, 1);
-  assert.equal(cart.rawSubtotalCents, 4900);
+  assert.equal(cart.rawSubtotalCents, 9900);
   assert.equal(cart.bundle.auditCreditCents, 0);
-  assert.equal(cart.subtotalCents, 4900);
+  assert.equal(cart.subtotalCents, 9900);
   assert.equal(cart.bundle.bundleTier, 'audit-only');
 
   // Audit may only be purchased once per cart
   cart = addItemToCart(cart, AUDIT_ITEM);
   assert.equal(cart.itemCount, 1);
-  assert.equal(cart.rawSubtotalCents, 4900);
+  assert.equal(cart.rawSubtotalCents, 9900);
   assert.equal(cart.bundle.auditCreditCents, 0);
-  assert.equal(cart.subtotalCents, 4900);
+  assert.equal(cart.subtotalCents, 9900);
   assert.equal(cart.bundle.bundleTier, 'audit-only');
 
   cart = removeItemFromCart(cart, AUDIT_ITEM.id);
@@ -252,14 +252,14 @@ test('Founder Credit applies $49.00 to orders containing tools only (not audit-o
   assert.equal(emptyOff.grandTotalCents, 0);
 
   const auditOnly = addItemToCart(createEmptyCart(), AUDIT_ITEM);
-  assert.equal(auditOnly.bundle.rawGrandTotalCents, 4900);
+  assert.equal(auditOnly.bundle.rawGrandTotalCents, 9900);
   assert.equal(auditOnly.bundle.auditCreditCents, 0);
-  assert.equal(auditOnly.subtotalCents, 4900);
+  assert.equal(auditOnly.subtotalCents, 9900);
   assert.equal(auditOnly.bundle.bundleTier, 'audit-only');
 
   const auditOnlyNoCredit = computeBuildBundleSummary(auditOnly.items, { applyFounderCredit: false });
   assert.equal(auditOnlyNoCredit.auditCreditCents, 0);
-  assert.equal(auditOnlyNoCredit.grandTotalCents, 4900);
+  assert.equal(auditOnlyNoCredit.grandTotalCents, 9900);
 
   let one = createEmptyCart();
   one = toggleToolInCart(one, flagship, true);
@@ -278,23 +278,23 @@ test('Founder Credit applies $49.00 to orders containing tools only (not audit-o
 
   let twoPlusAudit = toggleToolInCart(one, trade, true);
   twoPlusAudit = addItemToCart(twoPlusAudit, AUDIT_ITEM);
-  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 39700);
-  assert.equal(twoPlusAudit.bundle.multiToolDiscountCents, 1985);
+  assert.equal(twoPlusAudit.bundle.rawGrandTotalCents, 44700);
+  assert.equal(twoPlusAudit.bundle.multiToolDiscountCents, 2235);
   assert.equal(twoPlusAudit.bundle.auditCreditCents, 4900);
-  assert.equal(twoPlusAudit.subtotalCents, 32815);
+  assert.equal(twoPlusAudit.subtotalCents, 37565);
 
   const twoPlusAuditNoCredit = computeBuildBundleSummary(twoPlusAudit.items, { applyFounderCredit: false });
   assert.equal(twoPlusAuditNoCredit.auditCreditCents, 0);
-  assert.equal(twoPlusAuditNoCredit.grandTotalCents, 37715);
+  assert.equal(twoPlusAuditNoCredit.grandTotalCents, 42465);
 
   const three = toggleToolInCart(toggleToolInCart(one, trade, true), field, true);
   assert.equal(three.bundle.discountBps, 1000);
   assert.equal(three.subtotalCents, 38030);
 
   const threePlusAudit = addItemToCart(three, AUDIT_ITEM);
-  assert.equal(threePlusAudit.bundle.rawGrandTotalCents, 52600);
+  assert.equal(threePlusAudit.bundle.rawGrandTotalCents, 57600);
   assert.equal(threePlusAudit.bundle.auditCreditCents, 4900);
-  assert.equal(threePlusAudit.subtotalCents, 42440);
+  assert.equal(threePlusAudit.subtotalCents, 46940);
 
   const four = toggleToolInCart(three, flagship2, true);
   assert.equal(four.bundle.discountBps, 1500);

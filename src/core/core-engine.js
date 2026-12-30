@@ -4,7 +4,7 @@
 export const AI_ENABLED = false;
 export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
-export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
+export const DEFAULT_AUDIT_PRICE_CENTS = 9900; // $99.00
 export const FOUNDER_CREDIT_CENTS = 4900; // $49.00
 const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
 export const ADDITIONAL_TOOL_DISCOUNT_BPS_STEP = 500; // +5% for each tool after the first
@@ -117,8 +117,8 @@ export function calculateQuote(state, lastValidState = null) {
   return { ok: true, error: null, state: nextState, totals };
 }
 
-// $49.00 Audit credit (within 30 days, build/tool purchases only) is strictly tracked outside quote/tax math
-export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFAULT_AUDIT_PRICE_CENTS, isWithin30Days = false) {
+// $49.00 Founder Credit (within 30 days, build/tool purchases only) is strictly tracked outside quote/tax math
+export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = FOUNDER_CREDIT_CENTS, isWithin30Days = false) {
   assertSafeInt(totalCents, "totalCents");
   assertSafeInt(auditCreditCents, "auditCreditCents");
   const applied = isWithin30Days ? Math.min(totalCents, Math.max(0, auditCreditCents)) : 0;
@@ -136,14 +136,14 @@ export const CART_UI_STRINGS = Object.freeze({
 });
 
 export const AUDIT_ITEM = Object.freeze({
-  id: "audit-sheet-quote-49",
-  sku: "YR-AUD-049",
+  id: "audit-sheet-quote-99",
+  sku: "YR-AUD-099",
   name: "Sheet & Quote Audit",
   priceCents: DEFAULT_AUDIT_PRICE_CENTS,
-  amountCents: 4900,
-  regularCents: 4900,
+  amountCents: 9900,
+  regularCents: 9900,
   billing: "one_time",
-  depositCents: 4900,
+  depositCents: 9900,
   balanceCents: 0,
   creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS,
   kind: "audit"
@@ -304,7 +304,7 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
   let bundleLabel = "No items selected";
   if (toolCount === 0 && buildCount === 0 && auditCount > 0) {
     bundleTier = "audit-only";
-    bundleLabel = "Audit only — $49.00 credited toward any tool within 30 days (limit 1)";
+    bundleLabel = "Audit only ($99.00) — $49.00 Founder Credit toward any tool within 30 days (limit 1)";
   } else if (toolCount > 0 || buildCount > 0) {
     bundleTier = "founder-special";
     if (discountBps > 0 && auditCreditCents > 0) {
