@@ -381,12 +381,12 @@ export function buildAuthGateCard({
 
   const creditSwitch = createToggleSwitchCard({
     id: 'authCreditCheck',
-    label: 'Apply $49 Founder Credit (tools only)',
-    badgeText: seedCtx.auditCreditActive ? '-$49.00 preview' : 'Off',
+    label: 'Apply $99 Audit Credit (tools only)',
+    badgeText: seedCtx.auditCreditActive ? '-$99.00 preview' : 'Off',
     badgeTone: seedCtx.auditCreditActive ? 'positive' : 'neutral',
     checked: Boolean(seedCtx.auditCreditActive),
     onChange: (flag) => {
-      creditSwitch.setBadge(flag ? '-$49.00 preview' : 'Off', flag ? 'positive' : 'neutral');
+      creditSwitch.setBadge(flag ? '-$99.00 preview' : 'Off', flag ? 'positive' : 'neutral');
       emitContextPreview();
     }
   });

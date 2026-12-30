@@ -256,7 +256,7 @@ async function syncServerOrders() {
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $49.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Add the standalone $99.00 Sheet & Quote Audit (limit 1) or select a tool in the Catalog ($129.00–$199.00).`,
     applyFounderCredit: Boolean(portalContext.auditCreditActive),
     onToggleCredit: (nextChecked) => {
       portalContext = savePortalContext({ auditCreditActive: nextChecked });
@@ -542,7 +542,7 @@ function renderContextStrip() {
   const emailLabel = activeAccountEmail || (session && session.email) || 'Signed Out';
   const tradeLabel = portalContext.trade === 'all' ? 'All Trades' : portalContext.trade;
   const scopeLabel = portalContext.quoteScope || DEFAULT_TRADE_SCOPES[portalContext.trade] || DEFAULT_TRADE_SCOPES.all;
-  const creditLabel = portalContext.auditCreditActive ? '$49.00 Founder Credit (Tools Only)' : 'Not Applied';
+  const creditLabel = portalContext.auditCreditActive ? '$99.00 Audit Credit (Tools Only)' : 'Not Applied';
   setNodeText('portalCtxEmail', emailLabel);
   setNodeText('portalCtxTrade', tradeLabel);
   setNodeText('portalCtxScope', scopeLabel);
@@ -650,7 +650,7 @@ function syncWithin30Switch(checked) {
       badgeEl.textContent = 'Tools only';
       badgeEl.classList.remove('is-positive');
     } else {
-      badgeEl.textContent = checked ? '-$49.00' : '$0.00';
+      badgeEl.textContent = checked ? '-$99.00' : '$0.00';
       badgeEl.classList.toggle('is-positive', checked);
     }
   }

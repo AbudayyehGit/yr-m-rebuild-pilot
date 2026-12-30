@@ -156,11 +156,11 @@ function renderBuildSummaryBar() {
 
   if (bundle.toolCount === 0 && bundle.auditCount === 0 && bundle.buildCount === 0) {
     setNodeText('buildCountLabel', '0 tools selected');
-    setNodeText('buildTierLabel', '$49.00 Audit credited once per order containing tools (30-day window); +5% off per additional tool (tools only; confirm stacking rules on /terms).');
+    setNodeText('buildTierLabel', '$99.00 Audit credited once per order containing tools (30-day window); +5% off per additional tool (max 25% at 6+ tools; see /terms).');
     setNodeText('buildFoundingSum', '');
   } else if (bundle.toolCount === 0 && bundle.buildCount === 0 && bundle.auditCount > 0) {
     setNodeText('buildCountLabel', '1 × Sheet & Quote Audit');
-    setNodeText('buildTierLabel', 'Founder credit applies to tool orders only · $49.00 credited toward any tool within 30 days (limit 1)');
+    setNodeText('buildTierLabel', 'Audit credit applies to tool orders only · $99.00 credited toward any tool within 30 days (limit 1)');
     setNodeText('buildFoundingSum', '');
   } else {
     const selectedCount = bundle.toolCount + bundle.buildCount;
@@ -173,7 +173,7 @@ function renderBuildSummaryBar() {
       parts.push('Add another tool for 5% off entire purchase (max 25%)');
     }
     if (bundle.auditCreditCents > 0) {
-      parts.push(`Founder Credit -${fmtUSDCents(bundle.auditCreditCents)}`);
+      parts.push(`Audit Credit -${fmtUSDCents(bundle.auditCreditCents)}`);
     }
     setNodeText('buildTierLabel', parts.join(' · '));
     setNodeText('buildFoundingSum', bundle.rawGrandTotalCents > bundle.grandTotalCents ? fmtUSDCents(bundle.rawGrandTotalCents) : '');
@@ -184,7 +184,7 @@ function renderBuildSummaryBar() {
 
 function renderCartDrawer() {
   renderCartDrawerUI(cartState, {
-    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit (limit 1).`,
+    emptyMessage: `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool ($129.00–$199.00) or add the standalone $99.00 Sheet & Quote Audit (limit 1).`,
     applyFounderCredit: getApplyFounderCredit(),
     onToggleCredit: () => {
       renderCartDrawer();

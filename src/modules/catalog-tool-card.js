@@ -193,6 +193,12 @@ function buildCardHeader({ tool, currentInBuild, onToggleSelect, titleId = null,
   const tierBadge = document.createElement('span');
   tierBadge.className = `pkg-tier-badge tier-${tool.tierKey}`;
   tierBadge.textContent = tool.tier;
+  const tierBestFor = tool.tierKey === 'field'
+    ? 'Best for fast truck-side flat-rate & diagnostic quoting'
+    : tool.tierKey === 'trade'
+      ? 'Best for Reg 1521 tax-split & permit/code calculators'
+      : 'Best for full multi-trade dispatch, margin, & job-costing estimators';
+  tierBadge.title = tierBestFor;
   badgesWrap.appendChild(tierBadge);
 
   metaLeft.append(rankBadge, badgesWrap);

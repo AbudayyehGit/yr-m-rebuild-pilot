@@ -4,15 +4,15 @@
 export const AI_ENABLED = false;
 export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
-export const DEFAULT_AUDIT_PRICE_CENTS = 4900; // $49.00
-export const FOUNDER_CREDIT_CENTS = 4900; // $49.00
+export const DEFAULT_AUDIT_PRICE_CENTS = 9900; // $99.00
+export const FOUNDER_CREDIT_CENTS = 9900; // $99.00
 const DEFAULT_CREDIT_EXPIRES_DAYS = 30;
 export const ADDITIONAL_TOOL_DISCOUNT_BPS_STEP = 500; // +5% for each tool after the first
 export const MAX_MULTI_TOOL_DISCOUNT_BPS = 2500; // 25% maximum (6+ tools)
 export const PRICING_TIERS = Object.freeze({
-  flagship: Object.freeze({ key: "flagship", label: "Flagship", priceCents: 19900 }),
-  trade: Object.freeze({ key: "trade", label: "Trade & Compliance", priceCents: 14900 }),
-  field: Object.freeze({ key: "field", label: "Field & Calc", priceCents: 12900 })
+  flagship: Object.freeze({ key: "flagship", label: "Flagship", priceCents: 19900, bestFor: "Best for full multi-trade dispatch, margin, & job-costing estimators" }),
+  trade: Object.freeze({ key: "trade", label: "Trade & Compliance", priceCents: 14900, bestFor: "Best for Reg 1521 tax-split & permit/code calculators" }),
+  field: Object.freeze({ key: "field", label: "Field & Calc", priceCents: 12900, bestFor: "Best for fast truck-side flat-rate & diagnostic quoting" })
 });
 
 function assertSafeInt(value, label) {
@@ -117,7 +117,7 @@ export function calculateQuote(state, lastValidState = null) {
   return { ok: true, error: null, state: nextState, totals };
 }
 
-// $49.00 Audit credit (within 30 days, build/tool purchases only) is strictly tracked outside quote/tax math
+// $99.00 Audit credit (within 30 days, build/tool purchases only) is strictly tracked outside quote/tax math
 export function applyAuditCreditOutsideQuote(totalCents, auditCreditCents = DEFAULT_AUDIT_PRICE_CENTS, isWithin30Days = false) {
   assertSafeInt(totalCents, "totalCents");
   assertSafeInt(auditCreditCents, "auditCreditCents");
@@ -136,14 +136,14 @@ export const CART_UI_STRINGS = Object.freeze({
 });
 
 export const AUDIT_ITEM = Object.freeze({
-  id: "audit-sheet-quote-49",
-  sku: "YR-AUD-049",
+  id: "audit-sheet-quote-99",
+  sku: "YR-AUD-099",
   name: "Sheet & Quote Audit",
   priceCents: DEFAULT_AUDIT_PRICE_CENTS,
-  amountCents: 4900,
+  amountCents: 9900,
   regularCents: 9900,
   billing: "one_time",
-  depositCents: 4900,
+  depositCents: 9900,
   balanceCents: 0,
   creditWindowDays: DEFAULT_CREDIT_EXPIRES_DAYS,
   kind: "audit"
@@ -286,7 +286,7 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
     : 0;
   const toolsFinalCents = rawToolsCents - toolsDiscountCents;
   const afterDiscountTotalCents = rawGrandTotalCents - multiToolDiscountCents;
-  // Founder Special: $49.00 credit applies ONLY to orders containing tools/builds (not audit-only)
+  // Founder Special: $99.00 credit applies ONLY to orders containing tools/builds (not audit-only)
   const eligibleCreditCap = buildCount > 0
     ? Math.max(buildDepositCents, toolsFinalCents)
     : toolsFinalCents;
@@ -304,15 +304,15 @@ export function computeBuildBundleSummary(items = [], { applyFounderCredit = tru
   let bundleLabel = "No items selected";
   if (toolCount === 0 && buildCount === 0 && auditCount > 0) {
     bundleTier = "audit-only";
-    bundleLabel = "Audit only — $49.00 credited toward any build within 30 days (limit 1)";
+    bundleLabel = "Audit only — $99.00 credited toward any tool within 30 days (limit 1)";
   } else if (toolCount > 0 || buildCount > 0) {
     bundleTier = "founder-special";
     if (discountBps > 0 && auditCreditCents > 0) {
-      bundleLabel = `Founder Special · $49.00 credit + ${discountBps / 100}%${discountBps >= MAX_MULTI_TOOL_DISCOUNT_BPS ? ' max' : ''} off entire purchase`;
+      bundleLabel = `Founder Special · $99.00 credit + ${discountBps / 100}%${discountBps >= MAX_MULTI_TOOL_DISCOUNT_BPS ? ' max' : ''} off entire purchase`;
     } else if (discountBps > 0) {
       bundleLabel = `${discountBps / 100}%${discountBps >= MAX_MULTI_TOOL_DISCOUNT_BPS ? ' max' : ''} off entire purchase`;
     } else if (auditCreditCents > 0) {
-      bundleLabel = "Founder Special · $49.00 credit applied";
+      bundleLabel = "Founder Special · $99.00 credit applied";
     } else {
       const count = toolCount + buildCount;
       bundleLabel = `${count} item${count === 1 ? "" : "s"} selected`;

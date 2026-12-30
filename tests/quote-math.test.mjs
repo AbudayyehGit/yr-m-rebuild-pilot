@@ -177,8 +177,8 @@ test("TC-07: ROUND_HALF_UP tax ties and Founder 2-tool example match exact integ
   );
   assert.equal(founderExample.rawGrandTotalCents, 34800);
   assert.equal(founderExample.multiToolDiscountCents, 1740);
-  assert.equal(founderExample.auditCreditCents, 4900);
-  assert.equal(founderExample.grandTotalCents, 28160);
+  assert.equal(founderExample.auditCreditCents, 9900);
+  assert.equal(founderExample.grandTotalCents, 23160);
 });
 
 test("TC-08: snapshot JSON/CSV export helpers escape quotes, commas, and formulas safely", () => {
