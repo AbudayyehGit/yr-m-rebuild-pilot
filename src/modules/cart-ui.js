@@ -289,7 +289,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         const rowDisc = document.createElement('div');
         rowDisc.className = 'cart-row';
         const kDisc = document.createElement('span');
-        kDisc.textContent = `Multi-tool discount (${bundle.discountBps / 100}% off total)`;
+        kDisc.textContent = `+${bundle.discountBps / 100}% Multi-Tool Bundle Discount`;
         const vDisc = document.createElement('span');
         vDisc.className = 'yr-tabular-nums';
         vDisc.textContent = `-${fmtUSDCents(bundle.multiToolDiscountCents)}`;
@@ -301,7 +301,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         const rowFounder = document.createElement('div');
         rowFounder.className = 'cart-row';
         const kFounder = document.createElement('span');
-        kFounder.textContent = 'Founder Special Credit (tools only)';
+        kFounder.textContent = '$49.00 Audit Credit (tools only)';
         const vFounder = document.createElement('span');
         vFounder.className = 'yr-tabular-nums';
         vFounder.textContent = `-${fmtUSDCents(bundle.auditCreditCents)}`;

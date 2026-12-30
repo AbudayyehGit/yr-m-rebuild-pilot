@@ -362,7 +362,7 @@ export function mountShopWorkbench({
 
   const snapStorageNote = document.createElement('p');
   snapStorageNote.className = 'yr-snapshot-note';
-  snapStorageNote.textContent = 'Browser-only localStorage (yr_workbench_snapshots_v1 · max 12). Does not auto-sync to Client Portal.';
+  snapStorageNote.textContent = 'Saved locally on this device (up to 12 snapshots). Export JSON/CSV to archive or share.';
 
   snapListWrap.append(snapTitle, snapList, snapExportRow, snapStorageNote);
 

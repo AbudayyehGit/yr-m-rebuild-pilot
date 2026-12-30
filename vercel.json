@@ -13,6 +13,42 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/$1"
+    },
+    {
+      "source": "/catalog",
+      "destination": "/catalog/index.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms/index.html"
+    },
+    {
+      "source": "/la",
+      "destination": "/la/index.html"
+    },
+    {
+      "source": "/hvac",
+      "destination": "/hvac/index.html"
+    },
+    {
+      "source": "/plumbing",
+      "destination": "/plumbing/index.html"
+    },
+    {
+      "source": "/electrical",
+      "destination": "/electrical/index.html"
+    },
+    {
+      "source": "/examples",
+      "destination": "/examples/index.html"
+    },
+    {
+      "source": "/portal",
+      "destination": "/portal/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
     }
   ],
   "headers": [
