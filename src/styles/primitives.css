@@ -3868,13 +3868,6 @@ kbd {
   flex: 1 1 auto;
 }
 
-.yr-margin-privacy-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 .yr-workbench-rail-actions {
   display: flex;
   flex-direction: column;
