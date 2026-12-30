@@ -2,10 +2,10 @@ import crypto from 'node:crypto';
 import { appendSetCookie, getQueryParams, normalizeEmail, parseCookies } from './http.js';
 import { getServerOrderBySessionId } from './store.js';
 
-const EPHEMERAL_SESSION_KEY = globalThis.__YOURADIUS_EPHEMERAL_SESSION_KEY__
-  || (globalThis.__YOURADIUS_EPHEMERAL_SESSION_KEY__ = crypto.randomBytes(32).toString('hex'));
-export const PORTAL_COOKIE_NAME = 'yr_portal_session';
-export const ADMIN_COOKIE_NAME = 'yr_admin_session';
+const EPHEMERAL_SESSION_KEY = globalThis.__TRUESHOPCALC_EPHEMERAL_SESSION_KEY__
+  || (globalThis.__TRUESHOPCALC_EPHEMERAL_SESSION_KEY__ = crypto.randomBytes(32).toString('hex'));
+export const PORTAL_COOKIE_NAME = 'tsc_portal_session';
+export const ADMIN_COOKIE_NAME = 'tsc_admin_session';
 
 function getSigningSecret() {
   const configured = process.env.SESSION_SECRET ? String(process.env.SESSION_SECRET).trim() : '';
@@ -15,7 +15,7 @@ function getSigningSecret() {
   if (adminSecret || stripeSecret) {
     return crypto
       .createHash('sha256')
-      .update(`youradius-session-v1:${adminSecret}:${stripeSecret}`)
+      .update(`trueshopcalc-session-v1:${adminSecret}:${stripeSecret}`)
       .digest('hex');
   }
   return EPHEMERAL_SESSION_KEY;

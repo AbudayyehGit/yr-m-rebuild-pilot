@@ -27,12 +27,12 @@ import {
 
 async function syncRecentStripeOrdersIfNeeded() {
   const now = Date.now();
-  if (globalThis.__yrLastStripeQueueSyncMs && now - globalThis.__yrLastStripeQueueSyncMs < 30000) {
+  if (globalThis.__tscLastStripeQueueSyncMs && now - globalThis.__tscLastStripeQueueSyncMs < 30000) {
     return;
   }
   const stripe = getStripeClient();
   if (!stripe) return;
-  globalThis.__yrLastStripeQueueSyncMs = now;
+  globalThis.__tscLastStripeQueueSyncMs = now;
   try {
     const listed = await stripe.checkout.sessions.list({
       limit: 25,
@@ -88,7 +88,7 @@ export default async function handler(req, res) {
       const all = listAllOrders();
       const sanitized = all.map((order) => sanitizeOrderForActor(order, actor));
       const buildSlotLocked = all.some(
-        (o) => String(o.sku || '').startsWith('YR-BLD-') && ACTIVE_BUILD_STATES.has(o.status || o.state)
+        (o) => String(o.sku || '').startsWith('TSC-BLD-') && ACTIVE_BUILD_STATES.has(o.status || o.state)
       );
       const paidCount = all.filter((o) => PAID_LIKE_STATES.has(o.status || o.state)).length;
       const reviewCount = all.filter((o) => (o.status || o.state) === 'RECONCILIATION_REVIEW').length;
@@ -109,7 +109,7 @@ export default async function handler(req, res) {
     const mine = listOrdersByEmail(actor.buyerEmail);
     const eligibleAudit = findEligibleAuditOrderForEmail(actor.buyerEmail);
     const buildSlotLocked = mine.some(
-      (o) => String(o.sku || '').startsWith('YR-BLD-') && ACTIVE_BUILD_STATES.has(o.status || o.state)
+      (o) => String(o.sku || '').startsWith('TSC-BLD-') && ACTIVE_BUILD_STATES.has(o.status || o.state)
     );
     return sendOk(res, {
       orders: mine.map((order) => sanitizeOrderForActor(order, actor)),
@@ -198,7 +198,7 @@ export default async function handler(req, res) {
   }
 
   if (action === 'mark_ready') {
-    if (!String(order.sku || '').startsWith('YR-BLD-')) {
+    if (!String(order.sku || '').startsWith('TSC-BLD-')) {
       return sendError(res, 400, 'NOT_A_BUILD_ORDER', 'Only build orders can move to READY_FOR_HANDOFF');
     }
     const updated = saveServerOrder({

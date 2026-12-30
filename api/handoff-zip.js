@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     return sendError(res, 403, 'FORBIDDEN', 'You do not have access to this handoff bundle');
   }
 
-  if (!String(order.sku || '').startsWith('YR-BLD-')) {
+  if (!String(order.sku || '').startsWith('TSC-BLD-')) {
     return sendError(res, 400, 'NOT_A_BUILD_ORDER', 'Handoff bundle is available for build SKUs only');
   }
   if (order.balance_due_cents > 0) {

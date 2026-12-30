@@ -1,4 +1,4 @@
-// YouRadius.com — Single Source of Truth 16-Tool Catalog (Demand Ranks 1–16)
+// TrueShopCalc — Single Source of Truth 16-Tool Catalog (Demand Ranks 1–16)
 // AI_ENABLED = false | Exact integer-cent tier pricing derived from PRICING_TIERS
 
 import { PRICING_TIERS, AUDIT_ITEM, BUILD_OFFERS } from '../core/core-engine.js';
@@ -22,7 +22,7 @@ export const CATALOG_SORT_OPTIONS = Object.freeze([
 export const TOOL_CATALOG = Object.freeze([
   {
     id: 'tool-01-pricebook-quoter',
-    sku: 'YR-TOOL-PRICEBOOK-QUOTER',
+    sku: 'TSC-TOOL-PRICEBOOK-QUOTER',
     rank: 1,
     num: '01',
     name: 'Flat-Rate Pricebook & Good-Better-Best Quoter',
@@ -45,7 +45,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-02-job-costing-margin',
-    sku: 'YR-TOOL-JOB-COSTING-MARGIN',
+    sku: 'TSC-TOOL-JOB-COSTING-MARGIN',
     rank: 2,
     num: '02',
     name: 'Job Costing & True Margin Calculator',
@@ -68,7 +68,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-03-dispatch-capacity',
-    sku: 'YR-TOOL-DISPATCH-CAPACITY',
+    sku: 'TSC-TOOL-DISPATCH-CAPACITY',
     rank: 3,
     num: '03',
     name: 'Service Dispatch & Tech Capacity Board',
@@ -91,7 +91,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-04-change-order-tm',
-    sku: 'YR-TOOL-CHANGE-ORDER-TM',
+    sku: 'TSC-TOOL-CHANGE-ORDER-TM',
     rank: 4,
     num: '04',
     name: 'Change Order & T&M Ticket Builder',
@@ -114,7 +114,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-07-cdtfa-1521-split',
-    sku: 'YR-TOOL-CDTFA-1521-SPLIT',
+    sku: 'TSC-TOOL-CDTFA-1521-SPLIT',
     rank: 5,
     num: '05',
     name: 'CDTFA Reg 1521 Tax & Lump-Sum Split Calc',
@@ -137,7 +137,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-08-pm-agreement-builder',
-    sku: 'YR-TOOL-PM-AGREEMENT-BUILDER',
+    sku: 'TSC-TOOL-PM-AGREEMENT-BUILDER',
     rank: 6,
     num: '06',
     name: 'Preventive Maintenance (PM) Agreement Builder',
@@ -160,7 +160,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-14-truck-stock-par',
-    sku: 'YR-TOOL-TRUCK-STOCK-PAR',
+    sku: 'TSC-TOOL-TRUCK-STOCK-PAR',
     rank: 7,
     num: '07',
     name: 'Truck Stock & Restock Par-Level Sheet',
@@ -183,7 +183,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-06-panel-load-upgrade',
-    sku: 'YR-TOOL-PANEL-LOAD-UPGRADE',
+    sku: 'TSC-TOOL-PANEL-LOAD-UPGRADE',
     rank: 8,
     num: '08',
     name: 'Electrical Panel Load & Service Upgrade Calc',
@@ -206,7 +206,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-05-manual-j-load',
-    sku: 'YR-TOOL-MANUAL-J-LOAD',
+    sku: 'TSC-TOOL-MANUAL-J-LOAD',
     rank: 9,
     num: '09',
     name: 'Manual J-Style HVAC Load & Sizing Estimator',
@@ -229,7 +229,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-09-water-heater-gas-btu',
-    sku: 'YR-TOOL-WATER-HEATER-GAS-BTU',
+    sku: 'TSC-TOOL-WATER-HEATER-GAS-BTU',
     rank: 10,
     num: '10',
     name: 'Water Heater & Gas Line BTU Sizing Tool',
@@ -252,7 +252,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-11-permit-title24-hers',
-    sku: 'YR-TOOL-PERMIT-TITLE24-HERS',
+    sku: 'TSC-TOOL-PERMIT-TITLE24-HERS',
     rank: 11,
     num: '11',
     name: 'Permit, Title 24 / HERS & Inspection Tracker',
@@ -275,7 +275,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-13-conduit-fill-vdrop',
-    sku: 'YR-TOOL-CONDUIT-FILL-VDROP',
+    sku: 'TSC-TOOL-CONDUIT-FILL-VDROP',
     rank: 12,
     num: '12',
     name: 'Conduit Fill & Voltage Drop Calculator',
@@ -298,7 +298,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-10-duct-static-cfm',
-    sku: 'YR-TOOL-DUCT-STATIC-CFM',
+    sku: 'TSC-TOOL-DUCT-STATIC-CFM',
     rank: 13,
     num: '13',
     name: 'Duct Static Pressure & CFM Airflow Calculator',
@@ -321,7 +321,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-16-sub-bid-matrix',
-    sku: 'YR-TOOL-SUB-BID-MATRIX',
+    sku: 'TSC-TOOL-SUB-BID-MATRIX',
     rank: 14,
     num: '14',
     name: 'Subcontractor & Bid Comparison Matrix',
@@ -344,7 +344,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-15-field-sizing-takeoff',
-    sku: 'YR-TOOL-FIELD-SIZING-TAKEOFF',
+    sku: 'TSC-TOOL-FIELD-SIZING-TAKEOFF',
     rank: 15,
     num: '15',
     name: 'Field Sizing & Takeoff Pack',
@@ -367,7 +367,7 @@ export const TOOL_CATALOG = Object.freeze([
   },
   {
     id: 'tool-12-hydronic-pipe-headloss',
-    sku: 'YR-TOOL-HYDRONIC-PIPE-HEADLOSS',
+    sku: 'TSC-TOOL-HYDRONIC-PIPE-HEADLOSS',
     rank: 16,
     num: '16',
     name: 'Hydronic / Pipe Sizing & Head Loss Calculator',

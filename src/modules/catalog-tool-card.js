@@ -1,4 +1,4 @@
-// YouRadius.com — Demand-Ranked Catalog Tool Card & Trial Overlay
+// TrueShopCalc — Demand-Ranked Catalog Tool Card & Trial Overlay
 // AI_ENABLED = false | Strict Same-Origin CSP (zero innerHTML / zero inline styles)
 
 import { fmtUSDCents } from './dom-helpers.js';
@@ -153,7 +153,7 @@ function buildFieldControl(field, values, onChange, idPrefix = 'pkg_field') {
 
 function buildWorkOrderText(tool, engine, result) {
   const lines = [
-    `YOURADIUS.COM · ${engine.docPrefix} WORK-ORDER SHEET`,
+    `TRUESHOPCALC · ${engine.docPrefix} WORK-ORDER SHEET`,
     `Rank #${tool.rank} · ${tool.name} (${tool.tier} — ${fmtUSDCents(tool.priceCents)})`,
     `${result.reportMeta}`,
     '----------------------------------------',
@@ -177,7 +177,7 @@ function buildCardHeader({ tool, currentInBuild, onToggleSelect, titleId = null,
   metaLeft.className = 'pkg-meta-left';
 
   const rankBadge = document.createElement('span');
-  rankBadge.className = 'pkg-rank-badge yr-tabular-nums';
+  rankBadge.className = 'pkg-rank-badge tsc-tabular-nums';
   rankBadge.textContent = `Rank #${tool.rank}`;
 
   const badgesWrap = document.createElement('div');
@@ -231,7 +231,7 @@ function buildCardHeader({ tool, currentInBuild, onToggleSelect, titleId = null,
   priceRow.className = 'pkg-price-row';
 
   const priceEl = document.createElement('strong');
-  priceEl.className = 'pkg-price-founding yr-tabular-nums';
+  priceEl.className = 'pkg-price-founding tsc-tabular-nums';
   priceEl.textContent = fmtUSDCents(tool.priceCents);
 
   const auditCallout = document.createElement('span');
@@ -314,14 +314,14 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
   calcTop.append(docLabel, stampEl);
 
   const lcd = document.createElement('div');
-  lcd.className = 'lcd-readout yr-tabular-nums';
+  lcd.className = 'lcd-readout tsc-tabular-nums';
   lcd.setAttribute('aria-live', 'polite');
 
   const totalRow = document.createElement('div');
   totalRow.className = 'lcd-row lcd-total pkg-lcd-top-total';
   const totalLabelEl = document.createElement('span');
   const totalValueEl = document.createElement('span');
-  totalValueEl.className = 'yr-tabular-nums';
+  totalValueEl.className = 'tsc-tabular-nums';
   totalRow.append(totalLabelEl, totalValueEl);
 
   const rowsHost = document.createElement('div');
@@ -347,7 +347,7 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
   copyBtn.setAttribute('data-btn', 'nav');
   copyBtn.textContent = 'Copy Sheet';
   const copyNote = document.createElement('span');
-  copyNote.className = 'yr-inline-note';
+  copyNote.className = 'tsc-inline-note';
   copyNote.setAttribute('aria-live', 'polite');
 
   const resetBtn = document.createElement('button');
@@ -396,7 +396,7 @@ function buildInteractiveCalculatorBody({ tool, engine, values, idPrefix, onValu
       const k = document.createElement('span');
       k.textContent = r.label;
       const v = document.createElement('span');
-      v.className = 'yr-tabular-nums';
+      v.className = 'tsc-tabular-nums';
       v.textContent = r.value;
       row.append(k, v);
       return row;

@@ -217,7 +217,7 @@ async function downloadOrderHandoffZip(orderId, sessionId, triggerBtn) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `youradius-${orderId.toLowerCase()}-handoff.zip`;
+    a.download = `trueshopcalc-${orderId.toLowerCase()}-handoff.zip`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -290,7 +290,7 @@ function renderOrdersTable() {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 6;
-    td.className = 'yr-col-label';
+    td.className = 'tsc-col-label';
     td.textContent = 'No orders recorded for this account yet.';
     tr.appendChild(td);
     host.replaceChildren(tr);
@@ -306,12 +306,12 @@ function renderOrdersTable() {
     const balCents = Number.isSafeInteger(order.balanceDueCents) ? order.balanceDueCents : 0;
 
     const idTd = document.createElement('td');
-    idTd.className = 'yr-sku-mono';
+    idTd.className = 'tsc-sku-mono';
     idTd.textContent = order.orderId;
 
     const skuTd = document.createElement('td');
     const skuSpan = document.createElement('span');
-    skuSpan.className = 'yr-sku-mono';
+    skuSpan.className = 'tsc-sku-mono';
     skuSpan.textContent = order.sku;
     skuTd.appendChild(skuSpan);
 
@@ -325,11 +325,11 @@ function renderOrdersTable() {
     stateTd.appendChild(pill);
 
     const dueTd = document.createElement('td');
-    dueTd.className = 'yr-col-num yr-tabular-nums';
+    dueTd.className = 'tsc-col-num tsc-tabular-nums';
     dueTd.textContent = fmtUSD(dueCents);
 
     const actionTd = document.createElement('td');
-    const isBuild = typeof order.sku === 'string' && order.sku.startsWith('YR-BLD-');
+    const isBuild = typeof order.sku === 'string' && order.sku.startsWith('TSC-BLD-');
     const m2Url = getSafeCheckoutUrl(order.milestone2PaymentUrl);
     if (isBuild && orderStatus === CHECKOUT_STATES.HANDED_OFF && balCents === 0) {
       const zipBtn = document.createElement('button');
@@ -412,7 +412,7 @@ function applyReceiptView(order, sessionId, querySku) {
   if (zipBtn) {
     const canDownload = Boolean(
       activeReceiptOrderId
-      && String((order && order.sku) || '').startsWith('YR-BLD-')
+      && String((order && order.sku) || '').startsWith('TSC-BLD-')
       && stateLabel === CHECKOUT_STATES.HANDED_OFF
       && balanceDueCents === 0
     );
@@ -588,11 +588,11 @@ function renderQuotes() {
     statusTd.appendChild(pill);
 
     const totalTd = document.createElement('td');
-    totalTd.className = 'yr-col-num';
+    totalTd.className = 'tsc-col-num';
     const totalCell = document.createElement('span');
-    totalCell.className = 'yr-accounting-cell';
+    totalCell.className = 'tsc-accounting-cell';
     const totalVal = document.createElement('span');
-    totalVal.className = 'yr-num-pos';
+    totalVal.className = 'tsc-num-pos';
     totalVal.textContent = totals ? fmtAccountingCents(totals.totalCents) : '—';
     totalCell.appendChild(totalVal);
     totalTd.appendChild(totalCell);
@@ -643,7 +643,7 @@ function syncWithin30Switch(checked) {
   const toggle = document.getElementById('portalWithin30Days');
   if (!toggle) return;
   writeSwitchState(toggle, checked);
-  const badgeEl = toggle.querySelector('.yr-toggle-card__badge');
+  const badgeEl = toggle.querySelector('.tsc-toggle-card__badge');
   if (badgeEl) {
     const pkgKey = getSelectedPortalPackageKey();
     const pkg = CREDIT_ESTIMATES[pkgKey] || CREDIT_ESTIMATES.flagship;
@@ -884,7 +884,7 @@ function destroyPortalGateCard() {
 }
 
 function setCanvasLockedState(locked) {
-  const canvas = document.getElementById('yrPortalCanvas');
+  const canvas = document.getElementById('tscPortalCanvas');
   if (!canvas) return;
   canvas.hidden = locked;
   canvas.classList.toggle('is-locked', locked);
@@ -918,7 +918,7 @@ async function showPortalContent(session) {
     gateHost.replaceChildren();
   }
   setCanvasLockedState(false);
-  const workbenchHost = document.getElementById('yrWorkbenchHost');
+  const workbenchHost = document.getElementById('tscWorkbenchHost');
   if (workbenchHost) {
     const params = new URLSearchParams(window.location.search);
     if (portalWorkbenchHandle) {

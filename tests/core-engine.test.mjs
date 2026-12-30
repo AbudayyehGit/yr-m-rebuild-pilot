@@ -93,7 +93,7 @@ test('core invariants match schema contract', () => {
 });
 
 test('SSOT SKUs and billing specs are unique and resolve cleanly', () => {
-  assert.equal(AUDIT_ITEM.sku, 'YR-AUD-099');
+  assert.equal(AUDIT_ITEM.sku, 'TSC-AUD-099');
   assert.equal(AUDIT_ITEM.amountCents, 9900);
   assert.equal(AUDIT_ITEM.regularCents, 9900);
   assert.equal(AUDIT_ITEM.billing, 'one_time');
@@ -103,16 +103,16 @@ test('SSOT SKUs and billing specs are unique and resolve cleanly', () => {
   assert.deepEqual(
     BUILD_OFFERS.map((o) => [o.sku, o.amountCents, o.regularCents, o.billing, o.depositCents, o.balanceCents]),
     [
-      ['YR-BLD-595', 59500, 150000, 'split_50_50', 29750, 29750],
-      ['YR-BLD-1195', 119500, 320000, 'split_50_50', 59750, 59750],
-      ['YR-BLD-1795', 179500, 480000, 'split_50_50', 89750, 89750]
+      ['TSC-BLD-595', 59500, 150000, 'split_50_50', 29750, 29750],
+      ['TSC-BLD-1195', 119500, 320000, 'split_50_50', 59750, 59750],
+      ['TSC-BLD-1795', 179500, 480000, 'split_50_50', 89750, 89750]
     ]
   );
 
   const allItems = getAllCatalogItems();
   const seenSkus = new Set();
   for (const item of allItems) {
-    assert.ok(typeof item.sku === 'string' && item.sku.startsWith('YR-'), `Invalid SKU: ${item.id}`);
+    assert.ok(typeof item.sku === 'string' && item.sku.startsWith('TSC-'), `Invalid SKU: ${item.id}`);
     assert.equal(seenSkus.has(item.sku), false, `Duplicate SKU: ${item.sku}`);
     seenSkus.add(item.sku);
     assert.equal(getCatalogItemBySku(item.sku)?.id, item.id, `SKU resolver failed for ${item.sku}`);
@@ -129,7 +129,7 @@ test('checkout state machine, split 50/50 credit math, and build slot lock enfor
   assert.equal(transitionCheckoutState(CHECKOUT_STATES.READY_FOR_HANDOFF, CHECKOUT_STATES.HANDED_OFF), CHECKOUT_STATES.HANDED_OFF);
   assert.throws(() => transitionCheckoutState(CHECKOUT_STATES.DRAFT, CHECKOUT_STATES.PAID));
 
-  const starter = getCatalogItemBySku('YR-BLD-595');
+  const starter = getCatalogItemBySku('TSC-BLD-595');
   const totals = computeCheckoutOrderTotals({
     items: [{ ...starter, quantity: 1 }],
     applyFounderCredit: true
@@ -140,7 +140,7 @@ test('checkout state machine, split 50/50 credit math, and build slot lock enfor
   assert.equal(totals.balanceDueCents, 29750);
 
   const order = createOrderRecord({
-    orderId: 'YR-TEST-1',
+    orderId: 'TSC-TEST-1',
     sku: starter.sku,
     tradeRoute: '/hvac',
     shopName: 'Valley Air',
@@ -151,9 +151,9 @@ test('checkout state machine, split 50/50 credit math, and build slot lock enfor
     balanceDueCents: totals.balanceDueCents,
     state: CHECKOUT_STATES.PENDING_PAYMENT
   });
-  assert.equal(order.sku, 'YR-BLD-595');
-  assert.equal(canPlaceBuildOrder([order], 'YR-BLD-1195'), false);
-  assert.equal(canPlaceBuildOrder([order], 'YR-AUD-099'), true);
+  assert.equal(order.sku, 'TSC-BLD-595');
+  assert.equal(canPlaceBuildOrder([order], 'TSC-BLD-1195'), false);
+  assert.equal(canPlaceBuildOrder([order], 'TSC-AUD-099'), true);
 });
 
 test('divRoundHalfUp rounds halves away from zero', () => {
@@ -412,17 +412,17 @@ test('SSOT pricing counts, assets, forbidden legacy strings, and CSP/cart invari
       assert.ok(html.includes('aria-label="Close invoice preview"'), `Missing close aria-label in ${f}`);
       assert.equal(html.includes('VERIFIED · REG 1521'), false, `Stale verified stamp in ${f}`);
     }
-    const cartHeaderStart = html.indexOf('class="yr-cart-header"');
-    const cartItemsStart = html.indexOf('id="yrCartItems"');
-    const cartFooterStart = html.indexOf('class="yr-cart-footer"');
+    const cartHeaderStart = html.indexOf('class="tsc-cart-header"');
+    const cartItemsStart = html.indexOf('id="tscCartItems"');
+    const cartFooterStart = html.indexOf('class="tsc-cart-footer"');
     assert.ok(cartHeaderStart !== -1 && cartFooterStart !== -1, `Missing Cart header/footer in ${f}`);
     const cartHeader = html.slice(cartHeaderStart, cartItemsStart);
     const cartFooter = html.slice(cartFooterStart);
     const resetIdx = cartHeader.indexOf('id="cartResetBtn"');
     const closeIdx = cartHeader.indexOf('id="cartCloseBtn"');
-    assert.ok(resetIdx !== -1 && closeIdx !== -1 && resetIdx < closeIdx, `cartResetBtn must appear before cartCloseBtn inside .yr-cart-header in ${f}`);
-    assert.ok(cartFooter.includes('id="cartApplyCredit"'), `Missing cartApplyCredit inside .yr-cart-footer in ${f}`);
-    assert.ok(cartFooter.includes('id="cartContinueBtn"') && cartFooter.includes('Continue Shopping'), `Missing Continue Shopping button inside .yr-cart-footer in ${f}`);
+    assert.ok(resetIdx !== -1 && closeIdx !== -1 && resetIdx < closeIdx, `cartResetBtn must appear before cartCloseBtn inside .tsc-cart-header in ${f}`);
+    assert.ok(cartFooter.includes('id="cartApplyCredit"'), `Missing cartApplyCredit inside .tsc-cart-footer in ${f}`);
+    assert.ok(cartFooter.includes('id="cartContinueBtn"') && cartFooter.includes('Continue Shopping'), `Missing Continue Shopping button inside .tsc-cart-footer in ${f}`);
     for (const match of html.matchAll(/data-sku="([^"]+)"/g)) {
       assert.ok(getCatalogItemBySku(match[1]), `Invalid data-sku="${match[1]}" in ${f}`);
     }
@@ -518,7 +518,7 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     const badSku = createMockReqRes({
       method: 'POST',
       url: '/api/create-checkout-session',
-      body: { sku: 'YR-FAKE-999', contactEmail: 'owner@valleyair.example', shopName: 'Valley Air' }
+      body: { sku: 'TSC-FAKE-999', contactEmail: 'owner@valleyair.example', shopName: 'Valley Air' }
     });
     await createCheckoutHandler(badSku.req, badSku.res);
     assert.equal(badSku.res.statusCode, 400);
@@ -530,7 +530,7 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
       url: '/api/create-checkout-session',
       headers: { host: 'localhost:3000' },
       body: {
-        sku: 'YR-BLD-595',
+        sku: 'TSC-BLD-595',
         tradeRoute: '/hvac',
         shopName: 'Valley Air',
         contactEmail: 'owner@valleyair.example',
@@ -544,15 +544,15 @@ test('integrated API lifecycle: checkout, session auth, portal orders, admin que
     const orderId = checkoutJson.data.orderId;
     const portalToken = checkoutJson.data.portalToken;
     const portalCookie = checkout.getCookies();
-    assert.ok(orderId && orderId.startsWith('YR-'));
+    assert.ok(orderId && orderId.startsWith('TSC-'));
     assert.ok(portalToken);
-    assert.ok(portalCookie.includes('yr_portal_session='));
+    assert.ok(portalCookie.includes('tsc_portal_session='));
 
     // 3. Unauthenticated checkout-status redacts buyerEmail; authenticated owner sees it
     const orderSessionId = `cs_preview_${orderId}`;
     saveServerOrder({
       orderId,
-      sku: 'YR-BLD-595',
+      sku: 'TSC-BLD-595',
       tradeRoute: '/hvac',
       shop_name: 'Valley Air',
       buyer_email: 'owner@valleyair.example',

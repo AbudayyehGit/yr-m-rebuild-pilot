@@ -1,22 +1,22 @@
-// YouRadius.com — Good / Better / Best Homeowner Presentation Modal
+// TrueShopCalc — Good / Better / Best Homeowner Presentation Modal
 // AI_ENABLED = false | Strict Same-Origin CSP (zero innerHTML / zero inline styles)
 
 import { divRoundHalfUp } from '../core/core-engine.js';
 import { fmtUSDCents } from '../modules/dom-helpers.js';
 
 export function openGbbModal({ toolKey, state, result, onSelectTier }) {
-  const existing = document.getElementById('yrGbbModalBackdrop');
+  const existing = document.getElementById('tscGbbModalBackdrop');
   if (existing) existing.remove();
 
   const backdrop = document.createElement('div');
-  backdrop.id = 'yrGbbModalBackdrop';
+  backdrop.id = 'tscGbbModalBackdrop';
   backdrop.className = 'modal-backdrop open portal-gate-overlay';
   backdrop.setAttribute('role', 'dialog');
   backdrop.setAttribute('aria-modal', 'true');
-  backdrop.setAttribute('aria-labelledby', 'yrGbbTitle');
+  backdrop.setAttribute('aria-labelledby', 'tscGbbTitle');
 
   const card = document.createElement('div');
-  card.className = 'modal-card auth-gate-card yr-gbb-card';
+  card.className = 'modal-card auth-gate-card tsc-gbb-card';
 
   const header = document.createElement('div');
   header.className = 'auth-gate-header';
@@ -29,7 +29,7 @@ export function openGbbModal({ toolKey, state, result, onSelectTier }) {
   eyebrow.textContent = 'Homeowner Presentation · Good / Better / Best';
 
   const title = document.createElement('h3');
-  title.id = 'yrGbbTitle';
+  title.id = 'tscGbbTitle';
   title.textContent = toolKey === 'quote'
     ? `${state.trade} System Options & Protection`
     : toolKey === 'dispatch'
@@ -68,22 +68,22 @@ export function openGbbModal({ toolKey, state, result, onSelectTier }) {
   ];
 
   const grid = document.createElement('div');
-  grid.className = 'yr-gbb-grid';
+  grid.className = 'tsc-gbb-grid';
 
   tiers.forEach((t) => {
     const tierCard = document.createElement('article');
-    tierCard.className = `yr-gbb-tier ${t.highlight ? 'is-highlight' : ''}`;
+    tierCard.className = `tsc-gbb-tier ${t.highlight ? 'is-highlight' : ''}`;
 
     const badgeEl = document.createElement('span');
     badgeEl.className = 'shop-stamp is-verified';
     badgeEl.textContent = t.badge;
 
     const priceEl = document.createElement('div');
-    priceEl.className = 'yr-gbb-price yr-tabular-nums';
+    priceEl.className = 'tsc-gbb-price tsc-tabular-nums';
     priceEl.textContent = fmtUSDCents(t.priceCents);
 
     const summaryEl = document.createElement('p');
-    summaryEl.className = 'yr-gbb-summary';
+    summaryEl.className = 'tsc-gbb-summary';
     summaryEl.textContent = t.summary;
 
     const selectBtn = document.createElement('button');

@@ -5,8 +5,8 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
 
 function getBackingStore() {
-  if (!globalThis.__yrServerStore) {
-    globalThis.__yrServerStore = {
+  if (!globalThis.__tscServerStore) {
+    globalThis.__tscServerStore = {
       ordersById: new Map(),
       orderIdBySessionId: new Map(),
       orderIdByPaymentIntentId: new Map(),
@@ -17,7 +17,7 @@ function getBackingStore() {
       adminClaimHash: ''
     };
   }
-  return globalThis.__yrServerStore;
+  return globalThis.__tscServerStore;
 }
 
 export function upsertUserIdentity({ email, shopName = '', trade = 'all', stripeCustomerId = '' }) {
@@ -435,7 +435,7 @@ export function sanitizeOrderForActor(order, actor = { isAdmin: false, buyerEmai
 }
 
 export function resetServerStoreForTests() {
-  globalThis.__yrServerStore = {
+  globalThis.__tscServerStore = {
     ordersById: new Map(),
     orderIdBySessionId: new Map(),
     orderIdByPaymentIntentId: new Map(),

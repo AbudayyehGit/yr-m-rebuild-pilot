@@ -1,4 +1,4 @@
-// YouRadius.com — Unified 3-Tool Shop Operations Workbench
+// TrueShopCalc — Unified 3-Tool Shop Operations Workbench
 // Quote Calculator | Dispatch Board | Job-Costing Tool
 // AI_ENABLED = false | Strict Same-Origin CSP (zero innerHTML / zero inline styles)
 
@@ -40,17 +40,17 @@ const TOOL_TABS = Object.freeze([
 
 function createTextField({ id, label, value = '', placeholder = '', onInput }) {
   const wrap = document.createElement('div');
-  wrap.className = 'yr-control-group';
+  wrap.className = 'tsc-control-group';
 
   const labelEl = document.createElement('label');
-  labelEl.className = 'yr-control-label';
+  labelEl.className = 'tsc-control-label';
   labelEl.setAttribute('for', id);
   labelEl.textContent = label;
 
   const input = document.createElement('input');
   input.id = id;
   input.type = 'text';
-  input.className = 'yr-text-input';
+  input.className = 'tsc-text-input';
   input.value = value;
   input.placeholder = placeholder;
   input.addEventListener('input', () => {
@@ -63,21 +63,21 @@ function createTextField({ id, label, value = '', placeholder = '', onInput }) {
 
 function buildShortcutLegendPopover(onClose) {
   const popover = document.createElement('div');
-  popover.id = 'yrShortcutLegend';
-  popover.className = 'yr-shortcuts-popover';
+  popover.id = 'tscShortcutLegend';
+  popover.className = 'tsc-shortcuts-popover';
   popover.setAttribute('role', 'dialog');
   popover.setAttribute('aria-label', 'Dispatcher Shortcuts');
   popover.hidden = true;
 
   const head = document.createElement('div');
-  head.className = 'yr-shortcuts-head';
+  head.className = 'tsc-shortcuts-head';
 
   const title = document.createElement('strong');
   title.textContent = 'Dispatcher Shortcuts';
 
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
-  closeBtn.className = 'yr-shortcuts-close';
+  closeBtn.className = 'tsc-shortcuts-close';
   closeBtn.setAttribute('data-btn', 'nav');
   closeBtn.setAttribute('aria-label', 'Close Dispatcher Shortcuts');
   closeBtn.textContent = 'Done';
@@ -86,7 +86,7 @@ function buildShortcutLegendPopover(onClose) {
   head.append(title, closeBtn);
 
   const list = document.createElement('dl');
-  list.className = 'yr-shortcuts-list';
+  list.className = 'tsc-shortcuts-list';
 
   const items = [
     ['1 – 5', 'Select primary radio pill or trade preset'],
@@ -101,7 +101,7 @@ function buildShortcutLegendPopover(onClose) {
 
   items.forEach(([keys, desc]) => {
     const row = document.createElement('div');
-    row.className = 'yr-shortcuts-row';
+    row.className = 'tsc-shortcuts-row';
 
     const dt = document.createElement('dt');
     dt.appendChild(createKbd(keys));
@@ -136,16 +136,16 @@ export function mountShopWorkbench({
   let privacyMaskActive = false;
 
   const section = document.createElement('section');
-  section.id = 'yrWorkbenchSection';
-  section.className = 'panel yr-workbench-section';
+  section.id = 'tscWorkbenchSection';
+  section.className = 'panel tsc-workbench-section';
   section.setAttribute('aria-label', 'Interactive Shop Workbench');
 
   // Header bar: Eyebrow + Tool Switcher Pills + Privacy Toggle + GBB Modal Button + Dispatcher Shortcuts button
   const topBar = document.createElement('div');
-  topBar.className = 'yr-workbench-top';
+  topBar.className = 'tsc-workbench-top';
 
   const headingCopy = document.createElement('div');
-  headingCopy.className = 'yr-workbench-heading';
+  headingCopy.className = 'tsc-workbench-heading';
   const eyebrow = document.createElement('span');
   eyebrow.className = 'sec-tag';
   eyebrow.textContent = `Shop Operations Workbench · ${routeLabel}`;
@@ -154,10 +154,10 @@ export function mountShopWorkbench({
   headingCopy.append(eyebrow, headingTitle);
 
   const topActions = document.createElement('div');
-  topActions.className = 'yr-workbench-top-actions';
+  topActions.className = 'tsc-workbench-top-actions';
 
   const switcher = createSegmentedRadioGroup({
-    id: 'yrWorkbenchTabs',
+    id: 'tscWorkbenchTabs',
     ariaLabel: 'Select workbench tool',
     options: TOOL_TABS.map((t) => ({ value: t.value, label: t.label })),
     value: activeTool,
@@ -171,8 +171,8 @@ export function mountShopWorkbench({
 
   const privacyToggleBtn = document.createElement('button');
   privacyToggleBtn.type = 'button';
-  privacyToggleBtn.id = 'yrPrivacyToggleBtn';
-  privacyToggleBtn.className = 'yr-privacy-toggle';
+  privacyToggleBtn.id = 'tscPrivacyToggleBtn';
+  privacyToggleBtn.className = 'tsc-privacy-toggle';
   privacyToggleBtn.setAttribute('data-btn', 'nav');
   privacyToggleBtn.setAttribute('aria-pressed', 'false');
   const privacyText = document.createElement('span');
@@ -189,8 +189,8 @@ export function mountShopWorkbench({
 
   const gbbBtn = document.createElement('button');
   gbbBtn.type = 'button';
-  gbbBtn.id = 'yrGbbTriggerBtn';
-  gbbBtn.className = 'yr-privacy-toggle';
+  gbbBtn.id = 'tscGbbTriggerBtn';
+  gbbBtn.className = 'tsc-privacy-toggle';
   gbbBtn.setAttribute('data-btn', 'nav');
   const gbbText = document.createElement('span');
   gbbText.textContent = 'Present Options';
@@ -212,15 +212,15 @@ export function mountShopWorkbench({
   gbbBtn.addEventListener('click', openPresentationModal);
 
   const helpWrap = document.createElement('div');
-  helpWrap.className = 'yr-shortcuts-wrap';
+  helpWrap.className = 'tsc-shortcuts-wrap';
 
   const helpBtn = document.createElement('button');
   helpBtn.type = 'button';
-  helpBtn.id = 'yrShortcutsToggleBtn';
-  helpBtn.className = 'yr-shortcuts-trigger';
+  helpBtn.id = 'tscShortcutsToggleBtn';
+  helpBtn.className = 'tsc-shortcuts-trigger';
   helpBtn.setAttribute('data-btn', 'nav');
   helpBtn.setAttribute('aria-expanded', 'false');
-  helpBtn.setAttribute('aria-controls', 'yrShortcutLegend');
+  helpBtn.setAttribute('aria-controls', 'tscShortcutLegend');
   const helpBtnTxt = document.createElement('span');
   helpBtnTxt.textContent = 'Shortcuts';
   helpBtn.append(helpBtnTxt, createKbd('?'));
@@ -248,58 +248,58 @@ export function mountShopWorkbench({
 
   // Two-Column Body: Controls Left + Sticky KPI Rail Right
   const layout = document.createElement('div');
-  layout.className = 'yr-workbench-layout';
+  layout.className = 'tsc-workbench-layout';
 
   const controlsHost = document.createElement('div');
-  controlsHost.className = 'yr-workbench-controls';
+  controlsHost.className = 'tsc-workbench-controls';
 
   const rail = document.createElement('aside');
-  rail.className = 'yr-workbench-rail';
+  rail.className = 'tsc-workbench-rail';
   rail.setAttribute('aria-label', 'Live job calculation readout');
 
   const kpiCard = document.createElement('div');
-  kpiCard.className = 'yr-sticky-kpi-card';
+  kpiCard.className = 'tsc-sticky-kpi-card';
   kpiCard.setAttribute('aria-live', 'polite');
 
   const kpiHead = document.createElement('div');
-  kpiHead.className = 'yr-kpi-head';
+  kpiHead.className = 'tsc-kpi-head';
   const kpiLabel = document.createElement('span');
-  kpiLabel.className = 'yr-kpi-label';
+  kpiLabel.className = 'tsc-kpi-label';
   const kpiBadge = document.createElement('span');
   kpiBadge.className = 'shop-stamp is-verified';
   kpiHead.append(kpiLabel, kpiBadge);
 
   const kpiValue = document.createElement('div');
-  kpiValue.id = 'yrWorkbenchKpiTotal';
-  kpiValue.className = 'yr-kpi-total yr-tabular-nums';
+  kpiValue.id = 'tscWorkbenchKpiTotal';
+  kpiValue.className = 'tsc-kpi-total tsc-tabular-nums';
 
   const kpiMarginBadge = document.createElement('div');
-  kpiMarginBadge.id = 'yrWorkbenchMarginBadge';
-  kpiMarginBadge.className = 'yr-kpi-margin-badge yr-tabular-nums';
+  kpiMarginBadge.id = 'tscWorkbenchMarginBadge';
+  kpiMarginBadge.className = 'tsc-kpi-margin-badge tsc-tabular-nums';
 
   const kpiRowsHost = document.createElement('div');
-  kpiRowsHost.className = 'yr-workbench-rows';
+  kpiRowsHost.className = 'tsc-workbench-rows';
 
   const kpiFormulaNote = document.createElement('p');
-  kpiFormulaNote.id = 'yrWorkbenchFormulaLine';
-  kpiFormulaNote.className = 'yr-workbench-formula yr-tabular-nums';
+  kpiFormulaNote.id = 'tscWorkbenchFormulaLine';
+  kpiFormulaNote.className = 'tsc-workbench-formula tsc-tabular-nums';
   kpiFormulaNote.hidden = true;
 
   const railActionsRow = document.createElement('div');
-  railActionsRow.className = 'yr-workbench-rail-actions';
+  railActionsRow.className = 'tsc-workbench-rail-actions';
 
   const railCommitBtn = document.createElement('button');
   railCommitBtn.type = 'button';
-  railCommitBtn.id = 'yrWorkbenchCommitBtn';
-  railCommitBtn.className = 'yr-workbench-commit-btn';
+  railCommitBtn.id = 'tscWorkbenchCommitBtn';
+  railCommitBtn.className = 'tsc-workbench-commit-btn';
   railCommitBtn.setAttribute('data-btn', 'cta');
   const railCommitText = document.createElement('span');
   railCommitBtn.append(railCommitText, createKbd('⌘↵'));
 
   const railLoopBtn = document.createElement('button');
   railLoopBtn.type = 'button';
-  railLoopBtn.id = 'yrWorkbenchLoopBtn';
-  railLoopBtn.className = 'yr-workbench-commit-btn';
+  railLoopBtn.id = 'tscWorkbenchLoopBtn';
+  railLoopBtn.className = 'tsc-workbench-commit-btn';
   railLoopBtn.setAttribute('data-btn', 'nav');
   const railLoopText = document.createElement('span');
   railLoopBtn.appendChild(railLoopText);
@@ -307,20 +307,20 @@ export function mountShopWorkbench({
   railActionsRow.append(railCommitBtn, railLoopBtn);
 
   const commitNote = document.createElement('p');
-  commitNote.id = 'yrWorkbenchCommitStatus';
-  commitNote.className = 'yr-inline-note yr-tabular-nums';
+  commitNote.id = 'tscWorkbenchCommitStatus';
+  commitNote.className = 'tsc-inline-note tsc-tabular-nums';
   commitNote.setAttribute('aria-live', 'polite');
 
   const snapListWrap = document.createElement('div');
-  snapListWrap.className = 'yr-workbench-snapshots';
+  snapListWrap.className = 'tsc-workbench-snapshots';
   const snapTitle = document.createElement('span');
-  snapTitle.className = 'yr-control-label';
+  snapTitle.className = 'tsc-control-label';
   snapTitle.textContent = 'Recent Saved Snapshots';
   const snapList = document.createElement('ul');
-  snapList.className = 'yr-snapshot-list';
+  snapList.className = 'tsc-snapshot-list';
 
   const snapExportRow = document.createElement('div');
-  snapExportRow.className = 'yr-snapshot-actions';
+  snapExportRow.className = 'tsc-snapshot-actions';
 
   const triggerDownload = (filename, content, mimeType) => {
     const blob = new Blob([content], { type: mimeType });
@@ -336,24 +336,24 @@ export function mountShopWorkbench({
 
   const exportJsonBtn = document.createElement('button');
   exportJsonBtn.type = 'button';
-  exportJsonBtn.id = 'yrExportSnapshotsJson';
-  exportJsonBtn.className = 'yr-snapshot-export-btn';
+  exportJsonBtn.id = 'tscExportSnapshotsJson';
+  exportJsonBtn.className = 'tsc-snapshot-export-btn';
   exportJsonBtn.setAttribute('data-btn', 'nav');
   exportJsonBtn.textContent = 'Export JSON';
   exportJsonBtn.addEventListener('click', () => {
-    triggerDownload('youradius-snapshots.json', exportSnapshotsAsJson(snapshots), 'application/json;charset=utf-8');
+    triggerDownload('trueshopcalc-snapshots.json', exportSnapshotsAsJson(snapshots), 'application/json;charset=utf-8');
     commitStatusText = `Exported ${snapshots.length} snapshot${snapshots.length === 1 ? '' : 's'} (JSON)`;
     commitNote.textContent = commitStatusText;
   });
 
   const exportCsvBtn = document.createElement('button');
   exportCsvBtn.type = 'button';
-  exportCsvBtn.id = 'yrExportSnapshotsCsv';
-  exportCsvBtn.className = 'yr-snapshot-export-btn';
+  exportCsvBtn.id = 'tscExportSnapshotsCsv';
+  exportCsvBtn.className = 'tsc-snapshot-export-btn';
   exportCsvBtn.setAttribute('data-btn', 'nav');
   exportCsvBtn.textContent = 'Export CSV';
   exportCsvBtn.addEventListener('click', () => {
-    triggerDownload('youradius-snapshots.csv', exportSnapshotsAsCsv(snapshots), 'text/csv;charset=utf-8');
+    triggerDownload('trueshopcalc-snapshots.csv', exportSnapshotsAsCsv(snapshots), 'text/csv;charset=utf-8');
     commitStatusText = `Exported ${snapshots.length} snapshot${snapshots.length === 1 ? '' : 's'} (CSV)`;
     commitNote.textContent = commitStatusText;
   });
@@ -361,7 +361,7 @@ export function mountShopWorkbench({
   snapExportRow.append(exportJsonBtn, exportCsvBtn);
 
   const snapStorageNote = document.createElement('p');
-  snapStorageNote.className = 'yr-snapshot-note';
+  snapStorageNote.className = 'tsc-snapshot-note';
   snapStorageNote.textContent = 'Saved locally on this device (up to 12 snapshots). Export JSON/CSV to archive or share.';
 
   snapListWrap.append(snapTitle, snapList, snapExportRow, snapStorageNote);
@@ -373,28 +373,28 @@ export function mountShopWorkbench({
 
   // Sticky Mobile Bottom KPI Bar
   const mobileBar = document.createElement('div');
-  mobileBar.className = 'yr-workbench-mobile-bar';
+  mobileBar.className = 'tsc-workbench-mobile-bar';
   mobileBar.setAttribute('aria-label', 'Live total action bar');
 
   const mobileBarMeta = document.createElement('div');
-  mobileBarMeta.className = 'yr-mobile-kpi-meta';
+  mobileBarMeta.className = 'tsc-mobile-kpi-meta';
   const mobileBarLabel = document.createElement('span');
-  mobileBarLabel.className = 'yr-mobile-kpi-label';
+  mobileBarLabel.className = 'tsc-mobile-kpi-label';
   const mobileBarValue = document.createElement('strong');
-  mobileBarValue.className = 'yr-mobile-kpi-value yr-tabular-nums';
+  mobileBarValue.className = 'tsc-mobile-kpi-value tsc-tabular-nums';
   mobileBarMeta.append(mobileBarLabel, mobileBarValue);
 
   const mobileActionsWrap = document.createElement('div');
-  mobileActionsWrap.className = 'yr-mobile-kpi-actions';
+  mobileActionsWrap.className = 'tsc-mobile-kpi-actions';
 
   const mobileCommitBtn = document.createElement('button');
   mobileCommitBtn.type = 'button';
-  mobileCommitBtn.className = 'yr-mobile-kpi-cta';
+  mobileCommitBtn.className = 'tsc-mobile-kpi-cta';
   mobileCommitBtn.setAttribute('data-btn', 'cta');
 
   const mobileLoopBtn = document.createElement('button');
   mobileLoopBtn.type = 'button';
-  mobileLoopBtn.className = 'yr-mobile-kpi-cta';
+  mobileLoopBtn.className = 'tsc-mobile-kpi-cta';
   mobileLoopBtn.setAttribute('data-btn', 'nav');
 
   mobileActionsWrap.append(mobileCommitBtn, mobileLoopBtn);
@@ -426,7 +426,7 @@ export function mountShopWorkbench({
     snapListWrap.hidden = false;
     const nodes = snapshots.slice(0, 4).map((snap) => {
       const li = document.createElement('li');
-      li.className = 'yr-snapshot-item yr-tabular-nums';
+      li.className = 'tsc-snapshot-item tsc-tabular-nums';
       const titleSpan = document.createElement('span');
       titleSpan.textContent = snap.summary;
       const valSpan = document.createElement('strong');
@@ -462,11 +462,11 @@ export function mountShopWorkbench({
 
     const rowNodes = rowsToRender.map((r) => {
       const row = document.createElement('div');
-      row.className = 'yr-workbench-row';
+      row.className = 'tsc-workbench-row';
       const k = document.createElement('span');
       k.textContent = r.label;
       const v = document.createElement('strong');
-      v.className = 'yr-tabular-nums';
+      v.className = 'tsc-tabular-nums';
       v.textContent = r.value;
       row.append(k, v);
       return row;
@@ -579,10 +579,10 @@ export function mountShopWorkbench({
 
     // 1. Primary Trade & Scope Segmented Pills
     const topGrid = document.createElement('div');
-    topGrid.className = 'yr-workbench-grid-2';
+    topGrid.className = 'tsc-workbench-grid-2';
 
     const tradeGroup = createSegmentedRadioGroup({
-      id: 'yrQuoteTradeGroup',
+      id: 'tscQuoteTradeGroup',
       label: 'Trade / Category',
       options: QUOTE_TRADES,
       value: quoteState.trade,
@@ -594,7 +594,7 @@ export function mountShopWorkbench({
     });
 
     const scopeGroup = createSegmentedRadioGroup({
-      id: 'yrQuoteScopeGroup',
+      id: 'tscQuoteScopeGroup',
       label: 'Service Scope',
       options: QUOTE_SCOPES,
       value: quoteState.scope,
@@ -608,14 +608,14 @@ export function mountShopWorkbench({
 
     // 2. Dynamic Trade Presets Host
     const presetsGrid = document.createElement('div');
-    presetsGrid.id = 'yrQuoteTradePresetsHost';
-    presetsGrid.className = 'yr-workbench-grid-2';
+    presetsGrid.id = 'tscQuoteTradePresetsHost';
+    presetsGrid.className = 'tsc-workbench-grid-2';
 
     let primaryPresetCtrl = null;
     function renderTradePresets() {
       const cfg = QUOTE_TRADE_PRESETS[quoteState.trade] || QUOTE_TRADE_PRESETS.HVAC;
       primaryPresetCtrl = createSegmentedRadioGroup({
-        id: `yrQuotePreset_${cfg.primaryKey}`,
+        id: `tscQuotePreset_${cfg.primaryKey}`,
         label: cfg.primaryLabel,
         options: cfg.primaryOptions,
         value: quoteState[cfg.primaryKey],
@@ -627,7 +627,7 @@ export function mountShopWorkbench({
       });
 
       const secondaryCtrl = createSegmentedRadioGroup({
-        id: `yrQuotePreset_${cfg.secondaryKey}`,
+        id: `tscQuotePreset_${cfg.secondaryKey}`,
         label: cfg.secondaryLabel,
         options: cfg.secondaryOptions,
         value: quoteState[cfg.secondaryKey],
@@ -643,10 +643,10 @@ export function mountShopWorkbench({
 
     // 3. Steppers: Labor Hours (+0.5h, +1h, +2h, +4h) & Equipment/Material ($)
     const steppersGrid = document.createElement('div');
-    steppersGrid.className = 'yr-workbench-grid-2';
+    steppersGrid.className = 'tsc-workbench-grid-2';
 
     const laborStepper = createHybridStepper({
-      id: 'yrQuoteLaborHours',
+      id: 'tscQuoteLaborHours',
       label: 'Labor Hours',
       value: quoteState.laborHours,
       min: 0.5,
@@ -668,7 +668,7 @@ export function mountShopWorkbench({
     });
 
     const materialStepper = createHybridStepper({
-      id: 'yrQuoteMaterialCost',
+      id: 'tscQuoteMaterialCost',
       label: 'Equipment / Material Base',
       value: quoteState.materialDollars,
       min: 0,
@@ -692,10 +692,10 @@ export function mountShopWorkbench({
 
     // 4. Tactile Toggle Switch Cards
     const togglesHost = document.createElement('div');
-    togglesHost.className = 'yr-workbench-toggles';
+    togglesHost.className = 'tsc-workbench-toggles';
 
     const swAfterHours = createToggleSwitchCard({
-      id: 'yrQuoteSwAfterHours',
+      id: 'tscQuoteSwAfterHours',
       label: 'After-Hours / Weekend Rate',
       checked: quoteState.afterHours,
       kbdText: 'Alt+1',
@@ -706,7 +706,7 @@ export function mountShopWorkbench({
     });
 
     const swPermit = createToggleSwitchCard({
-      id: 'yrQuoteSwPermit',
+      id: 'tscQuoteSwPermit',
       label: 'Permit & Inspection Fee',
       checked: quoteState.permitFee,
       kbdText: 'Alt+2',
@@ -717,7 +717,7 @@ export function mountShopWorkbench({
     });
 
     const swWaiveDiag = createToggleSwitchCard({
-      id: 'yrQuoteSwWaiveDiag',
+      id: 'tscQuoteSwWaiveDiag',
       label: 'Waive Diagnostic w/ Repair',
       checked: quoteState.waiveDiagnostic,
       kbdText: 'Alt+3',
@@ -731,15 +731,15 @@ export function mountShopWorkbench({
 
     // 5. Collapsed Secondary Overrides Drawer (Customer & Export details + Tax Split / Markup / Notes)
     const drawer = createOverridesDrawer({
-      id: 'yrQuoteOverridesDrawer',
+      id: 'tscQuoteOverridesDrawer',
       title: 'Customer & Export Details (Optional Name, Phone, Address, Reg 1521 Tax & Notes)'
     });
 
     const customerRow = document.createElement('div');
-    customerRow.className = 'yr-workbench-grid-2';
+    customerRow.className = 'tsc-workbench-grid-2';
 
     const custNameField = createTextField({
-      id: 'yrCustName',
+      id: 'tscCustName',
       label: 'Customer Name',
       value: quoteState.customerName || '',
       placeholder: 'Optional Homeowner Name',
@@ -749,7 +749,7 @@ export function mountShopWorkbench({
     });
 
     const custPhoneField = createTextField({
-      id: 'yrCustPhone',
+      id: 'tscCustPhone',
       label: 'Customer Phone / Address',
       value: quoteState.customerPhone || '',
       placeholder: 'Optional Phone or Street Address',
@@ -761,7 +761,7 @@ export function mountShopWorkbench({
     customerRow.append(custNameField.element, custPhoneField.element);
 
     const taxModeGroup = createSegmentedRadioGroup({
-      id: 'yrQuoteTaxMode',
+      id: 'tscQuoteTaxMode',
       label: 'Local Tax Split Override (CDTFA Reg 1521)',
       options: QUOTE_TAX_MODES,
       value: quoteState.taxMode,
@@ -772,10 +772,10 @@ export function mountShopWorkbench({
     });
 
     const overrideRow = document.createElement('div');
-    overrideRow.className = 'yr-workbench-grid-2';
+    overrideRow.className = 'tsc-workbench-grid-2';
 
     const taxPctStepper = createHybridStepper({
-      id: 'yrQuoteTaxPct',
+      id: 'tscQuoteTaxPct',
       label: 'Local Tax Rate (%)',
       value: quoteState.taxPct,
       min: 0,
@@ -790,7 +790,7 @@ export function mountShopWorkbench({
     });
 
     const markupStepper = createHybridStepper({
-      id: 'yrQuoteMarkupPct',
+      id: 'tscQuoteMarkupPct',
       label: 'Custom Parts Markup (%)',
       value: quoteState.partsMarkupPct,
       min: 0,
@@ -807,7 +807,7 @@ export function mountShopWorkbench({
     overrideRow.append(taxPctStepper.element, markupStepper.element);
 
     const notesField = createTextField({
-      id: 'yrQuoteNotes',
+      id: 'tscQuoteNotes',
       label: 'Work-Order Notes',
       value: quoteState.customerNotes,
       placeholder: 'Optional site access, condenser model, or permit note',
@@ -839,7 +839,7 @@ export function mountShopWorkbench({
     const frag = document.createDocumentFragment();
 
     const truckGroup = createSegmentedRadioGroup({
-      id: 'yrDispatchTruckGroup',
+      id: 'tscDispatchTruckGroup',
       label: 'Truck / Tech Crew',
       options: DISPATCH_TRUCKS.map((t) => ({ value: t.value, label: t.label })),
       value: dispatchState.truckId,
@@ -852,10 +852,10 @@ export function mountShopWorkbench({
     });
 
     const urgencyWindowGrid = document.createElement('div');
-    urgencyWindowGrid.className = 'yr-workbench-grid-2';
+    urgencyWindowGrid.className = 'tsc-workbench-grid-2';
 
     const urgencyGroup = createSegmentedRadioGroup({
-      id: 'yrDispatchUrgencyGroup',
+      id: 'tscDispatchUrgencyGroup',
       label: 'Dispatch Urgency',
       options: DISPATCH_URGENCIES,
       value: dispatchState.urgency,
@@ -866,7 +866,7 @@ export function mountShopWorkbench({
     });
 
     const windowGroup = createSegmentedRadioGroup({
-      id: 'yrDispatchWindowGroup',
+      id: 'tscDispatchWindowGroup',
       label: 'Arrival Window',
       options: DISPATCH_WINDOWS,
       value: dispatchState.arrivalWindow,
@@ -880,7 +880,7 @@ export function mountShopWorkbench({
     urgencyWindowGrid.append(urgencyGroup.element, windowGroup.element);
 
     const durationStepper = createHybridStepper({
-      id: 'yrDispatchDuration',
+      id: 'tscDispatchDuration',
       label: 'Estimated Job Duration (Hours)',
       value: dispatchState.durationHours,
       min: 0.5,
@@ -902,10 +902,10 @@ export function mountShopWorkbench({
     });
 
     const togglesHost = document.createElement('div');
-    togglesHost.className = 'yr-workbench-toggles';
+    togglesHost.className = 'tsc-workbench-toggles';
 
     const swTwoTech = createToggleSwitchCard({
-      id: 'yrDispatchSwTwoTech',
+      id: 'tscDispatchSwTwoTech',
       label: '2-Tech Assist Required',
       checked: dispatchState.twoTechAssist,
       kbdText: 'Alt+1',
@@ -916,7 +916,7 @@ export function mountShopWorkbench({
     });
 
     const swParts = createToggleSwitchCard({
-      id: 'yrDispatchSwParts',
+      id: 'tscDispatchSwParts',
       label: 'Parts Confirmed on Truck',
       checked: dispatchState.partsConfirmed,
       kbdText: 'Alt+2',
@@ -927,7 +927,7 @@ export function mountShopWorkbench({
     });
 
     const swSms = createToggleSwitchCard({
-      id: 'yrDispatchSwSms',
+      id: 'tscDispatchSwSms',
       label: 'SMS On-My-Way Trigger',
       checked: dispatchState.smsOnMyWay,
       kbdText: 'Alt+3',
@@ -940,15 +940,15 @@ export function mountShopWorkbench({
     togglesHost.append(swTwoTech.element, swParts.element, swSms.element);
 
     const drawer = createOverridesDrawer({
-      id: 'yrDispatchOverridesDrawer',
+      id: 'tscDispatchOverridesDrawer',
       title: 'Customer & Dispatch Overrides (Optional Name, Address, Gate Codes & Drive Buffer)'
     });
 
     const custRow = document.createElement('div');
-    custRow.className = 'yr-workbench-grid-2';
+    custRow.className = 'tsc-workbench-grid-2';
 
     const custNameField = createTextField({
-      id: 'yrDispatchCustName',
+      id: 'tscDispatchCustName',
       label: 'Client Name / Site',
       value: dispatchState.customerName || '',
       placeholder: 'Optional client name',
@@ -958,7 +958,7 @@ export function mountShopWorkbench({
     });
 
     const gateField = createTextField({
-      id: 'yrDispatchGateCode',
+      id: 'tscDispatchGateCode',
       label: 'Gate / Access Code',
       value: dispatchState.gateCode,
       placeholder: 'e.g. #4419 side alley lockbox',
@@ -971,10 +971,10 @@ export function mountShopWorkbench({
     custRow.append(custNameField.element, gateField.element);
 
     const drawerGrid = document.createElement('div');
-    drawerGrid.className = 'yr-workbench-grid-2';
+    drawerGrid.className = 'tsc-workbench-grid-2';
 
     const loadoutField = createTextField({
-      id: 'yrDispatchLoadoutTag',
+      id: 'tscDispatchLoadoutTag',
       label: 'Equipment Loadout Tag',
       value: dispatchState.loadoutTag,
       placeholder: 'e.g. Recovery tank + 40ft ladder',
@@ -985,7 +985,7 @@ export function mountShopWorkbench({
     });
 
     const driveStepper = createHybridStepper({
-      id: 'yrDispatchDriveBuffer',
+      id: 'tscDispatchDriveBuffer',
       label: 'Manual Drive-Time Buffer (Minutes)',
       value: dispatchState.driveBufferMin,
       min: 0,
@@ -1025,7 +1025,7 @@ export function mountShopWorkbench({
 
     const marginPresets = [35, 45, 55, 65];
     const marginStepper = createHybridStepper({
-      id: 'yrCostTargetMargin',
+      id: 'tscCostTargetMargin',
       label: 'Target Gross Margin (%)',
       value: costingState.targetMarginPct,
       min: 10,
@@ -1048,10 +1048,10 @@ export function mountShopWorkbench({
     });
 
     const steppersGrid = document.createElement('div');
-    steppersGrid.className = 'yr-workbench-grid-2';
+    steppersGrid.className = 'tsc-workbench-grid-2';
 
     const hoursStepper = createHybridStepper({
-      id: 'yrCostActualHours',
+      id: 'tscCostActualHours',
       label: 'Actual Labor Hours',
       value: costingState.actualHours,
       min: 0.5,
@@ -1071,7 +1071,7 @@ export function mountShopWorkbench({
     });
 
     const materialStepper = createHybridStepper({
-      id: 'yrCostMaterialSpend',
+      id: 'tscCostMaterialSpend',
       label: 'Material Spend ($)',
       value: costingState.materialDollars,
       min: 0,
@@ -1094,10 +1094,10 @@ export function mountShopWorkbench({
     steppersGrid.append(hoursStepper.element, materialStepper.element);
 
     const togglesHost = document.createElement('div');
-    togglesHost.className = 'yr-workbench-toggles';
+    togglesHost.className = 'tsc-workbench-toggles';
 
     const swBurdened = createToggleSwitchCard({
-      id: 'yrCostSwBurdened',
+      id: 'tscCostSwBurdened',
       label: 'Include Burdened Labor Rate',
       checked: costingState.burdenedLabor,
       kbdText: 'Alt+1',
@@ -1108,7 +1108,7 @@ export function mountShopWorkbench({
     });
 
     const swCommission = createToggleSwitchCard({
-      id: 'yrCostSwCommission',
+      id: 'tscCostSwCommission',
       label: 'Apply Sales Commission',
       checked: costingState.salesCommission,
       kbdText: 'Alt+2',
@@ -1119,7 +1119,7 @@ export function mountShopWorkbench({
     });
 
     const swWarranty = createToggleSwitchCard({
-      id: 'yrCostSwWarranty',
+      id: 'tscCostSwWarranty',
       label: 'Warranty Reserve Holdback',
       checked: costingState.warrantyReserve,
       kbdText: 'Alt+3',
@@ -1132,15 +1132,15 @@ export function mountShopWorkbench({
     togglesHost.append(swBurdened.element, swCommission.element, swWarranty.element);
 
     const drawer = createOverridesDrawer({
-      id: 'yrCostOverridesDrawer',
+      id: 'tscCostOverridesDrawer',
       title: 'Customer & Cost Overrides (Optional Client Name, Overhead %, Subcontractor Adj. & Notes)'
     });
 
     const custRow = document.createElement('div');
-    custRow.className = 'yr-workbench-grid-2';
+    custRow.className = 'tsc-workbench-grid-2';
 
     const custNameField = createTextField({
-      id: 'yrCostCustName',
+      id: 'tscCostCustName',
       label: 'Client / Project Name',
       value: costingState.customerName || '',
       placeholder: 'Optional project name',
@@ -1150,7 +1150,7 @@ export function mountShopWorkbench({
     });
 
     const overheadStepper = createHybridStepper({
-      id: 'yrCostOverheadPct',
+      id: 'tscCostOverheadPct',
       label: 'Overhead Allocation (%)',
       value: costingState.overheadPct,
       min: 0,
@@ -1168,10 +1168,10 @@ export function mountShopWorkbench({
     custRow.append(custNameField.element, overheadStepper.element);
 
     const drawerGrid = document.createElement('div');
-    drawerGrid.className = 'yr-workbench-grid-2';
+    drawerGrid.className = 'tsc-workbench-grid-2';
 
     const subStepper = createHybridStepper({
-      id: 'yrCostSubFlat',
+      id: 'tscCostSubFlat',
       label: 'Subcontractor Flat-Rate ($)',
       value: costingState.subcontractorDollars,
       min: 0,
@@ -1186,7 +1186,7 @@ export function mountShopWorkbench({
     });
 
     const varianceField = createTextField({
-      id: 'yrCostVarianceNotes',
+      id: 'tscCostVarianceNotes',
       label: 'Job Variance Notes',
       value: costingState.varianceNotes,
       placeholder: 'Optional note on extra copper runs or crane rental',

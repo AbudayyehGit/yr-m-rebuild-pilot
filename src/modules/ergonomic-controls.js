@@ -1,4 +1,4 @@
-// YouRadius.com — Ergonomic Tactile Controls & Desktop Keyboard Shortcuts
+// TrueShopCalc — Ergonomic Tactile Controls & Desktop Keyboard Shortcuts
 // AI_ENABLED = false | Strict Same-Origin CSP (zero innerHTML / zero inline style=)
 
 import { parseRawNumber, formatDisplayNumber } from './num-formatter.js';
@@ -20,7 +20,7 @@ function createActiveCheckIcon() {
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
-  svg.classList.add('yr-pill-check-icon');
+  svg.classList.add('tsc-pill-check-icon');
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('d', 'M3.2 8.4 6.5 11.7 12.8 4.8');
   svg.appendChild(path);
@@ -69,24 +69,24 @@ export function createSegmentedRadioGroup({
   onChange
 }) {
   const wrap = document.createElement('div');
-  wrap.className = 'yr-control-group';
+  wrap.className = 'tsc-control-group';
 
-  const groupLabelId = id ? `${id}_label` : `yr_rg_label_${Math.random().toString(36).slice(2, 8)}`;
+  const groupLabelId = id ? `${id}_label` : `tsc_rg_label_${Math.random().toString(36).slice(2, 8)}`;
   if (label) {
     const labelEl = document.createElement('span');
     labelEl.id = groupLabelId;
-    labelEl.className = 'yr-control-label';
+    labelEl.className = 'tsc-control-label';
     labelEl.textContent = label;
     wrap.appendChild(labelEl);
   }
 
   const group = document.createElement('div');
   if (id) group.id = id;
-  group.className = 'yr-segmented-group';
+  group.className = 'tsc-segmented-group';
   const count = options.length;
-  group.classList.add(`yr-segmented-group--${Math.min(Math.max(count, 1), 5)}`);
+  group.classList.add(`tsc-segmented-group--${Math.min(Math.max(count, 1), 5)}`);
   if (mobileGrid2x2 === true || (mobileGrid2x2 === null && count === 4)) {
-    group.classList.add('yr-segmented-grid-2x2');
+    group.classList.add('tsc-segmented-grid-2x2');
   }
   group.setAttribute('role', 'radiogroup');
   if (label) {
@@ -129,13 +129,13 @@ export function createSegmentedRadioGroup({
   options.forEach((opt, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'yr-radio-pill';
+    btn.className = 'tsc-radio-pill';
     btn.setAttribute('role', 'radio');
     btn.dataset.value = opt.value;
 
     const icon = createActiveCheckIcon();
     const textSpan = document.createElement('span');
-    textSpan.className = 'yr-radio-pill-text';
+    textSpan.className = 'tsc-radio-pill-text';
     textSpan.textContent = opt.label;
     btn.append(icon, textSpan);
 
@@ -202,12 +202,12 @@ export function createHybridStepper({
   onChange
 }) {
   const wrap = document.createElement('div');
-  wrap.className = 'yr-control-group yr-stepper-group';
+  wrap.className = 'tsc-control-group tsc-stepper-group';
 
-  const inputId = id || `yr_step_${Math.random().toString(36).slice(2, 8)}`;
+  const inputId = id || `tsc_step_${Math.random().toString(36).slice(2, 8)}`;
   if (label) {
     const labelEl = document.createElement('label');
-    labelEl.className = 'yr-control-label';
+    labelEl.className = 'tsc-control-label';
     labelEl.setAttribute('for', inputId);
     labelEl.textContent = label;
     wrap.appendChild(labelEl);
@@ -224,11 +224,11 @@ export function createHybridStepper({
   }
 
   const row = document.createElement('div');
-  row.className = 'yr-stepper-row';
+  row.className = 'tsc-stepper-row';
 
   const minusBtn = document.createElement('button');
   minusBtn.type = 'button';
-  minusBtn.className = 'yr-step-btn';
+  minusBtn.className = 'tsc-step-btn';
   minusBtn.setAttribute('aria-label', `Decrease ${label || 'value'}`);
   const minusGlyph = document.createElement('span');
   minusGlyph.textContent = '−';
@@ -237,13 +237,13 @@ export function createHybridStepper({
   if (showStepKbd) minusBtn.appendChild(createKbd('-'));
 
   const affixWrap = document.createElement('div');
-  affixWrap.className = 'yr-input-affix yr-stepper-input-wrap';
-  if (prefix) affixWrap.classList.add('yr-input-affix--prefix');
-  if (suffix) affixWrap.classList.add('yr-input-affix--suffix');
+  affixWrap.className = 'tsc-input-affix tsc-stepper-input-wrap';
+  if (prefix) affixWrap.classList.add('tsc-input-affix--prefix');
+  if (suffix) affixWrap.classList.add('tsc-input-affix--suffix');
 
   if (prefix) {
     const pre = document.createElement('span');
-    pre.className = 'yr-input-affix__prefix';
+    pre.className = 'tsc-input-affix__prefix';
     pre.setAttribute('aria-hidden', 'true');
     pre.textContent = prefix;
     affixWrap.appendChild(pre);
@@ -253,7 +253,7 @@ export function createHybridStepper({
   input.id = inputId;
   input.type = 'text';
   input.inputMode = inputMode;
-  input.className = 'yr-num-input yr-tabular-nums yr-stepper-input';
+  input.className = 'tsc-num-input tsc-tabular-nums tsc-stepper-input';
   input.dataset.decimals = String(decimals);
   input.dataset.min = String(min);
   input.dataset.max = String(max);
@@ -263,7 +263,7 @@ export function createHybridStepper({
 
   if (suffix) {
     const suf = document.createElement('span');
-    suf.className = 'yr-input-affix__suffix';
+    suf.className = 'tsc-input-affix__suffix';
     suf.setAttribute('aria-hidden', 'true');
     suf.textContent = suffix;
     affixWrap.appendChild(suf);
@@ -271,7 +271,7 @@ export function createHybridStepper({
 
   const plusBtn = document.createElement('button');
   plusBtn.type = 'button';
-  plusBtn.className = 'yr-step-btn';
+  plusBtn.className = 'tsc-step-btn';
   plusBtn.setAttribute('aria-label', `Increase ${label || 'value'}`);
   const plusGlyph = document.createElement('span');
   plusGlyph.textContent = '+';
@@ -325,14 +325,14 @@ export function createHybridStepper({
 
   if (Array.isArray(presets) && presets.length > 0) {
     const chipRow = document.createElement('div');
-    chipRow.className = 'yr-preset-chips';
+    chipRow.className = 'tsc-preset-chips';
     if (presets.length === 4) {
-      chipRow.classList.add('yr-preset-chips--4');
+      chipRow.classList.add('tsc-preset-chips--4');
     }
     presets.forEach((chip) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'yr-preset-chip yr-tabular-nums';
+      btn.className = 'tsc-preset-chip tsc-tabular-nums';
       const txt = document.createElement('span');
       txt.textContent = chip.label;
       btn.appendChild(txt);
@@ -376,11 +376,11 @@ export function createToggleSwitchCard({
   const btn = document.createElement('button');
   btn.type = 'button';
   if (id) btn.id = id;
-  btn.className = 'yr-toggle-card';
+  btn.className = 'tsc-toggle-card';
   btn.setAttribute('role', 'switch');
 
   const labelWrap = document.createElement('span');
-  labelWrap.className = 'yr-toggle-card__label';
+  labelWrap.className = 'tsc-toggle-card__label';
   const labelText = document.createElement('span');
   labelText.textContent = label;
   labelWrap.appendChild(labelText);
@@ -389,14 +389,14 @@ export function createToggleSwitchCard({
   }
 
   const badge = document.createElement('span');
-  badge.className = 'yr-toggle-card__badge yr-tabular-nums';
+  badge.className = 'tsc-toggle-card__badge tsc-tabular-nums';
   badge.textContent = badgeText;
 
   const track = document.createElement('span');
-  track.className = 'yr-switch-track';
+  track.className = 'tsc-switch-track';
   track.setAttribute('aria-hidden', 'true');
   const thumb = document.createElement('span');
-  thumb.className = 'yr-switch-thumb';
+  thumb.className = 'tsc-switch-thumb';
   track.appendChild(thumb);
 
   btn.append(labelWrap, badge, track);
@@ -454,23 +454,23 @@ export function createToggleSwitchCard({
 export function createOverridesDrawer({ id = '', title = 'Secondary Overrides & Notes' } = {}) {
   const details = document.createElement('details');
   if (id) details.id = id;
-  details.className = 'yr-overrides-drawer';
+  details.className = 'tsc-overrides-drawer';
 
   const summary = document.createElement('summary');
-  summary.className = 'yr-overrides-summary';
+  summary.className = 'tsc-overrides-summary';
 
   const titleEl = document.createElement('span');
-  titleEl.className = 'yr-overrides-title';
+  titleEl.className = 'tsc-overrides-title';
   titleEl.textContent = title;
 
   const activeEl = document.createElement('span');
-  activeEl.className = 'yr-overrides-active yr-tabular-nums';
+  activeEl.className = 'tsc-overrides-active tsc-tabular-nums';
   activeEl.textContent = 'Defaults active';
 
   summary.append(titleEl, activeEl);
 
   const body = document.createElement('div');
-  body.className = 'yr-overrides-body';
+  body.className = 'tsc-overrides-body';
 
   details.append(summary, body);
 

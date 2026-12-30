@@ -1,9 +1,9 @@
-# YouRadius.com
+# TrueShopCalc
 
 Trade quoting, dispatch, and shop-ops browser tools for 3–10 truck Los Angeles HVAC, electrical, and plumbing contractors, built with strict same-origin CSP (`default-src 'self'; script-src 'self'; style-src 'self';`) and zero AI (`AI_ENABLED = false`).
 
 ## Core Guarantees
-- **Brand & attribution:** `YouRadius.com` — built by **Joe**, Solutions & QA Developer (no last name in public storefront copy).
+- **Brand & attribution:** `TrueShopCalc` — built by **Joe**, Solutions & QA Developer (no last name in public storefront copy).
 - **16-Tool Pricing Menu (`/catalog`):** All 16 browser tools are ordered by demand rank (1–16) with Ranks 1–3 highlighted as **Core Shop Essentials**, filtered by trade (`Multi-Trade`, `HVAC`, `Electrical`, `Plumbing`, plus full-width `All Tools` reset button below) and sortable by `Default`, `Price: Low to High`, or `Price: High to Low`.
 - **Flat Tier Pricing:**
   - **Flagship (5 tools):** `$199.00` each (Ranks 1, 2, 3, 5, 9)
@@ -27,7 +27,8 @@ Trade quoting, dispatch, and shop-ops browser tools for 3–10 truck Los Angeles
 │   └── styles/                      # tokens.css & primitives.css
 ├── schemas/quote.schema.json        # JSON Schema Draft 2020-12 contract (4900c credit / 9900c audit)
 ├── public/
-│   ├── assets/aistudio/             # Header/footer logos & hub proof photos
+│   ├── assets/brand/                # Condensed transparent brand logo (trueshopcalc-logo.png)
+│   ├── assets/aistudio/             # Hub trade proof photos
 │   ├── assets/tool-previews/        # 16 unique cropped live tool interface previews (PNG)
 │   ├── robots.txt
 │   └── sitemap.xml

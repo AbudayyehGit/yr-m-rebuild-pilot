@@ -61,7 +61,7 @@ export async function buildHandoffZipBuffer(order) {
   addSafeFile(zip, manifest, 'src/styles/primitives.css', readLocalSourceSafe('src/styles/primitives.css'));
 
   const standalonePkg = {
-    name: `youradius-${shopSlug}`,
+    name: `trueshopcalc-${shopSlug}`,
     private: true,
     version: '1.0.0',
     type: 'module',
@@ -145,7 +145,7 @@ export async function buildHandoffZipBuffer(order) {
     '  <link rel="stylesheet" href="/src/styles/primitives.css" />',
     '</head>',
     '<body>',
-    '  <main class="yr-canvas">',
+    '  <main class="tsc-canvas">',
     `    <h1>${safeShopHtml}</h1>`,
     `    <p>Trade profile: ${safeTradeHtml} · Order ${safeOrderHtml} · Integer-cent Reg 1521 math (AI_ENABLED = false).</p>`,
     '  </main>',
@@ -216,7 +216,7 @@ export async function buildHandoffZipBuffer(order) {
 
   return {
     buffer,
-    filename: `youradius-${shopSlug}-handoff.zip`,
+    filename: `trueshopcalc-${shopSlug}-handoff.zip`,
     manifest
   };
 }

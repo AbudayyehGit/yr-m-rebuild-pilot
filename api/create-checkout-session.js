@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { AUDIT_ITEM, computeBuildBundleSummary } from '../src/core/core-engine.js';
+import { AUDIT_ITEM, FOUNDER_CREDIT_CENTS, computeBuildBundleSummary } from '../src/core/core-engine.js';
 import { getCatalogItemBySku } from '../src/data/catalog-data.js';
 import {
   isValidEmail,
@@ -65,11 +65,11 @@ export default async function handler(req, res) {
       priceCents: entryItem.amountCents,
       depositCents: entryItem.depositCents,
       balanceCents: entryItem.balanceCents,
-      kind: entryItem.sku === AUDIT_ITEM.sku ? 'audit' : (entryItem.sku.startsWith('YR-BLD-') ? 'build' : 'tool')
+      kind: entryItem.sku === AUDIT_ITEM.sku ? 'audit' : (entryItem.sku.startsWith('TSC-BLD-') ? 'build' : 'tool')
     });
   }
 
-  const isBuildSku = item.sku.startsWith('YR-BLD-');
+  const isBuildSku = item.sku.startsWith('TSC-BLD-');
   const isAuditSku = item.sku === AUDIT_ITEM.sku;
   const orderTier = isAuditSku ? 'audit' : (isBuildSku ? 'build' : 'tool');
   const multiBundle = normalizedCartItems.length > 0
@@ -91,9 +91,10 @@ export default async function handler(req, res) {
     }
   }
 
-  const creditAppliedCents = matchedAuditOrderId ? Math.min(milestone1BaseCents, AUDIT_ITEM.amountCents) : 0;
+  const orderSubtotalCents = hasMultiCartDiscount ? multiBundle.rawGrandTotalCents : item.amountCents;
+  const creditAppliedCents = matchedAuditOrderId ? Math.min(milestone1BaseCents, FOUNDER_CREDIT_CENTS) : 0;
   const milestone1Cents = Math.max(0, milestone1BaseCents - creditAppliedCents);
-  const orderId = `YR-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
+  const orderId = `TSC-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
 
   const metadata = {
     order_id: orderId,
@@ -127,8 +128,8 @@ export default async function handler(req, res) {
       buyer_email: buyerEmail,
       contactEmail: buyerEmail,
       attachmentName,
-      subtotal_cents: item.amountCents,
-      subtotalCents: item.amountCents,
+      subtotal_cents: orderSubtotalCents,
+      subtotalCents: orderSubtotalCents,
       credit_applied_cents: creditAppliedCents,
       creditAppliedCents,
       milestone_1_cents: milestone1Cents,
@@ -154,7 +155,7 @@ export default async function handler(req, res) {
       portalToken,
       sku: item.sku,
       orderTier,
-      subtotalCents: hasMultiCartDiscount ? multiBundle.rawGrandTotalCents : item.amountCents,
+      subtotalCents: orderSubtotalCents,
       discountBps,
       multiToolDiscountCents,
       creditAppliedCents,
@@ -183,7 +184,7 @@ export default async function handler(req, res) {
               description: item.billing === 'split_50_50'
                 ? '50% Milestone 1 Deposit (Remaining 50% due at handoff)'
                 : isAuditSku
-                  ? 'One-time Trade Quote & Sheet Audit (credited toward a build within 30 days)'
+                  ? `One-time Sheet & Quote Audit (includes ${(FOUNDER_CREDIT_CENTS / 100).toFixed(2)} USD Founder Credit toward tool orders within 30 days)`
                   : 'One-time Trade Tool License'
             }
           },
@@ -220,8 +221,8 @@ export default async function handler(req, res) {
       buyer_email: buyerEmail,
       contactEmail: buyerEmail,
       attachmentName,
-      subtotal_cents: item.amountCents,
-      subtotalCents: item.amountCents,
+      subtotal_cents: orderSubtotalCents,
+      subtotalCents: orderSubtotalCents,
       credit_applied_cents: creditAppliedCents,
       creditAppliedCents,
       milestone_1_cents: milestone1Cents,
@@ -247,7 +248,7 @@ export default async function handler(req, res) {
       portalToken,
       sku: item.sku,
       orderTier,
-      subtotalCents: item.amountCents,
+      subtotalCents: orderSubtotalCents,
       creditAppliedCents,
       milestone1Cents,
       dueTodayCents: milestone1Cents,

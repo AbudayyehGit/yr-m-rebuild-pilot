@@ -1,8 +1,8 @@
-// YouRadius.com v1.1.9 — Exact Integer-Cent Quote & Pricing Engine
+// TrueShopCalc v1.1.9 — Exact Integer-Cent Quote & Pricing Engine
 // AI_ENABLED = false | Integer-cent ROUND_HALF_UP | Number.isSafeInteger guards
 
 export const AI_ENABLED = false;
-export const SCHEMA_VERSION = "youradius.quote.v1.1.9";
+export const SCHEMA_VERSION = "trueshopcalc.quote.v1.1.9";
 export const DEFAULT_TAX_BPS = 950; // 9.50% LA baseline
 export const DEFAULT_AUDIT_PRICE_CENTS = 9900; // $99.00
 export const FOUNDER_CREDIT_CENTS = 4900; // $49.00
@@ -137,7 +137,7 @@ export const CART_UI_STRINGS = Object.freeze({
 
 export const AUDIT_ITEM = Object.freeze({
   id: "audit-sheet-quote-99",
-  sku: "YR-AUD-099",
+  sku: "TSC-AUD-099",
   name: "Sheet & Quote Audit",
   priceCents: DEFAULT_AUDIT_PRICE_CENTS,
   amountCents: 9900,
@@ -152,7 +152,7 @@ export const AUDIT_ITEM = Object.freeze({
 export const BUILD_OFFERS = Object.freeze([
   Object.freeze({
     id: "build-starter-tool",
-    sku: "YR-BLD-595",
+    sku: "TSC-BLD-595",
     name: "Starter Tool",
     priceCents: 59500,
     amountCents: 59500,
@@ -165,7 +165,7 @@ export const BUILD_OFFERS = Object.freeze([
   }),
   Object.freeze({
     id: "build-shop-build",
-    sku: "YR-BLD-1195",
+    sku: "TSC-BLD-1195",
     name: "Shop Build",
     priceCents: 119500,
     amountCents: 119500,
@@ -178,7 +178,7 @@ export const BUILD_OFFERS = Object.freeze([
   }),
   Object.freeze({
     id: "build-full-system",
-    sku: "YR-BLD-1795",
+    sku: "TSC-BLD-1795",
     name: "Full System",
     priceCents: 179500,
     amountCents: 179500,
@@ -236,7 +236,7 @@ function isAuditCartItem(entry) {
 }
 
 function isBuildCartItem(entry) {
-  return Boolean(entry && (entry.kind === "build" || (typeof entry.sku === "string" && entry.sku.startsWith("YR-BLD-"))));
+  return Boolean(entry && (entry.kind === "build" || (typeof entry.sku === "string" && entry.sku.startsWith("TSC-BLD-"))));
 }
 
 export function computeBuildBundleSummary(items = [], { applyFounderCredit = true } = {}) {
@@ -357,9 +357,9 @@ export function computeCheckoutOrderTotals({ items = [], applyFounderCredit = tr
 }
 
 export function canPlaceBuildOrder(existingOrders = [], sku = "") {
-  if (!String(sku).startsWith("YR-BLD-")) return true;
+  if (!String(sku).startsWith("TSC-BLD-")) return true;
   return !existingOrders.some(
-    (order) => order && typeof order.sku === "string" && order.sku.startsWith("YR-BLD-")
+    (order) => order && typeof order.sku === "string" && order.sku.startsWith("TSC-BLD-")
       && (
         order.state === CHECKOUT_STATES.PENDING_PAYMENT
         || order.state === CHECKOUT_STATES.PAID
@@ -393,7 +393,7 @@ export function createOrderRecord({
   assertSafeInt(dueTodayCents, "order.dueTodayCents");
   assertSafeInt(balanceDueCents, "order.balanceDueCents");
   return {
-    orderId: String(orderId || `YR-${Date.now()}`),
+    orderId: String(orderId || `TSC-${Date.now()}`),
     sku: String(sku || AUDIT_ITEM.sku),
     tradeRoute: String(tradeRoute || "/"),
     shopName: String(shopName || "").trim(),

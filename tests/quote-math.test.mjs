@@ -170,8 +170,8 @@ test("TC-07: ROUND_HALF_UP tax ties and Founder 2-tool example match exact integ
 
   const founderExample = computeBuildBundleSummary(
     [
-      { id: "flagship", sku: "YR-TOOL-01", quantity: 1, amountCents: 19900 },
-      { id: "trade", sku: "YR-TOOL-02", quantity: 1, amountCents: 14900 }
+      { id: "flagship", sku: "TSC-TOOL-01", quantity: 1, amountCents: 19900 },
+      { id: "trade", sku: "TSC-TOOL-02", quantity: 1, amountCents: 14900 }
     ],
     { applyFounderCredit: true }
   );

@@ -29,9 +29,18 @@
   --lcd-amber: #FFD29D;
   --lcd-ink: #E6F2EF;
 
-  /* Deep Navy & Muted Teal Structural Ink */
+  /* Primary Conversion Accent & TrueShopCalc Brand Tokens (SSOT) */
+  --accent-primary: #C2410C;
+  --accent-primary-hover: #9A3412;
+  --accent-primary-deep: #7C2D12;
+  --accent-soft: #FFEDD5;
+
+  /* Deep Blueprint Navy, Brand Sky/Cyan & Muted Teal Structural Ink */
   --navy-hero: #1B365D;
   --navy-deep: #10243E;
+  --brand-navy-highlight: #21456F;
+  --brand-sky: #B7D5FB;
+  --brand-cyan: #33B7F2;
   --teal-muted: #2C6E73;
   --teal-soft: #DCEFEB;
   --ink-primary: #10243E;
@@ -61,7 +70,6 @@
   --green-forest: #4A7C59;
   --green-forest-dark: #355C41;
   --green-soft: #E3F0E7;
-  --accent-soft: #FFEDD5;
 
   /* Grounded Hardware Counter Elevation, Sharp Geometry & Touch */
   --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 0 rgba(16, 36, 62, 0.08);
@@ -75,15 +83,33 @@
   --radius-md: 5px;
   --radius-device: 8px;
   --touch-min: 48px;
-  --header-height: 64px;
+  --header-height: 56px;
 }
 
-.yr-tabular-nums {
+@media (min-width: 480px) {
+  :root {
+    --header-height: 64px;
+  }
+}
+
+@media (min-width: 600px) {
+  :root {
+    --header-height: 76px;
+  }
+}
+
+@media (min-width: 920px) {
+  :root {
+    --header-height: 82px;
+  }
+}
+
+.tsc-tabular-nums {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "zero" 1;
 }
 
-.yr-sku-mono {
+.tsc-sku-mono {
   font-family: var(--font-digital);
   font-size: 12px;
   font-weight: 600;

@@ -40,7 +40,7 @@ export default async function handler(req, res) {
   if (!order) {
     return sendError(res, 404, 'ORDER_NOT_FOUND', 'Order not found');
   }
-  if (!String(order.sku || '').startsWith('YR-BLD-')) {
+  if (!String(order.sku || '').startsWith('TSC-BLD-')) {
     return sendError(res, 400, 'NOT_A_BUILD_ORDER', 'Milestone 2 capture applies only to build SKUs');
   }
   if (order.milestone_1_status !== 'PAID') {

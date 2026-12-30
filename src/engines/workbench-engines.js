@@ -1,4 +1,4 @@
-// YouRadius.com — Unified Shop Workbench Engines (Quote Calculator, Dispatch Board, Job Costing)
+// TrueShopCalc — Unified Shop Workbench Engines (Quote Calculator, Dispatch Board, Job Costing)
 // AI_ENABLED = false | Integer-cent ROUND_HALF_UP | Number.isSafeInteger guards
 
 import {
@@ -161,7 +161,7 @@ const URGENCY_MULTIPLIER_BPS = Object.freeze({
   Emergency: 16500
 });
 
-const SNAPSHOT_STORAGE_KEY = 'yr_workbench_snapshots_v1';
+const SNAPSHOT_STORAGE_KEY = 'tsc_workbench_snapshots_v1';
 
 function parseCleanNumber(val) {
   if (val === null || val === undefined || typeof val === 'boolean') return NaN;

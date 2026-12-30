@@ -56,7 +56,7 @@ function handleCheckoutSessionCompleted(session) {
     && Number.isSafeInteger(expectedM1)
     && session.amount_total === expectedM1;
   const hasUpload = meta.has_optional_upload === 'true' || Boolean(existing && existing.has_optional_upload);
-  const isBuildSku = sku.startsWith('YR-BLD-');
+  const isBuildSku = sku.startsWith('TSC-BLD-');
 
   let nextStatus = 'RECONCILIATION_REVIEW';
   let slaDueAt = null;

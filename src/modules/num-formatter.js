@@ -1,4 +1,4 @@
-// YouRadius.com — Global Event-Delegated Numeric Input Formatter
+// TrueShopCalc — Global Event-Delegated Numeric Input Formatter
 // AI_ENABLED = false | Preserves exact string/cent parsing for all dynamic calculators
 
 export function parseRawNumber(value) {
@@ -28,11 +28,11 @@ function toCentsExact(num) {
 
 function initGlobalNumFormatter() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
-  if (window.__yrNumFormatterMounted) return;
-  window.__yrNumFormatterMounted = true;
+  if (window.__tscNumFormatterMounted) return;
+  window.__tscNumFormatterMounted = true;
 
   document.addEventListener('focusin', (e) => {
-    const el = e.target && e.target.closest ? e.target.closest('.yr-num-input') : null;
+    const el = e.target && e.target.closest ? e.target.closest('.tsc-num-input') : null;
     if (!el) return;
     const raw = parseRawNumber(el.value);
     el.value = raw === 0 ? '' : String(raw);
@@ -40,7 +40,7 @@ function initGlobalNumFormatter() {
   });
 
   document.addEventListener('focusout', (e) => {
-    const el = e.target && e.target.closest ? e.target.closest('.yr-num-input') : null;
+    const el = e.target && e.target.closest ? e.target.closest('.tsc-num-input') : null;
     if (!el) return;
     const dec = Number(el.dataset.decimals ?? 2);
     let raw = parseRawNumber(el.value);

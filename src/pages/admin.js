@@ -87,7 +87,7 @@ function resetAdminWorkspaceDom() {
     adminWorkbenchHandle.destroy();
     adminWorkbenchHandle = null;
   }
-  const workbenchHost = document.getElementById('yrWorkbenchHost');
+  const workbenchHost = document.getElementById('tscWorkbenchHost');
   if (workbenchHost) workbenchHost.replaceChildren();
 }
 
@@ -293,7 +293,7 @@ async function handlePreviewHandoffZip(order, triggerBtn) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `youradius-${order.orderId.toLowerCase()}-handoff.zip`;
+    a.download = `trueshopcalc-${order.orderId.toLowerCase()}-handoff.zip`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -337,7 +337,7 @@ function renderAdminQueue() {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 9;
-    td.className = 'yr-col-label';
+    td.className = 'tsc-col-label';
     td.textContent = 'No server orders recorded yet. Complete a Stripe checkout or click Load Sample Orders below.';
     tr.appendChild(td);
     body.replaceChildren(tr);
@@ -347,21 +347,21 @@ function renderAdminQueue() {
   const rows = serverQueueOrders.map((order) => {
     const tr = document.createElement('tr');
     const orderStatus = order.status || order.state || 'pending_payment';
-    const isBuild = typeof order.sku === 'string' && order.sku.startsWith('YR-BLD-');
+    const isBuild = typeof order.sku === 'string' && order.sku.startsWith('TSC-BLD-');
     const isAudit = order.sku === AUDIT_ITEM.sku;
 
     const idTd = document.createElement('td');
-    idTd.className = 'yr-sku-mono';
+    idTd.className = 'tsc-sku-mono';
     idTd.textContent = order.orderId;
 
     const skuTd = document.createElement('td');
     const skuSpan = document.createElement('span');
-    skuSpan.className = 'yr-sku-mono';
+    skuSpan.className = 'tsc-sku-mono';
     skuSpan.textContent = order.sku;
     skuTd.appendChild(skuSpan);
 
     const piTd = document.createElement('td');
-    piTd.className = 'yr-sku-mono';
+    piTd.className = 'tsc-sku-mono';
     piTd.textContent = order.stripePaymentIntentId || order.stripeSessionId || '—';
 
     const shopTd = document.createElement('td');
@@ -384,11 +384,11 @@ function renderAdminQueue() {
     }
 
     const paidTd = document.createElement('td');
-    paidTd.className = 'yr-col-num yr-tabular-nums';
+    paidTd.className = 'tsc-col-num tsc-tabular-nums';
     paidTd.textContent = fmtUSDCents(order.milestone1Cents || order.dueTodayCents || 0);
 
     const balTd = document.createElement('td');
-    balTd.className = 'yr-col-num yr-tabular-nums';
+    balTd.className = 'tsc-col-num tsc-tabular-nums';
     balTd.textContent = fmtUSDCents(order.balanceDueCents || 0);
 
     const actTd = document.createElement('td');
@@ -491,13 +491,13 @@ async function showAdminContent() {
     gateHost.hidden = true;
     gateHost.replaceChildren();
   }
-  const canvas = document.getElementById('yrAdminCanvas');
+  const canvas = document.getElementById('tscAdminCanvas');
   if (canvas) {
     canvas.hidden = false;
     canvas.classList.remove('is-locked');
     canvas.removeAttribute('aria-hidden');
   }
-  const workbenchHost = document.getElementById('yrWorkbenchHost');
+  const workbenchHost = document.getElementById('tscWorkbenchHost');
   if (workbenchHost) {
     const params = new URLSearchParams(window.location.search);
     const isPm = params.get('view') === 'pm';
@@ -522,7 +522,7 @@ function showAdminGate(sessionInfo, noticeMessage = '') {
     currentSessionInfo = { ...currentSessionInfo, ...sessionInfo };
   }
   const gateHost = document.getElementById('adminGateScreen');
-  const canvas = document.getElementById('yrAdminCanvas');
+  const canvas = document.getElementById('tscAdminCanvas');
   if (canvas) {
     canvas.hidden = true;
     canvas.classList.add('is-locked');
@@ -765,7 +765,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const titleEl = document.createElement('strong');
             titleEl.textContent = `${s.step}. ${s.label}`;
             const metaEl = document.createElement('span');
-            metaEl.className = 'yr-sku-mono';
+            metaEl.className = 'tsc-sku-mono';
             const amt = typeof s.amountCents === 'number' ? ` · ${fmtUSDCents(s.amountCents)}` : '';
             metaEl.textContent = [s.stripeId || '', amt ? amt.slice(3) : '', s.detail || ''].filter(Boolean).join(' · ');
             li.append(titleEl, metaEl);

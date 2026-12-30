@@ -1,7 +1,7 @@
 import { createSegmentedRadioGroup, createToggleSwitchCard } from './ergonomic-controls.js';
 
-const AUTH_STORAGE_KEY = 'yr_portal_auth_v1';
-const CTX_STORAGE_KEY = 'yr_portal_ctx_v1';
+const AUTH_STORAGE_KEY = 'tsc_portal_auth_v1';
+const CTX_STORAGE_KEY = 'tsc_portal_ctx_v1';
 const SESSION_TTL_MS = 30 * 60 * 1000;
 const TOTP_WINDOW_SECONDS = 30;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -343,7 +343,7 @@ export function buildAuthGateCard({
 
   // Hydrate preview context: Trade, Quote Scope, Audit Credit
   const ctxRow = document.createElement('div');
-  ctxRow.className = 'yr-auth-ctx-stack';
+  ctxRow.className = 'tsc-auth-ctx-stack';
 
   const tradeControl = createSegmentedRadioGroup({
     id: 'authTradeSelect',

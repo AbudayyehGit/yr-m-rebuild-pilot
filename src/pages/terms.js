@@ -1,4 +1,4 @@
-// YouRadius.com — Terms & Pricing Route Controller
+// TrueShopCalc — Terms & Pricing Route Controller
 import { createEmptyCart, removeItemFromCart } from '../core/core-engine.js';
 import { readPortalContext } from '../modules/auth-gate.js';
 import {

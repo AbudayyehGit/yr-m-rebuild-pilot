@@ -13,15 +13,18 @@ import { readPortalContext, savePortalContext } from './auth-gate.js';
 import { fmtUSDCents } from './dom-helpers.js';
 import { readSwitchState, writeSwitchState } from './ergonomic-controls.js';
 
-const CART_STORAGE_KEY = 'yr_cart_v1';
-const ORDERS_STORAGE_KEY = 'yr_orders_v1';
-const CART_UPDATED_EVENT = 'yr:cart:updated';
+const CART_STORAGE_KEY = 'tsc_cart_v1';
+const ORDERS_STORAGE_KEY = 'tsc_orders_v1';
+const CART_UPDATED_EVENT = 'tsc:cart:updated';
 
 const LEGACY_PREFIX = ['yr', `b${'ag'}`].join('_') + '_';
 
 function normalizeStoredEntry(entry) {
   if (!entry || typeof entry !== 'object') return null;
-  const ssot = getCatalogItemBySku(entry.sku || entry.id);
+  const rawSku = typeof entry.sku === 'string' && entry.sku.startsWith('YR-')
+    ? `TSC-${entry.sku.slice(3)}`
+    : entry.sku;
+  const ssot = getCatalogItemBySku(rawSku || entry.id);
   if (ssot) {
     return {
       ...ssot,
@@ -33,7 +36,7 @@ function normalizeStoredEntry(entry) {
   if (!Number.isSafeInteger(unitCents) || unitCents < 0) return null;
   return {
     id: entry.id,
-    sku: typeof entry.sku === 'string' && entry.sku ? entry.sku : entry.id,
+    sku: typeof rawSku === 'string' && rawSku ? rawSku : entry.id,
     name: entry.name,
     priceCents: unitCents,
     amountCents: unitCents,
@@ -64,7 +67,7 @@ function migrateLegacyStorageKeys() {
     const legacyKeys = [];
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const key = window.localStorage.key(i);
-      if (key && key.startsWith(LEGACY_PREFIX)) {
+      if (key && (key.startsWith(LEGACY_PREFIX) || key === 'yr_cart_v1')) {
         legacyKeys.push(key);
       }
     }
@@ -196,8 +199,8 @@ export function hasActiveBuildSlot(orders = loadOrders()) {
 }
 
 export function openCartDrawer() {
-  const drawer = document.getElementById('yrCartDrawer');
-  const backdrop = document.getElementById('yrCartBackdrop');
+  const drawer = document.getElementById('tscCartDrawer');
+  const backdrop = document.getElementById('tscCartBackdrop');
   const trigger = document.getElementById('cartTriggerBtn');
   if (drawer) drawer.hidden = false;
   if (backdrop) backdrop.hidden = false;
@@ -205,8 +208,8 @@ export function openCartDrawer() {
 }
 
 export function closeCartDrawer() {
-  const drawer = document.getElementById('yrCartDrawer');
-  const backdrop = document.getElementById('yrCartBackdrop');
+  const drawer = document.getElementById('tscCartDrawer');
+  const backdrop = document.getElementById('tscCartBackdrop');
   const trigger = document.getElementById('cartTriggerBtn');
   if (drawer) drawer.hidden = true;
   if (backdrop) backdrop.hidden = true;
@@ -237,7 +240,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
       creditToggle.removeAttribute('aria-disabled');
       writeSwitchState(creditToggle, effectiveCreditChecked);
     }
-    const badgeEl = creditToggle.querySelector('.yr-toggle-card__badge');
+    const badgeEl = creditToggle.querySelector('.tsc-toggle-card__badge');
     if (badgeEl) {
       badgeEl.textContent = effectiveCreditChecked ? '-$49.00 tools' : '$0.00';
       badgeEl.classList.toggle('is-positive', effectiveCreditChecked);
@@ -247,7 +250,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
       if (!helperEl && creditToggle.parentElement) {
         helperEl = document.createElement('p');
         helperEl.id = 'cartCreditHelper';
-        helperEl.className = 'yr-cart-credit-helper';
+        helperEl.className = 'tsc-cart-credit-helper';
         creditToggle.insertAdjacentElement('afterend', helperEl);
       }
       if (helperEl) {
@@ -293,13 +296,13 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
     trigger.setAttribute('aria-label', `${CART_UI_STRINGS.cartLabel} (${cartState.itemCount})`);
   }
 
-  const subtotalEl = document.getElementById('yrCartDrawerSubtotal');
+  const subtotalEl = document.getElementById('tscCartDrawerSubtotal');
   if (subtotalEl) {
-    subtotalEl.classList.add('yr-tabular-nums');
+    subtotalEl.classList.add('tsc-tabular-nums');
     subtotalEl.textContent = fmtUSDCents(bundle.dueTodayCents);
   }
 
-  const bundleHost = document.getElementById('yrCartBundleMeta');
+  const bundleHost = document.getElementById('tscCartBundleMeta');
   if (bundleHost) {
     if (bundle.rawGrandTotalCents === 0) {
       bundleHost.hidden = true;
@@ -318,7 +321,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         if (bundle.auditCount > 0) labelParts.push(`${bundle.auditCount} audit`);
         kSub.textContent = `Subtotal (${labelParts.join(' + ')})`;
         const vSub = document.createElement('span');
-        vSub.className = 'yr-tabular-nums';
+        vSub.className = 'tsc-tabular-nums';
         vSub.textContent = fmtUSDCents(bundle.rawGrandTotalCents);
         rowSub.append(kSub, vSub);
         lines.push(rowSub);
@@ -330,7 +333,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         const kDisc = document.createElement('span');
         kDisc.textContent = `+${bundle.discountBps / 100}%${bundle.discountBps >= MAX_MULTI_TOOL_DISCOUNT_BPS ? ' max' : ''} Multi-Tool Bundle Discount`;
         const vDisc = document.createElement('span');
-        vDisc.className = 'yr-tabular-nums';
+        vDisc.className = 'tsc-tabular-nums';
         vDisc.textContent = `-${fmtUSDCents(bundle.multiToolDiscountCents)}`;
         rowDisc.append(kDisc, vDisc);
         lines.push(rowDisc);
@@ -342,7 +345,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         const kFounder = document.createElement('span');
         kFounder.textContent = '$49.00 Founder Credit (tools only)';
         const vFounder = document.createElement('span');
-        vFounder.className = 'yr-tabular-nums';
+        vFounder.className = 'tsc-tabular-nums';
         vFounder.textContent = `-${fmtUSDCents(bundle.auditCreditCents)}`;
         rowFounder.append(kFounder, vFounder);
         lines.push(rowFounder);
@@ -354,7 +357,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         const kBal = document.createElement('span');
         kBal.textContent = 'Balance Due on Delivery';
         const vBal = document.createElement('span');
-        vBal.className = 'yr-tabular-nums';
+        vBal.className = 'tsc-tabular-nums';
         vBal.textContent = fmtUSDCents(bundle.balanceDueCents);
         rowBal.append(kBal, vBal);
         lines.push(rowBal);
@@ -364,37 +367,37 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
     }
   }
 
-  const host = document.getElementById('yrCartItems');
+  const host = document.getElementById('tscCartItems');
   if (host) {
     if (cartState.items.length === 0) {
       const empty = document.createElement('p');
-      empty.className = 'yr-cart-empty';
+      empty.className = 'tsc-cart-empty';
       empty.textContent = emptyMessage || `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool in the Catalog ($129.00–$199.00) or add the standalone $99.00 Sheet & Quote Audit (limit 1).`;
       host.replaceChildren(empty);
     } else {
       const rows = cartState.items.map((item) => {
         const row = document.createElement('div');
-        row.className = 'yr-cart-item';
+        row.className = 'tsc-cart-item';
 
         const info = document.createElement('div');
-        info.className = 'yr-cart-item-info';
+        info.className = 'tsc-cart-item-info';
 
         const name = document.createElement('div');
-        name.className = 'yr-cart-item-name';
+        name.className = 'tsc-cart-item-name';
         name.textContent = item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name;
 
         const metaRow = document.createElement('div');
-        metaRow.className = 'yr-cart-item-meta';
+        metaRow.className = 'tsc-cart-item-meta';
 
         if (item.sku) {
           const skuEl = document.createElement('span');
-          skuEl.className = 'yr-sku-mono';
+          skuEl.className = 'tsc-sku-mono';
           skuEl.textContent = item.sku;
           metaRow.appendChild(skuEl);
         }
 
         const price = document.createElement('span');
-        price.className = 'yr-cart-item-price yr-tabular-nums';
+        price.className = 'tsc-cart-item-price tsc-tabular-nums';
         price.textContent = fmtUSDCents(item.priceCents * item.quantity);
         metaRow.appendChild(price);
 
@@ -403,7 +406,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.setAttribute('data-btn', 'nav');
-        removeBtn.className = 'yr-cart-remove';
+        removeBtn.className = 'tsc-cart-remove';
         removeBtn.textContent = 'Remove';
         removeBtn.addEventListener('click', () => {
           if (typeof onRemove === 'function') onRemove(item.id);

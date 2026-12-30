@@ -41,7 +41,7 @@ export function getSafeCheckoutUrl(rawUrl) {
 }
 
 export function closeMobileMenu() {
-  const menu = document.getElementById('yrMobileMenu');
+  const menu = document.getElementById('tscMobileMenu');
   const toggle = document.getElementById('navMenuToggle');
   if (menu) menu.hidden = true;
   if (toggle) {
@@ -52,7 +52,7 @@ export function closeMobileMenu() {
 
 export function bindMobileMenuToggle() {
   const navMenuToggle = document.getElementById('navMenuToggle');
-  const menu = document.getElementById('yrMobileMenu');
+  const menu = document.getElementById('tscMobileMenu');
   if (!navMenuToggle || !menu) return;
 
   navMenuToggle.addEventListener('click', (event) => {
@@ -83,7 +83,7 @@ export function bindCartDrawerShell({ onOpen, onClose, onReset, onCheckout, onCo
   const cartTriggerBtn = document.getElementById('cartTriggerBtn');
   if (cartTriggerBtn) {
     cartTriggerBtn.addEventListener('click', () => {
-      const drawer = document.getElementById('yrCartDrawer');
+      const drawer = document.getElementById('tscCartDrawer');
       if (drawer && !drawer.hidden) {
         onClose();
       } else {
@@ -97,7 +97,7 @@ export function bindCartDrawerShell({ onOpen, onClose, onReset, onCheckout, onCo
   if (cartContinueBtn) {
     cartContinueBtn.addEventListener('click', typeof onContinue === 'function' ? onContinue : onClose);
   }
-  const cartBackdrop = document.getElementById('yrCartBackdrop');
+  const cartBackdrop = document.getElementById('tscCartBackdrop');
   if (cartBackdrop) cartBackdrop.addEventListener('click', onClose);
   const cartResetBtn = document.getElementById('cartResetBtn');
   if (cartResetBtn && typeof onReset === 'function') {

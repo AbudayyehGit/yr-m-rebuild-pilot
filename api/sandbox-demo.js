@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { AUDIT_ITEM, BUILD_OFFERS } from '../src/core/core-engine.js';
+import { AUDIT_ITEM, BUILD_OFFERS, FOUNDER_CREDIT_CENTS } from '../src/core/core-engine.js';
 import { getCatalogItemBySku } from '../src/data/catalog-data.js';
 import { resolveActor, verifySameOriginMutation } from './_lib/auth.js';
 import {
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
   const body = (await parseJsonBody(req)) || {};
   const skuInput = String(body.sku || BUILD_OFFERS[0].sku).trim();
   const buildItem = getCatalogItemBySku(skuInput);
-  if (!buildItem || !buildItem.sku.startsWith('YR-BLD-')) {
+  if (!buildItem || !buildItem.sku.startsWith('TSC-BLD-')) {
     return sendError(res, 400, 'INVALID_BUILD_SKU', 'Select a valid build tier SKU for the full-cycle demo');
   }
 
@@ -63,8 +63,8 @@ export default async function handler(req, res) {
   const origin = resolveOrigin(req);
 
   const steps = [];
-  const auditOrderId = `YR-AUD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-  const buildOrderId = `YR-BLD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const auditOrderId = `TSC-AUD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const buildOrderId = `TSC-BLD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
   try {
     // Step 1: Create real Stripe Sandbox Customer
@@ -159,8 +159,9 @@ export default async function handler(req, res) {
       detail: 'Confirmed via pm_card_visa · 30-day credit active'
     });
 
-    // Step 3: Create real Stripe Checkout Session for Build Milestone 1 with Audit credit deducted
-    const creditAppliedCents = AUDIT_ITEM.amountCents;
+    // Step 3: Create real Stripe Checkout Session for Build Milestone 1 with Founder Credit deducted
+    const creditAppliedCents = FOUNDER_CREDIT_CENTS;
+    const creditUsdLabel = (FOUNDER_CREDIT_CENTS / 100).toFixed(2);
     const milestone1Cents = Math.max(0, buildItem.depositCents - creditAppliedCents);
     const milestone2Cents = buildItem.balanceCents;
 
@@ -175,7 +176,7 @@ export default async function handler(req, res) {
             product_data: {
               name: `${buildItem.name} (${buildItem.sku})`,
               tax_code: 'txcd_10103001',
-              description: '50% Milestone 1 Deposit (Audit credit applied; remaining 50% due at handoff)'
+              description: `50% Milestone 1 Deposit (${creditUsdLabel} USD Founder Credit applied; remaining 50% due at handoff)`
             }
           },
           quantity: 1
@@ -213,7 +214,7 @@ export default async function handler(req, res) {
       stripeId: checkoutSession.id,
       amountCents: milestone1Cents,
       checkoutUrl: checkoutSession.url || '',
-      detail: `Deposit after audit credit (${(creditAppliedCents / 100).toFixed(2)} USD) · ${checkoutSession.id}`
+      detail: `Deposit after Founder Credit (${creditUsdLabel} USD) · ${checkoutSession.id}`
     });
 
     // Step 4: Confirm Milestone 1 PaymentIntent (setup_future_usage: off_session) & redeem Audit credit
@@ -285,7 +286,7 @@ export default async function handler(req, res) {
       status: 'passed',
       stripeId: m1Intent.id,
       amountCents: milestone1Cents,
-      detail: `Saved reusable payment method (${reusablePmId}) · Audit ${auditOrderId} redeemed`
+      detail: `Saved reusable payment method (${reusablePmId}) · Audit ${auditOrderId} redeemed (${creditUsdLabel} USD Founder Credit)`
     });
 
     // Step 5: Off-session Milestone 2 capture against saved payment method

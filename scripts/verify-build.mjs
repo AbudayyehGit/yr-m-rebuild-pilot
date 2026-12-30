@@ -8,7 +8,7 @@ const IGNORE_DIRS = new Set(['node_modules', 'dist', '.git', 'scripts']);
 const BANNED_HEX_RE = /#(?:EA580C|F97316)/i;
 const LEGACY_TERM_RE = new RegExp(['b', 'a', 'g'].join(''), 'i');
 const SSOT_FILES = new Set(['src/core/core-engine.js', 'src/data/catalog-data.js']);
-const SKU_LITERAL_RE = /YR-(?:AUD|BLD|TOOL)-[A-Z0-9-]+/;
+const SKU_LITERAL_RE = /TSC-(?:AUD|BLD|TOOL)-[A-Z0-9-]+/;
 const SERVER_SECRET_RE = /\b(?:STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|ADMIN_SECRET)\b/;
 const HARDCODED_PRICE_RE = /\b(?:9900|4900|29750|59750|89750|59500|119500|179500)\b|\$(?:99|49|595|1195|1795)\b/;
 const failures = [];
@@ -174,7 +174,7 @@ for (const srcFile of srcFiles) {
     if (/createElement\(\s*['"]kbd['"]\s*\)|<kbd\b/i.test(content)) {
       hasKbdUsageInSrc = true;
     }
-    if (content.includes('yr-tabular-nums') || content.includes('tabular-nums')) {
+    if (content.includes('tsc-tabular-nums') || content.includes('tabular-nums')) {
       hasTabularNumsMarkup = true;
     }
     if (content.includes('altKey')) {
@@ -203,7 +203,7 @@ if (!hasPointerCoarseKbdHide) {
   failures.push('src/ CSS missing @media (max-width: 767px), (pointer: coarse) { kbd { display: none !important; } } rule');
 }
 if (!hasTabularNumsCss || !hasTabularNumsMarkup) {
-  failures.push('src/ missing tabular-nums CSS or yr-tabular-nums numeric readout bindings');
+  failures.push('src/ missing tabular-nums CSS or tsc-tabular-nums numeric readout bindings');
 }
 
 if (failures.length > 0) {

@@ -78,7 +78,7 @@ export async function syncOrderFromStripeSession(sessionOrId, existingOrder) {
   const expectedM1 = Number(meta.milestone_1_cents ?? item.depositCents);
   const creditAppliedCents = Number(meta.credit_applied_cents || 0);
   const milestone2Cents = Number(meta.milestone_2_cents ?? item.balanceCents);
-  const isBuildSku = sku.startsWith('YR-BLD-');
+  const isBuildSku = sku.startsWith('TSC-BLD-');
   const amountMatches = Number.isSafeInteger(expectedM1) && session.amount_total === expectedM1;
   const hasUpload = meta.has_optional_upload === 'true' || Boolean(target && target.has_optional_upload);
 

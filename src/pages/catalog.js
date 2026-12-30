@@ -1,4 +1,4 @@
-// YouRadius.com — Unified 16-Tool Interactive Catalog (/catalog)
+// TrueShopCalc — Unified 16-Tool Interactive Catalog (/catalog)
 // AI_ENABLED = false | Uniform CatalogToolCard + Cart Bundle Sync
 
 import {
@@ -402,7 +402,7 @@ function bindListeners() {
       const target = document.querySelector('#tradeShelvesHost .pkg-card') || document.getElementById('tradeShelvesHost');
       if (!target) return;
       event.preventDefault();
-      const headerBar = document.querySelector('.yr-site-header');
+      const headerBar = document.querySelector('.tsc-site-header');
       const headerHeight = headerBar ? headerBar.getBoundingClientRect().height : 0;
       const stickyBar = document.getElementById('buildSummaryBar');
       const stickyHeight = stickyBar ? stickyBar.getBoundingClientRect().height : 0;

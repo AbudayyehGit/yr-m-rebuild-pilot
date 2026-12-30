@@ -1,4 +1,4 @@
-// YouRadius.com — 16 Deterministic Shop-Office Tool Engines
+// TrueShopCalc — 16 Deterministic Shop-Office Tool Engines
 // AI_ENABLED = false | Integer-cent ROUND_HALF_UP | Strict Same-Origin CSP
 
 import {

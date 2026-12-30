@@ -1,4 +1,4 @@
-// YouRadius.com — Landing & Trade Hub Route Controller
+// TrueShopCalc — Landing & Trade Hub Route Controller
 // AI_ENABLED = false | Unified 3-Tool Shop Workbench & Catalog Directory Links
 
 import {
@@ -163,7 +163,7 @@ function renderFeaturedDirectoryLinks() {
     body.className = 'hub-tool-link-body';
 
     const meta = document.createElement('span');
-    meta.className = 'pkg-rank-badge yr-tabular-nums';
+    meta.className = 'pkg-rank-badge tsc-tabular-nums';
     meta.textContent = `Rank #${tool.rank} · ${tool.tier} · ${fmtUSDCents(tool.priceCents)}`;
 
     const title = document.createElement('h3');
@@ -216,8 +216,8 @@ function downloadSampleSummary() {
   const totals = computeSampleTotals(cfg);
   const taxPct = (DEFAULT_TAX_BPS / 100).toFixed(2);
   const lines = [
-    'YouRadius.com — Sample Estimate & Tax Worksheet',
-    `FORM: YR-INV-1521 | RATE: ${taxPct}% LA PARTS | LABOR TAX: $0.00`,
+    'TrueShopCalc — Sample Estimate & Tax Worksheet',
+    `FORM: TSC-INV-1521 | RATE: ${taxPct}% LA PARTS | LABOR TAX: $0.00`,
     '------------------------------------------------------------',
     `Proposal: ${cfg.sampleTitle}`,
     `Parts & Equipment (Taxable): ${fmtUSDCents(totals.partsCents)}`,
@@ -228,13 +228,13 @@ function downloadSampleSummary() {
     '------------------------------------------------------------',
     'Static sample worksheet — open /catalog to run all 16 live tools.',
     'Confirm CDTFA Reg 1521 fixture vs. materials treatment with your CPA.',
-    'Built by YouRadius.com · Joe, Solutions & QA Developer'
+    'Built by TrueShopCalc · Joe, Solutions & QA Developer'
   ];
   const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `YouRadius-sample-${cfg.defaultTrade.toLowerCase()}-quote.txt`;
+  a.download = `trueshopcalc-sample-${cfg.defaultTrade.toLowerCase()}-quote.txt`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -244,7 +244,7 @@ function downloadSampleSummary() {
 function syncApplyCreditBadge(el, active) {
   if (!el) return;
   writeSwitchState(el, active);
-  const badgeEl = el.querySelector('.yr-toggle-card__badge');
+  const badgeEl = el.querySelector('.tsc-toggle-card__badge');
   if (badgeEl) {
     badgeEl.textContent = active ? '-$49.00 tools' : '$0.00';
     badgeEl.classList.toggle('is-positive', active);
@@ -325,11 +325,11 @@ function updateCheckoutSummary(showErrors = false) {
       discRow.hidden = false;
       if (discLabel) discLabel.textContent = `Multi-Tool Discount (${bundle.discountBps / 100}%${bundle.discountBps >= 2500 ? ' max' : ''})`;
       discVal.textContent = `(${fmtAccountingCents(totals.multiToolDiscountCents)})`;
-      discVal.className = 'yr-num-neg';
+      discVal.className = 'tsc-num-neg';
     } else {
       discRow.hidden = true;
       discVal.textContent = '0.00';
-      discVal.className = 'yr-num-pos';
+      discVal.className = 'tsc-num-pos';
     }
   }
 
@@ -337,10 +337,10 @@ function updateCheckoutSummary(showErrors = false) {
   if (cartCreditEl) {
     if (totals.creditAppliedCents > 0) {
       cartCreditEl.textContent = `(${fmtAccountingCents(totals.creditAppliedCents)})`;
-      cartCreditEl.className = 'yr-num-neg';
+      cartCreditEl.className = 'tsc-num-neg';
     } else {
       cartCreditEl.textContent = '0.00';
-      cartCreditEl.className = 'yr-num-pos';
+      cartCreditEl.className = 'tsc-num-pos';
     }
   }
   setNodeText('cartTotal', fmtAccountingCents(totals.dueTodayCents));
@@ -514,7 +514,7 @@ function bindListeners() {
             attachmentName: scrubFormulaCell(attachmentName, 120),
             hasOptionalUpload: Boolean(attachmentName),
             hasUploadedFile: Boolean(attachmentName),
-            cartId: `yr_${Date.now().toString(36)}`
+            cartId: `tsc_${Date.now().toString(36)}`
           })
         });
         apiData = await res.json().catch(() => null);
@@ -535,7 +535,7 @@ function bindListeners() {
       }
 
       const payload = (apiData && apiData.data && typeof apiData.data === 'object') ? apiData.data : (apiData || {});
-      const orderId = (apiData && apiData.orderId) || payload.orderId || `YR-${Date.now().toString(36).toUpperCase()}`;
+      const orderId = (apiData && apiData.orderId) || payload.orderId || `TSC-${Date.now().toString(36).toUpperCase()}`;
       const sessionId = (apiData && apiData.sessionId) || payload.sessionId || '';
       if (payload.portalToken) {
         setPortalSessionToken(payload.portalToken, email);
@@ -616,7 +616,7 @@ function bindListeners() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   syncRobotsAndCanonicalMeta();
-  const canvas = document.getElementById('yrCanvas');
+  const canvas = document.getElementById('tscCanvas');
   const attrRoute = canvas ? canvas.getAttribute('data-initial-route') : '/';
   const normalizedPath = normalizeRoutePath(window.location.pathname);
   activeRouteKey = routeConfigs[normalizedPath]
@@ -624,7 +624,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     : (routeConfigs[normalizeRoutePath(attrRoute)] ? normalizeRoutePath(attrRoute) : '/');
 
   const params = new URLSearchParams(window.location.search);
-  const workbenchHost = document.getElementById('yrWorkbenchHost');
+  const workbenchHost = document.getElementById('tscWorkbenchHost');
   if (workbenchHost) {
     const cfg = getActiveConfig();
     mountShopWorkbench({
