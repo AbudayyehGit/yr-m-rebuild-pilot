@@ -156,7 +156,7 @@ function renderBuildSummaryBar() {
 
   if (bundle.toolCount === 0 && bundle.auditCount === 0 && bundle.buildCount === 0) {
     setNodeText('buildCountLabel', '0 tools selected');
-    setNodeText('buildTierLabel', 'Founder Special: $49.00 credit (tools only) · +5% off per extra tool (max 25% at 6+ tools)');
+    setNodeText('buildTierLabel', '$49.00 Audit credited once per order containing tools (30-day window); +5% off per additional tool (tools only; confirm stacking rules on /terms).');
     setNodeText('buildFoundingSum', '');
   } else if (bundle.toolCount === 0 && bundle.buildCount === 0 && bundle.auditCount > 0) {
     setNodeText('buildCountLabel', '1 × Sheet & Quote Audit');

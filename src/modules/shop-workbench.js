@@ -485,7 +485,9 @@ export function mountShopWorkbench({
     railLoopText.textContent = activeTabMeta.loopCta;
     mobileBarLabel.textContent = privacyMaskActive
       ? res.headlineLabel
-      : (res.marginBadgeText ? `${res.headlineLabel} · Est. Pre-Tax GM ${res.marginBadgeText.split(' · ')[0]}` : res.headlineLabel);
+      : (res.marginBadgeText
+        ? `${res.headlineLabel} · Est. Pre-Tax GM ${res.grossMarginPctLabel || res.marginBadgeText.split(' · ')[0]}`
+        : res.headlineLabel);
     mobileBarValue.textContent = res.headlineValue;
     mobileCommitBtn.textContent = activeTabMeta.cta;
     mobileLoopBtn.textContent = activeTabMeta.loopCta;
@@ -505,7 +507,12 @@ export function mountShopWorkbench({
     const saved = saveWorkbenchSnapshot({
       tool: activeTool,
       summary: label,
-      value: res.headlineValue
+      value: res.headlineValue,
+      ...(activeTool === 'quote' ? {
+        grossProfitCents: res.grossProfitCents,
+        grossMarginBps: res.grossMarginBps,
+        grossMarginPctLabel: res.grossMarginPctLabel
+      } : {})
     });
     snapshots = saved.list;
     const actionVerb = activeTool === 'quote'

@@ -266,6 +266,25 @@ export function createInitialCostingState() {
   };
 }
 
+export function computePreTaxGrossMargin(preTaxRevCents, totalDirectCostCents) {
+  const grossProfitCents = preTaxRevCents - totalDirectCostCents;
+  const grossMarginBps = preTaxRevCents > 0
+    ? divRoundHalfUp(grossProfitCents * 10000, preTaxRevCents)
+    : 0;
+  const grossMarginPct = grossMarginBps / 100;
+  const pctLabel = `${grossMarginPct.toFixed(1)}%`;
+  const dollarsLabel = fmtUSDCents(grossProfitCents);
+  return {
+    grossProfitCents,
+    grossMarginBps,
+    grossMarginPct,
+    pctLabel,
+    dollarsLabel,
+    rowValue: `${dollarsLabel} (${pctLabel})`,
+    badgeText: `${pctLabel} · ${dollarsLabel}`
+  };
+}
+
 export function computeQuoteWorkbench(state = {}) {
   const trade = QUOTE_TRADES.some((t) => t.value === state.trade) ? state.trade : 'HVAC';
   const scope = QUOTE_SCOPES.some((s) => s.value === state.scope) ? state.scope : 'Repair';
@@ -279,22 +298,26 @@ export function computeQuoteWorkbench(state = {}) {
 
   let specCostCents = 0;
   let specSummary = '';
+  let specAdderLabel = 'scope adder';
   if (trade === 'HVAC') {
     const tonnage = TONNAGE_EQUIP_ADD_CENTS[state.tonnage] !== undefined ? state.tonnage : '3T';
     const ref = state.refrigerant === 'R-410A' ? 'R-410A' : 'R-454B';
     const refAdd = ref === 'R-454B' ? 14500 : 0;
     specCostCents = (scope === 'Replace' ? TONNAGE_EQUIP_ADD_CENTS[tonnage] : Math.round(TONNAGE_EQUIP_ADD_CENTS[tonnage] * 0.25)) + refAdd;
     specSummary = `${tonnage} · ${ref}`;
+    specAdderLabel = `${ref}/${tonnage} scope adder`;
   } else if (trade === 'Plumbing') {
     const pipe = PIPE_ID_ADD_CENTS[state.pipeId] !== undefined ? state.pipeId : '3/4"';
     const wh = WATER_HEATER_ADD_CENTS[state.waterHeater] !== undefined ? state.waterHeater : '50G';
     specCostCents = (scope === 'Diagnostic' ? 0 : PIPE_ID_ADD_CENTS[pipe]) + (scope === 'Replace' ? WATER_HEATER_ADD_CENTS[wh] : Math.round(WATER_HEATER_ADD_CENTS[wh] * 0.2));
     specSummary = `${pipe} Pipe · ${wh}`;
+    specAdderLabel = `${pipe}/${wh} scope adder`;
   } else {
     const amps = SERVICE_AMPS_ADD_CENTS[state.serviceAmps] !== undefined ? state.serviceAmps : '200A';
     const circ = CIRCUIT_ADD_CENTS[state.circuit] !== undefined ? state.circuit : '240V EV';
     specCostCents = (scope === 'Replace' ? SERVICE_AMPS_ADD_CENTS[amps] : Math.round(SERVICE_AMPS_ADD_CENTS[amps] * 0.2)) + CIRCUIT_ADD_CENTS[circ];
     specSummary = `${amps} · ${circ}`;
+    specAdderLabel = `${amps}/${circ} scope adder`;
   }
 
   const baseRateCents = TRADE_BASE_RATE_CENTS[trade] || 14500;
@@ -325,8 +348,8 @@ export function computeQuoteWorkbench(state = {}) {
 
   const directLaborCostCents = computeLaborCents(laborMinutes, 6800);
   const totalDirectCostCents = directLaborCostCents + rawPartsCostCents;
-  const grossProfitCents = preTaxRevCents - totalDirectCostCents;
-  const grossMarginPct = preTaxRevCents > 0 ? (grossProfitCents / preTaxRevCents) * 100 : 0;
+  const gm = computePreTaxGrossMargin(preTaxRevCents, totalDirectCostCents);
+  const { grossProfitCents, grossMarginBps, grossMarginPct, pctLabel: grossMarginPctLabel } = gm;
 
   const overrideSummaryParts = [];
   if (taxMode !== 'parts-only') {
@@ -345,11 +368,11 @@ export function computeQuoteWorkbench(state = {}) {
   const diagExpr = scope !== 'Diagnostic' && state.waiveDiagnostic
     ? '$0.00 waived'
     : fmtUSDCents(diagnosticFeeCents);
-  const taxBaseTag = taxMode === 'exempt'
-    ? '$0.00 exempt'
-    : `${fmtUSDCents(taxableCents)} ${taxMode === 'lump-sum' ? 'cost base' : 'parts base'}`;
-  const partsDerive = `Parts (${fmtUSDCents(baseMaterialCents)} base + ${fmtUSDCents(specCostCents)} spec) × ${(1 + markupPct / 100).toFixed(2)} = ${fmtUSDCents(partsSellCents)}`;
-  const formulaLine = `${partsDerive} + ${fmtUSDCents(laborSellCents)} labor + ${diagExpr} diag + ${fmtUSDCents(permitCents)} permit + ${fmtUSDCents(taxCents)} tax (${taxBaseTag}) = ${fmtUSDCents(totalCents)}`;
+  const taxExpr = taxMode === 'exempt'
+    ? '$0.00 Reg 1521 tax (0% exempt)'
+    : `${fmtUSDCents(taxCents)} Reg 1521 tax (${taxPct.toFixed(2)}% on ${fmtUSDCents(taxableCents)} ${taxMode === 'lump-sum' ? 'cost' : 'parts'})`;
+  const partsDerive = `(${fmtUSDCents(baseMaterialCents)} base + ${fmtUSDCents(specCostCents)} ${specAdderLabel}) × ${(1 + markupPct / 100).toFixed(2)}x -> ${fmtUSDCents(partsSellCents)}`;
+  const formulaLine = `${partsDerive} + ${fmtUSDCents(laborSellCents)} labor ($0 tax) + ${diagExpr} diag + ${fmtUSDCents(permitCents)} permit + ${taxExpr} = ${fmtUSDCents(totalCents)}`;
 
   return {
     toolKey: 'quote',
@@ -358,9 +381,12 @@ export function computeQuoteWorkbench(state = {}) {
     specSummary,
     headlineLabel: `${trade} ${scope} Quote Total`,
     headlineValue: fmtUSDCents(totalCents),
-    statusText: grossMarginPct >= 42 ? 'HEALTHY MARGIN' : 'REVIEW MARKUP',
-    statusTone: grossMarginPct >= 42 ? 'verified' : 'warn',
+    statusText: grossMarginBps >= 4200 ? 'HEALTHY MARGIN' : 'REVIEW MARKUP',
+    statusTone: grossMarginBps >= 4200 ? 'verified' : 'warn',
     totalCents,
+    baseMaterialCents,
+    specCostCents,
+    specAdderLabel,
     partsSellCents,
     rawPartsCostCents,
     laborSellCents,
@@ -376,11 +402,13 @@ export function computeQuoteWorkbench(state = {}) {
       { label: `Diagnostic & Dispatch`, value: scope !== 'Diagnostic' && state.waiveDiagnostic ? '$0.00 (Waived)' : fmtUSDCents(diagnosticFeeCents) },
       { label: `Permit Allowance ($0 Tax)`, value: fmtUSDCents(permitCents) },
       { label: `CDTFA Reg 1521 Tax (${taxMode === 'exempt' ? '0%' : `${taxPct.toFixed(2)}%`})`, value: fmtUSDCents(taxCents) },
-      { label: 'Est. Pre-Tax Gross Margin', value: `${fmtUSDCents(grossProfitCents)} (${grossMarginPct.toFixed(1)}%)`, isInternal: true }
+      { label: 'Est. Pre-Tax Gross Margin', value: gm.rowValue, isInternal: true }
     ],
-    marginBadgeText: `${grossMarginPct.toFixed(1)}% · ${fmtUSDCents(grossProfitCents)}`,
+    marginBadgeText: gm.badgeText,
     grossProfitCents,
+    grossMarginBps,
     grossMarginPct,
+    grossMarginPctLabel,
     toggleBadges: {
       afterHours: {
         text: `${state.afterHours ? '+' : 'Est. +'}${fmtUSDCents(afterHoursPremiumCents)}`,
