@@ -239,7 +239,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
     }
     const badgeEl = creditToggle.querySelector('.yr-toggle-card__badge');
     if (badgeEl) {
-      badgeEl.textContent = effectiveCreditChecked ? '-$99.00 tools' : '$0.00';
+      badgeEl.textContent = effectiveCreditChecked ? '-$49.00 tools' : '$0.00';
       badgeEl.classList.toggle('is-positive', effectiveCreditChecked);
     }
     let helperEl = document.getElementById('cartCreditHelper');
@@ -252,7 +252,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
       }
       if (helperEl) {
         helperEl.hidden = false;
-        helperEl.textContent = 'Add a tool ($129.00–$199.00) from /catalog to apply your $99.00 audit credit.';
+        helperEl.textContent = 'Add a tool ($129.00–$199.00) from /catalog to apply your $49.00 audit credit.';
       }
     } else if (helperEl) {
       helperEl.hidden = true;
@@ -340,7 +340,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
         const rowFounder = document.createElement('div');
         rowFounder.className = 'cart-row';
         const kFounder = document.createElement('span');
-        kFounder.textContent = '$99.00 Audit Credit (tools only)';
+        kFounder.textContent = '$49.00 Audit Credit (tools only)';
         const vFounder = document.createElement('span');
         vFounder.className = 'yr-tabular-nums';
         vFounder.textContent = `-${fmtUSDCents(bundle.auditCreditCents)}`;
@@ -369,7 +369,7 @@ export function renderCartDrawer(cartState, { emptyMessage, onRemove, applyFound
     if (cartState.items.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'yr-cart-empty';
-      empty.textContent = emptyMessage || `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool in the Catalog ($129.00–$199.00) or add the standalone $99.00 Sheet & Quote Audit (limit 1).`;
+      empty.textContent = emptyMessage || `${CART_UI_STRINGS.emptyCartText}. Click "Select Tool" on any tool in the Catalog ($129.00–$199.00) or add the standalone $49.00 Sheet & Quote Audit (limit 1).`;
       host.replaceChildren(empty);
     } else {
       const rows = cartState.items.map((item) => {

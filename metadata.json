@@ -1,6 +1,6 @@
 {
   "name": "YouRadius.com",
-  "description": "16 trade quote and field tools ($129–$199) and $99.00 Sheet & Quote Audit for Los Angeles HVAC, electrical, and plumbing shops. $99.00 audit credit toward tool purchases plus 5% off per extra tool (max 25% at 6+ tools).",
+  "description": "16 trade quote and field tools ($129–$199) and $49.00 Sheet & Quote Audit for Los Angeles HVAC, electrical, and plumbing shops. $49.00 audit credit toward tool purchases plus 5% off per extra tool (max 25% at 6+ tools).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
